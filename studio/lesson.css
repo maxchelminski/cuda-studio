@@ -336,7 +336,25 @@
 }
 
 .reader-tools .links li {
-  margin: 0.35rem 0;
+  margin: 0.45rem 0;
+}
+
+.reader-tools .wb-copy {
+  display: inline-flex;
+  margin-left: 0.35rem;
+  padding: 0.14rem 0.45rem;
+  font: 600 0.72rem/1.3 var(--mono);
+  background: var(--surface-soft);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+  border-radius: 4px;
+  vertical-align: middle;
+}
+
+.reader-tools .wb-copy:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .exercise-progress p, .reader-tools a {

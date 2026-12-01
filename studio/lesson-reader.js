@@ -16,6 +16,121 @@ const LessonReader = (function() {
   const paragraphs = lines => (lines || []).map(line => `<p>${inline(line)}</p>`).join("");
   const predictions = (day, slot, instance = "", open = false) => CoursePrediction.group(day.id, slot, instance, open);
 
+  // Verified map of every course source file under labs/ so any file reference can offer an exact Course PowerShell open command.
+  const COURSE_FILES = {
+    "probe_scales.py": "labs/blackwell/probe_scales.py",
+    "run-79b.sh": "labs/blackwell/run-79b.sh",
+    "chain.cuh": "labs/compute/chain.cuh",
+    "chain_pairs.py": "labs/compute/chain_pairs.py",
+    "compare_rankings.py": "labs/compute/compare_rankings.py",
+    "gemm.cuh": "labs/compute/gemm.cuh",
+    "inputs.hpp": "labs/compute/inputs.hpp",
+    "learner.cuh": "labs/compute/learner.cuh",
+    "main.cu": "labs/compute/main.cu",
+    "other_labs.cuh": "labs/compute/other_labs.cuh",
+    "practice_now.py": "labs/compute/practice_now.py",
+    "solutions.cuh": "labs/compute/solutions.cuh",
+    "verification.hpp": "labs/compute/verification.hpp",
+    "bcsstk14.mtx": "labs/compute/data/bcsstk14.mtx",
+    "karate.mtx": "labs/compute/data/karate.mtx",
+    "subwarp-tail.mtx": "labs/compute/data/subwarp-tail.mtx",
+    "flow.cu": "labs/flow/flow.cu",
+    "flow.py": "labs/flow/flow.py",
+    "pressure_oracle.py": "labs/flow/pressure_oracle.py",
+    "solver.py": "labs/flow/solver.py",
+    "vortex_refinement.py": "labs/flow/vortex_refinement.py",
+    "cloth.cu": "labs/knit/cloth.cu",
+    "compare_patch.py": "labs/knit/compare_patch.py",
+    "edge_oracle.py": "labs/knit/edge_oracle.py",
+    "knit.py": "labs/knit/knit.py",
+    "physics.py": "labs/knit/physics.py",
+    "check_now.py": "labs/launch/check_now.py",
+    "first_kernel.cu": "labs/launch/first_kernel.cu",
+    "capture.py": "labs/nightshift/capture.py",
+    "creature.cuh": "labs/nightshift/creature.cuh",
+    "creature_counts.py": "labs/nightshift/creature_counts.py",
+    "creature_material.py": "labs/nightshift/creature_material.py",
+    "engine.py": "labs/nightshift/engine.py",
+    "frame.cu": "labs/nightshift/frame.cu",
+    "lighting.cuh": "labs/nightshift/lighting.cuh",
+    "nightshift.py": "labs/nightshift/nightshift.py",
+    "radio_checks.py": "labs/nightshift/radio_checks.py",
+    "soundstage.cuh": "labs/nightshift/soundstage.cuh",
+    "soundstage_asset.py": "labs/nightshift/soundstage_asset.py",
+    "textile.cuh": "labs/nightshift/textile.cuh",
+    "textile_input.py": "labs/nightshift/textile_input.py",
+    "textile_probe.cuh": "labs/nightshift/textile_probe.cuh",
+    "viewer.py": "labs/nightshift/viewer.py",
+    "pipeline.py": "labs/pipeline/pipeline.py",
+    "schedule.py": "labs/pipeline/schedule.py",
+    "score.cu": "labs/pipeline/score.cu",
+    "01_frames.cpp": "labs/primer/01_frames.cpp",
+    "02_loop.cpp": "labs/primer/02_loop.cpp",
+    "03_matrix.cpp": "labs/primer/03_matrix.cpp",
+    "04_buffers.cpp": "labs/primer/04_buffers.cpp",
+    "05_threads.cpp": "labs/primer/05_threads.cpp",
+    "check.hpp": "labs/primer/check.hpp",
+    "extra_checks.cpp": "labs/primer/extra_checks.cpp",
+    "ink_profile.hpp": "labs/primer/ink_profile.hpp",
+    "study_chain.cpp": "labs/primer/study_chain.cpp",
+    "study_compact.cpp": "labs/primer/study_compact.cpp",
+    "study_coverage.cpp": "labs/primer/study_coverage.cpp",
+    "study_csr_setup.cpp": "labs/primer/study_csr_setup.cpp",
+    "study_ink.cpp": "labs/primer/study_ink.cpp",
+    "study_lateness.cpp": "labs/primer/study_lateness.cpp",
+    "study_sectors.cpp": "labs/primer/study_sectors.cpp",
+    "study_transpose.cpp": "labs/primer/study_transpose.cpp",
+    "study_tree.cpp": "labs/primer/study_tree.cpp",
+    "pack_sources.py": "labs/publication-example/pack_sources.py",
+    "reproduce.py": "labs/publication-example/reproduce.py",
+    "capsule_oracle.py": "labs/render/capsule_oracle.py",
+    "cuda_host.py": "labs/render/cuda_host.py",
+    "kernels.cu": "labs/render/kernels.cu",
+    "scene.py": "labs/render/scene.py",
+    "swarm.py": "labs/render/swarm.py",
+    "tile_counts.py": "labs/render/tile_counts.py"
+  };
+
+  function resolveCourseFile(rawToken, day) {
+    const clean = rawToken.replace(/^[.\\/]+/, "").replace(/\\/g, "/");
+    if (clean.startsWith("labs/")) return clean;
+    if (clean === "student.cuh") {
+      if (day?.file?.endsWith("/student.cuh")) return day.file;
+      if (day?.wi === 4) return "labs/render/student.cuh";
+      if (day?.wi === 5) return "labs/flow/student.cuh";
+      if (day?.wi === 6) return "labs/knit/student.cuh";
+      return null;
+    }
+    if (clean === "common.cuh") {
+      return day?.scene ? "labs/nightshift/common.cuh" : "labs/compute/common.cuh";
+    }
+    return COURSE_FILES[clean] || null;
+  }
+
+  const editCmd = relPath => ".\\Edit-CourseFile.ps1 .\\" + relPath.replace(/\//g, "\\");
+
+  function fileOpenSnippets(day, texts, existingCmd = "") {
+    const combined = (texts || []).join("\n");
+    const matches = combined.match(/(?:labs[\\/][\w./\\-]+|[\w-]+\.(?:cpp|hpp|cuh?|py|sh|mtx))\b/gi) || [];
+    const seen = new Set();
+    const existingNorm = String(existingCmd || "").replace(/\//g, "\\").toLowerCase();
+    const commands = [];
+    for (const token of matches) {
+      const resolved = resolveCourseFile(token, day);
+      if (!resolved || seen.has(resolved)) continue;
+      seen.add(resolved);
+      const winRel = resolved.replace(/\//g, "\\").toLowerCase();
+      // Skip if this block already has an Edit-CourseFile.ps1 command for this exact file.
+      if (existingNorm.includes("edit-coursefile.ps1") && existingNorm.includes(winRel)) continue;
+      commands.push({file: resolved.split("/").pop(), cmd: editCmd(resolved)});
+    }
+    if (!commands.length) return "";
+    const label = commands.length === 1
+      ? `Open ${commands[0].file} in Course PowerShell`
+      : `Open referenced files in Course PowerShell`;
+    return snippet(commands.map(c => c.cmd).join("\n"), label, true);
+  }
+
   function snippet(value, label, copy = false, output = false) {
     return `<div class="lesson-snippet${output ? " expected" : ""}"><div class="snippet-label"><span>${escape(label)}</span>${copy ? '<button type="button" class="copy-snippet" data-clip="code">Copy</button>' : ""}</div><pre tabindex="0"><code>${escape(value)}</code></pre></div>`;
   }
@@ -48,13 +163,16 @@ const LessonReader = (function() {
     return `<figure class="worker-trace"><figcaption>Interactive trace: 4 array slots, 3 workers per block</figcaption><p>Click <strong>Next worker</strong> to step through both blocks. Watch what happens when Block 1 starts at lane 0, and then at lane 1.</p><div class="trace-blocks" id="worker-frame">${workerFrame(0)}</div><div id="worker-status" role="status" aria-atomic="true">${workerStatus(0)}</div><div class="trace-controls"><button type="button" id="worker-next">Next worker</button><button type="button" class="sub" id="worker-reset" disabled>Reset</button></div></figure>`;
   }
 
-  function instruction(part, checks = "") {
+  function instruction(part, checks = "", day = null) {
+    const existing = [part.command || "", ...(part.actions || []).map(a => a.command || "")].join("\n");
+    const autoOpen = day ? fileOpenSnippets(day, part.body, existing) : "";
     return paragraphs(part.body) +
       (part.code ? snippet(part.code, part.language || "Code", true) : "") +
       (part.visual === "worker-trace" ? workerTrace() : "") +
       checks +
       (part.hint ? `<details class="lesson-reveal"><summary>Hint for this step</summary><p>${inline(part.hint)}</p></details>` : "") +
       (part.worked ? `<details class="lesson-reveal"><summary>${inline(part.worked.title)}</summary>${paragraphs(part.worked.body)}${part.worked.code ? snippet(part.worked.code, part.worked.language || "C++", true) : ""}</details>` : "") +
+      autoOpen +
       (part.command ? snippet(part.command, part.commandLabel || "PowerShell command", true) : "") +
       (part.expected ? (part.expected.includes("\n")
         ? snippet(part.expected, "Expected output", false, true)
@@ -177,9 +295,12 @@ const LessonReader = (function() {
   }
 
   function workbenchItem([url, label]) {
-    const source = /\.(?:cpp|cuh?|hpp|py|ps1|sh)$/i.test(url);
+    const source = /\.(?:cpp|cuh?|hpp|py|ps1|sh|mtx)$/i.test(url);
     const action = source ? label.replace(/^Edit /, "Inspect ") : label;
-    return `<li><a href="${escape(url)}" target="_blank" rel="noopener">${escape(action)} ↗</a></li>`;
+    const copyBtn = source && url.startsWith("labs/")
+      ? ` <button type="button" class="wb-copy" data-copy-text="${escape(editCmd(url))}" title="Copy Course PowerShell open command">Copy open cmd</button>`
+      : "";
+    return `<li><a href="${escape(url)}" target="_blank" rel="noopener">${escape(action)} ↗</a>${copyBtn}</li>`;
   }
 
   function practice(d, r, guide) {
@@ -191,7 +312,7 @@ const LessonReader = (function() {
     const steps = guide.practice.map((part, i) => {
       const extra = (d.commands || []).filter(block => block.step === i && !commands.includes(block.text));
       return `<li class="practice-item"><div class="task-heading"><span class="step-number" aria-hidden="true">${i + 1}</span><h3>${inline(part.title)}</h3></div>
-        ${instruction(part, part.actions?.length ? (part.visual === "worker-trace" ? predictions(d, "trace") : "") : predictions(d, "practice." + i))}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action)}</div>`).join("")}${part.actions?.length ? predictions(d, "practice." + i) : ""}
+        ${instruction(part, part.actions?.length ? (part.visual === "worker-trace" ? predictions(d, "trace") : "") : predictions(d, "practice." + i), d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, "", d)}</div>`).join("")}${part.actions?.length ? predictions(d, "practice." + i) : ""}
         ${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
@@ -222,7 +343,8 @@ const LessonReader = (function() {
 
     const sections = guide.sections.map((section, i) => {
       const terms = section.terms ? `<dl class="code-terms">${section.terms.map(({term, meaning}) => `<div><dt><code>${escape(term)}</code></dt><dd>${inline(meaning)}</dd></div>`).join("")}</dl>` : "";
-      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}</section>`;
+      const openFiles = fileOpenSnippets(d, section.body);
+      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}</section>`;
     });
 
     const tools = [...ui.links, ...(d.file && !ui.links.some(([url]) => url === d.file) ? [[d.file, "View source · " + d.file.split("/").pop()]] : [])];
@@ -396,6 +518,20 @@ const LessonReader = (function() {
       btn.textContent = "Copied ✓";
       setTimeout(() => { btn.textContent = prev; }, 1600);
       notice("Copied to clipboard.");
+    };
+
+    for (const btn of root.querySelectorAll("[data-copy-text]")) btn.onclick = async () => {
+      const text = btn.dataset.copyText;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        notice("Copy this command: " + text);
+        return;
+      }
+      const prev = btn.textContent;
+      btn.textContent = "Copied ✓";
+      setTimeout(() => { btn.textContent = prev; }, 1600);
+      notice("Copied Course PowerShell open command.");
     };
   }
 
