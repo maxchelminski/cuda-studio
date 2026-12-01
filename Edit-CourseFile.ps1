@@ -51,13 +51,14 @@ foreach ($choice in $choices) {
         if ($PSCmdlet.ShouldProcess($file,"Open in $choice ($program)")) {
             $argument = '"{0}"' -f $file
             if ($choice -eq 'VSCode') {
-                # Detach Electron stdout/stderr to NUL so VS Code logs never pollute Course PowerShell.
+                # Detach Electron stdout/stderr cleanly so VS Code logs never pollute Course PowerShell.
                 $prevAttach = $env:ELECTRON_NO_ATTACH_CONSOLE
                 $prevNode = $env:ELECTRON_RUN_AS_NODE
                 try {
                     $env:ELECTRON_NO_ATTACH_CONSOLE = '1'
                     Remove-Item Env:\ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
-                    Start-Process -FilePath $program -ArgumentList $argument -RedirectStandardOutput 'NUL' -RedirectStandardError 'NUL'
+                    $cmdLine = '/c start "" "{0}" "{1}" >NUL 2>&1' -f $program, $file
+                    Start-Process -FilePath 'cmd.exe' -ArgumentList $cmdLine -WindowStyle Hidden
                 } finally {
                     if ($null -eq $prevAttach) { Remove-Item Env:\ELECTRON_NO_ATTACH_CONSOLE -ErrorAction SilentlyContinue } else { $env:ELECTRON_NO_ATTACH_CONSOLE = $prevAttach }
                     if ($null -ne $prevNode) { $env:ELECTRON_RUN_AS_NODE = $prevNode }
