@@ -152,7 +152,7 @@
 }
 
 .reader .lesson-text p {
-  max-width: 68ch;
+  max-width: none;
   line-height: 1.66;
   margin: 0 0 0.8rem;
 }
@@ -177,7 +177,6 @@
   color: var(--ink-soft);
   font-size: 0.95rem;
   line-height: 1.58;
-  max-width: 68ch;
 }
 
 .reader .before-reading {
