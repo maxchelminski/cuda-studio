@@ -46,16 +46,17 @@ window.CoursePrediction = (() => {
     }
     const caption = exact ? "Check answer" : card.type === "observation" ? "Compare with run" : "Compare reasoning";
     const reason = card.type === "observation" ? "How to read the result" : card.type === "rubric" ? "Show worked explanation" : "Show answer & explanation";
+    const hideLabel = card.type === "observation" ? "Hide reading guide" : card.type === "rubric" ? "Hide worked explanation" : "Hide answer & explanation";
     return '<form class="prediction-card" data-prediction="' + escape(id) + '" novalidate>' +
       '<p class="prediction-prompt"><strong>' + inline(card.prompt) + '</strong></p>' +
       controls +
       '<div class="prediction-actions">' +
         '<button type="submit">' + caption + '</button>' +
-        '<button type="button" class="sub" data-toggle-reason>' + reason + '</button>' +
+        '<button type="button" class="sub" data-toggle-reason data-show-label="' + escape(reason) + '" data-hide-label="' + escape(hideLabel) + '" aria-expanded="false">' + reason + '</button>' +
       '</div>' +
       '<p class="prediction-status" role="status"></p>' +
-      '<details class="prediction-reason"><summary>' + reason + '</summary>' +
-      result(card) + '<p>' + inline(card.explain) + '</p></details>' +
+      '<div class="prediction-reason" hidden>' +
+      result(card) + '<p>' + inline(card.explain) + '</p></div>' +
       (!exact && !card.directions ? '<div class="prediction-self" hidden><button type="button" class="sub" data-assess="match">My ' +
         (card.type === "observation" ? 'run matches my prediction' : 'reasoning matches') +
         '</button><button type="button" class="sub" data-assess="revise">I need to revise this</button></div>' : '') +
@@ -148,7 +149,13 @@ window.CoursePrediction = (() => {
           (!raw.trim() ? field : actual).focus();
           return;
         }
-        form.querySelector(".prediction-reason").open = true;
+        const reasonPanel = form.querySelector(".prediction-reason");
+        const toggleBtn = form.querySelector("[data-toggle-reason]");
+        if (reasonPanel) reasonPanel.hidden = false;
+        if (toggleBtn) {
+          toggleBtn.setAttribute("aria-expanded", "true");
+          toggleBtn.textContent = toggleBtn.dataset.hideLabel || "Hide explanation";
+        }
         form.querySelector(".prediction-self").hidden = false;
         status.textContent = actual ? "Compare your run against the guide below." : "Compare your notes with the worked explanation below.";
         return;
@@ -159,7 +166,7 @@ window.CoursePrediction = (() => {
         status.textContent = res.message;
         status.classList.add("is-wrong");
       } else if (res.correct) {
-        status.textContent = "Correct! Open the explanation below to confirm the reasoning.";
+        status.textContent = "Correct! Click Show answer & explanation if you'd like to confirm the reasoning.";
         status.classList.add("is-ok");
       } else {
         status.textContent = "Not quite — give it another try or click Show answer & explanation.";
@@ -171,8 +178,13 @@ window.CoursePrediction = (() => {
       const toggle = event.target.closest?.("[data-toggle-reason]");
       if (toggle) {
         const form = toggle.closest("form[data-prediction]");
-        const details = form?.querySelector(".prediction-reason");
-        if (details) details.open = !details.open;
+        const panel = form?.querySelector(".prediction-reason");
+        if (!panel) return;
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute("aria-expanded", String(!panel.hidden));
+        toggle.textContent = panel.hidden
+          ? (toggle.dataset.showLabel || "Show explanation")
+          : (toggle.dataset.hideLabel || "Hide explanation");
         return;
       }
       const button = event.target.closest?.("[data-assess]");

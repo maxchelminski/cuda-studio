@@ -94,10 +94,10 @@ const LessonPractice = (() => {
       return `<form class="drill-item" data-drill="${i}">${prompt}
         <div class="drill-actions">
           <button type="submit">Check answer</button>
-          <button type="button" class="sub" data-drill-explain>Show explanation</button>
+          <button type="button" class="sub" data-drill-explain aria-expanded="false">Show explanation</button>
         </div>
         <p id="drill-feedback-${i}" class="drill-feedback" role="status">${attempted ? inline(feedback(q, value)) : ""}</p>
-        <details class="drill-reason"><summary>Worked explanation</summary><p>${inline(q.explanation)}</p></details></form>`;
+        <div class="drill-reason" hidden><p>${inline(q.explanation)}</p></div></form>`;
     }).join("");
     return `<section class="concept-section extra-drills"><h2>Practice problems</h2><p class="dim">Test yourself with fresh numbers. Your answers save automatically to your notebook.</p>${items}</section>`;
   }
@@ -107,8 +107,11 @@ const LessonPractice = (() => {
       const btn = form.querySelector("[data-drill-explain]");
       if (btn) {
         btn.onclick = () => {
-          const details = form.querySelector(".drill-reason");
-          if (details) details.open = !details.open;
+          const panel = form.querySelector(".drill-reason");
+          if (!panel) return;
+          panel.hidden = !panel.hidden;
+          btn.setAttribute("aria-expanded", String(!panel.hidden));
+          btn.textContent = panel.hidden ? "Show explanation" : "Hide explanation";
         };
       }
       form.onsubmit = event => {

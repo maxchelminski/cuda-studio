@@ -162,17 +162,18 @@
   border-left: 3px solid #4f8564;
 }
 
-.prediction-card .prediction-reason > summary {
-  cursor: pointer;
-  font-weight: 650;
-  font-size: 0.89rem;
-  color: #1e5b45;
+.prediction-card .prediction-reason[hidden] {
+  display: none;
 }
 
 .prediction-card .prediction-reason p {
   margin: 0.4rem 0 0;
   font-size: 0.93rem;
   line-height: 1.55;
+}
+
+.prediction-card .prediction-reason p:first-child {
+  margin-top: 0;
 }
 
 .prediction-card .prediction-self:not([hidden]) {

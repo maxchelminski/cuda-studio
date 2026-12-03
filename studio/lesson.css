@@ -919,8 +919,22 @@
   display: none;
 }
 
-.reader .drill-item summary {
-  font-size: 0.88rem;
+.reader .drill-reason {
+  margin: 0.65rem 0 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 5px;
+  background: #f5f8f2;
+  border-left: 3px solid #4f8564;
+}
+
+.reader .drill-reason[hidden] {
+  display: none;
+}
+
+.reader .drill-reason p {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.55;
 }
 
 .reader .stage-next {
