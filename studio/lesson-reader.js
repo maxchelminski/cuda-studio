@@ -344,13 +344,8 @@ const LessonReader = (function() {
       </details>`;
   }
 
-  function workbenchItem([url, label]) {
-    const source = /\.(?:cpp|cuh?|hpp|py|ps1|sh|mtx)$/i.test(url);
-    const action = source ? label.replace(/^Edit /, "Inspect ") : label;
-    const copyBtn = source && url.startsWith("labs/")
-      ? ` <button type="button" class="wb-copy" data-copy-text="${escape(editCmd(url))}" title="Copy Course PowerShell open command">Copy open cmd</button>`
-      : "";
-    return `<li><a href="${escape(url)}" target="_blank" rel="noopener">${escape(action)} ↗</a>${copyBtn}</li>`;
+  function sidebarToolItem([url, label]) {
+    return `<li><a href="${escape(url)}" target="_blank" rel="noopener">${escape(label)} ↗</a></li>`;
   }
 
   function practice(d, r, guide) {
@@ -397,8 +392,14 @@ const LessonReader = (function() {
       return `<section class="concept-section"><h2>${inline(section.title)}</h2>${renderVisuals(section)}${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}</section>`;
     });
 
-    const tools = [...ui.links, ...(d.file && !ui.links.some(([url]) => url === d.file) ? [[d.file, "View source · " + d.file.split("/").pop()]] : [])];
-    const related = `<div class="reader-tools"><h3>Workbench</h3>${guide.workbench ? `<p>${inline(guide.workbench)}</p>` : ""}<p class="workbench-help">Files open in a new tab for quick reading. To edit code, run the lesson's <code>Edit-CourseFile.ps1</code> command in PowerShell.</p><ul class="links">${tools.map(workbenchItem).join("")}</ul>${LessonPractice.after(d, inline, escape, ui.resources)}</div>`;
+    const isSourceFile = url => /\.(?:cpp|cuh?|hpp|py|ps1|sh|mtx)$/i.test(url);
+    const tools = (ui.links || []).filter(([url]) => !isSourceFile(url));
+    const readingHtml = LessonPractice.after(d, inline, escape, tools.length > 0);
+    const toolsBlock = tools.length
+      ? `<h4>Interactive tools &amp; worksheets</h4><ul class="links">${tools.map(sidebarToolItem).join("")}</ul>`
+      : "";
+    const sidebarTitle = tools.length ? "Related reading &amp; tools" : "Related reading";
+    const related = `<div class="reader-tools"><h3>${sidebarTitle}</h3>${toolsBlock}${readingHtml}</div>`;
 
     const oldExplanation = d.wi ? `<details class="lesson-reveal"><summary>Additional background notes</summary>${paragraphs(d.lesson.split(/\n\s*\n/))}</details>` : "";
     const reminder = d.id === "0/0" ? "" : `<details class="lesson-reveal"><summary>Quick warm-up recall question</summary><p>${inline(d.recall)}</p>${predictions(d, "recall", "reader")}<details><summary>Show answer</summary><p>${inline(LESSON_RECALL_ANSWERS[d.id])}</p></details></details>`;

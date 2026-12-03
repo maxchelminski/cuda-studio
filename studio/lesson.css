@@ -1,6 +1,6 @@
 /* Lesson reader layout and components */
 .lesson.reader {
-  max-width: 1140px;
+  max-width: 1360px;
   margin: 0 auto;
   --rule: #d3ddd0;
 }
@@ -114,11 +114,11 @@
   display: none !important;
 }
 
-/* Consistent 2-column reading grid: main content on left, sticky tools rail on right */
+/* Consistent 2-column reading grid: roomy main content on left, slim readings rail pushed right */
 .reading-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(250px, 310px);
-  gap: clamp(1.5rem, 3.5vw, 2.75rem);
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 285px);
+  gap: clamp(2rem, 4.5vw, 3.5rem);
   align-items: start;
 }
 
@@ -264,6 +264,8 @@
 
 /* Concept sections & inline visuals */
 .reader .concept-section {
+  min-width: 0;
+  max-width: 100%;
   padding: 0.25rem 0;
 }
 
@@ -403,10 +405,13 @@
   padding: 0;
   margin: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.15rem;
 }
 
 .practice-item {
+  min-width: 0;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -575,6 +580,8 @@
 /* Structured HTML tables & non-wrapping visual diagrams */
 .reader .lesson-table-card,
 .reader .lesson-diagram {
+  min-width: 0;
+  max-width: 100%;
   margin: 0.85rem 0 1.15rem;
   background: var(--surface);
   border: 1px solid #c3d2be;
@@ -594,6 +601,7 @@
 
 .reader .lesson-table-scroll,
 .reader .diagram-scroll {
+  max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -601,13 +609,13 @@
 .reader .lesson-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   line-height: 1.4;
 }
 
 .reader .lesson-table th,
 .reader .lesson-table td {
-  padding: 0.52rem 0.72rem;
+  padding: 0.46rem 0.58rem;
   border-bottom: 1px solid #dce6d9;
   border-right: 1px solid #e5ece3;
   text-align: center;

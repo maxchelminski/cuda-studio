@@ -24,8 +24,8 @@ const LessonPractice = (() => {
     return example + `<section class="before-reading" aria-label="Recommended reading before starting"><h2>Read first (optional quick prep)</h2>${readingList(picks, inline, escape)}${CoursePrediction.group(d.id, "reading")}</section>`;
   }
 
-  // Workbench sidebar stays clean (links + concise reading guides, never forms) and keeps ALL lesson readings visible across all 3 tabs.
-  function after(d, inline, escape) {
+  // Right sidebar stays clean (links + concise reading guides, never forms) and keeps ALL lesson readings visible across all 3 tabs.
+  function after(d, inline, escape, showSubheading = false) {
     const reading = LESSON_READING[d.id];
     const allPicks = references(d, [...(reading.before || []), ...(reading.after || [])]);
     const seen = new Set();
@@ -37,7 +37,8 @@ const LessonPractice = (() => {
     const others = (d.resources || []).filter(item => item.url && !seen.has(item.url));
     const allLinks = [...dedupPicks, ...others];
     if (!allLinks.length) return "";
-    return '<h4>Lesson readings &amp; references</h4><ul class="reading-picks">' +
+    const subheading = showSubheading ? "<h4>Readings &amp; references</h4>" : "";
+    return subheading + '<ul class="reading-picks">' +
       allLinks.map(item => `<li><a href="${escape(item.url)}" target="_blank" rel="noreferrer">${escape(item.label)} ↗</a>${item.focus ? `<p>${inline(item.focus)}</p>` : ""}</li>`).join("") +
       "</ul>";
   }

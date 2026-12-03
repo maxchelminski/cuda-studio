@@ -275,7 +275,7 @@
         {
           title: "Quick preview in the Matrix tile explorer",
           body: [
-            "Open **Matrix tile explorer** from the Workbench sidebar (it opens in a new tab). Keep the default 4 × 4 matrices, tile width 2, Output tile `(0, 0)`, and Trace cell `(0, 0)`. (Don't worry about the Week 2 tiling speedup section yet — you're just tracing one dot product split into two halves.)",
+            "Open **Matrix tile explorer** from **Related reading & tools** in the sidebar (it opens in a new tab). Keep the default 4 × 4 matrices, tile width 2, Output tile `(0, 0)`, and Trace cell `(0, 0)`. (Don't worry about the Week 2 tiling speedup section yet — you're just tracing one dot product split into two halves.)",
             "Look at the first two highlighted pairs for `C[0,0]` and its partial sum. Predict which two entries in row 0 of A and column 0 of B will light up next, then click **Next phase** once and verify the final sum for `C[0,0]`. Switch back here and mark step 3 complete."
           ]
         }
