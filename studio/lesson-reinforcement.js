@@ -24,14 +24,22 @@ const LessonPractice = (() => {
     return example + `<section class="before-reading" aria-label="Recommended reading before starting"><h2>Read first (optional quick prep)</h2>${readingList(picks, inline, escape)}${CoursePrediction.group(d.id, "reading")}</section>`;
   }
 
-  // Workbench sidebar only holds reference links — never forms or prediction widgets.
-  function after(d, inline, escape, list) {
+  // Workbench sidebar stays clean (links + concise reading guides, never forms) and keeps ALL lesson readings visible across all 3 tabs.
+  function after(d, inline, escape) {
     const reading = LESSON_READING[d.id];
-    const picks = references(d, reading.after);
-    const used = new Set(references(d, [...reading.before, ...reading.after]).map(item => item.url));
-    const others = d.resources.filter(item => !used.has(item.url));
-    return (picks.length ? "<h4>Further reading</h4>" + readingList(picks, inline, escape) : "") +
-      (others.length ? '<details class="other-reading"><summary>More references</summary>' + list(others) + "</details>" : "");
+    const allPicks = references(d, [...(reading.before || []), ...(reading.after || [])]);
+    const seen = new Set();
+    const dedupPicks = allPicks.filter(item => {
+      if (!item.url || seen.has(item.url)) return false;
+      seen.add(item.url);
+      return true;
+    });
+    const others = (d.resources || []).filter(item => item.url && !seen.has(item.url));
+    const allLinks = [...dedupPicks, ...others];
+    if (!allLinks.length) return "";
+    return '<h4>Lesson readings &amp; references</h4><ul class="reading-picks">' +
+      allLinks.map(item => `<li><a href="${escape(item.url)}" target="_blank" rel="noreferrer">${escape(item.label)} ↗</a>${item.focus ? `<p>${inline(item.focus)}</p>` : ""}</li>`).join("") +
+      "</ul>";
   }
 
   // Any post-reading check belonging to the main flow sits in the main column, not the narrow sidebar.

@@ -12,7 +12,9 @@ const LessonReader = (function() {
   }
 
   const escape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
-  const inline = value => escape(value).replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  const inline = value => escape(value)
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
   const paragraphs = lines => (lines || []).map(line => `<p>${inline(line)}</p>`).join("");
   const predictions = (day, slot, instance = "", open = false) => CoursePrediction.group(day.id, slot, instance, open);
 

@@ -4,7 +4,9 @@ window.CoursePrediction = (() => {
   const cards = new Map();
   const bound = new WeakSet();
   const escape = text => String(text ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  const inline = text => escape(text).replace(/\x60([^\x60\n]+)\x60/g, "<code>$1</code>");
+  const inline = text => escape(text)
+    .replace(/\x60([^\x60\n]+)\x60/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
   const numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 
   function parseValue(raw) {
