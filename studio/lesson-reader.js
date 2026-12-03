@@ -348,24 +348,84 @@ const LessonReader = (function() {
     return `<li><a href="${escape(url)}" target="_blank" rel="noopener">${escape(label)} ↗</a></li>`;
   }
 
+  // Exact 0-based step placement for lesson-level hints, reference listings, and code-edit worked answers so nothing sits orphaned out of order at the bottom.
+  const STEP_HELP = {
+    "0/0": {hint: 1, solution: 1},
+    "0/1": {hint: 1, solution: 1},
+    "0/2": {hint: 1, solution: 1},
+    "0/3": {hint: 1, solution: 1},
+    "0/4": {hint: 0, solution: 0},
+    "1/0": {hint: 1, code: 2},
+    "1/1": {hint: 0, code: 1},
+    "1/2": {hint: 2},
+    "1/3": {hint: 3},
+    "1/4": {hint: 2, code: 0},
+    "2/0": {hint: 0, code: 0},
+    "2/1": {hint: 1, code: 1},
+    "2/2": {code: 1},
+    "2/3": {},
+    "2/4": {hint: 2},
+    "3/0": {hint: 0},
+    "3/1": {hint: 0},
+    "3/2": {hint: 0},
+    "3/3": {hint: 0},
+    "3/4": {hint: 0},
+    "4/0": {hint: 3},
+    "4/1": {hint: 1},
+    "4/2": {hint: 0},
+    "4/lighting": {hint: 2, solution: 2},
+    "4/3": {hint: 3, code: 2},
+    "4/creature": {hint: 2, solution: 2},
+    "4/4": {hint: 1},
+    "5/0": {hint: 0, code: 2},
+    "5/1": {hint: 0},
+    "5/2": {hint: 0},
+    "5/3": {hint: 1},
+    "5/4": {hint: 1, code: 1},
+    "6/0": {hint: 0, code: 3},
+    "6/1": {hint: 0},
+    "6/2": {hint: 3},
+    "6/3": {hint: 0},
+    "6/textile": {hint: 2, solution: 2},
+    "6/4": {hint: 2},
+    "7/0": {hint: 3},
+    "7/1": {hint: 1},
+    "7/2": {hint: 3, code: 1},
+    "7/3": {hint: 0},
+    "7/4": {hint: 2},
+    "8/soundstage": {hint: 2, solution: 2},
+    "8/0": {hint: 1},
+    "8/1": {hint: 0},
+    "8/2": {hint: 0},
+    "8/3": {hint: 1},
+    "8/4": {hint: 0}
+  };
+
   function practice(d, r, guide) {
     const commands = collectCode(guide.practice, "command");
     const examples = collectCode(guide.practice, "code").concat(guide.sections.map(s => s.code).filter(Boolean));
     const isPrimer = d.wi === 0;
     const launch = d.run && !isPrimer && !commands.some(c => c.includes(d.run)) ? snippet(d.run, d.scene ? "Launch the viewer in Course PowerShell" : "Run in Course PowerShell", true) : "";
-    const listing = d.code && !isPrimer && !examples.includes(d.code.text) ? `<details class="ref-listing"><summary>Reference code (${escape(d.code.language)}) · open after trying</summary>${snippet(d.code.text, d.code.language, true)}</details>` : "";
+    const help = STEP_HELP[d.id] || {};
     const steps = guide.practice.map((part, i) => {
       const extra = (d.commands || []).filter(block => block.step === i && !commands.includes(block.text));
+      const stepHint = help.hint === i && d.hint && !part.hint
+        ? `<details class="lesson-reveal"><summary>Hint for step ${i + 1}</summary><p>${inline(d.hint)}</p></details>`
+        : "";
+      const stepCode = help.code === i && d.code && !isPrimer && !examples.includes(d.code.text)
+        ? `<details class="ref-listing"><summary>Reference code for step ${i + 1} (${escape(d.code.language)}) · open after trying</summary>${snippet(d.code.text, d.code.language, true)}</details>`
+        : "";
+      const stepSolution = help.solution === i && d.solution
+        ? `<details class="lesson-reveal"><summary>Worked answer for step ${i + 1} · open after trying</summary><p>${inline(d.solution)}</p></details>`
+        : "";
       return `<li class="practice-item"><div class="task-heading"><span class="step-number" aria-hidden="true">${i + 1}</span><h3>${inline(part.title)}</h3></div>
         ${instruction(part, part.actions?.length ? (part.visual === "worker-trace" ? predictions(d, "trace") : "") : predictions(d, "practice." + i), d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, "", d)}</div>`).join("")}${part.actions?.length ? predictions(d, "practice." + i) : ""}
-        ${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}
+        ${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepHint}${stepCode}${stepSolution}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
     return `<h2 class="stage-heading" tabindex="-1">Guided exercise</h2>${guide.checkpoint ? `<p>This session wraps up with a hands-on C++ exercise on a real handwritten digit image. <button type="button" class="text-action" data-go="checkpoint">Jump to the digit exercise &darr;</button></p>` : ""}${!isPrimer ? `<details class="shell-help"><summary>Where do I run these commands?</summary><p>Open <code>G:\\CUDA-Studio</code> in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></details>` : ""}
       <div class="practice-brief"><p><strong>Goal</strong> ${inline(d.objective)}</p><p><strong>What to save</strong> ${inline(d.deliverable)}</p></div>
       ${predictions(d, "general")}${launch}<ol class="practice-sequence">${steps}</ol>
-      <details class="lesson-reveal"><summary>Stuck? Open the hint</summary><p>${inline(d.hint)}</p></details>
-      <details class="lesson-reveal"><summary>Compare with the worked answer</summary><p>${inline(d.solution)}</p></details>${listing}
       ${LessonPractice.transfer(d, inline, snippet)}
       ${checkpoint(guide.checkpoint)}
       ${optionalChallenge(d, true)}
