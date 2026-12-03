@@ -203,8 +203,14 @@
             "In row-major order, all elements of row 0 come first, followed immediately by row 1, then row 2, and so on (all numbered from 0).",
             "Look at a matrix with 4 columns (`width = 4`): row 0 uses indices 0–3, and row 1 starts at index 4. So `(row 1, col 2)` sits at index `1 × 4 + 2 = 6`. Notice that `width` is always the number of columns of the *specific* matrix you're indexing into."
           ],
-          language: "2 × 4 matrix in row-major memory",
-          code: "             col 0   col 1   col 2   col 3\nrow 0 index     0       1       2       3\nrow 1 index     4       5       6       7"
+          table: {
+            caption: "2 × 4 matrix in row-major memory",
+            headers: ["Row", "Col 0", "Col 1", "Col 2", "Col 3"],
+            rows: [
+              [{text: "Row 0 index", head: true}, "0", "1", "2", "3"],
+              [{text: "Row 1 index", head: true}, "4", "5", "6", "7"]
+            ]
+          }
         },
         {
           title: "Step 1: compute the flat index. Step 2: read the value.",
@@ -232,8 +238,18 @@
         {
           title: "Compute the 2 × 2 product on paper first",
           body: ["Copy A and B below onto paper, number their rows and columns from 0, and write the flat 0-based indices (0–5) beside each entry of A and B. Then multiply A × B by hand so you have all four entries of C ready to check against your program."],
-          language: "Starter matrices in 03_matrix.cpp",
-          code: "A (2 rows × 3 cols)        B (3 rows × 2 cols)\n1  2  3                    1  0\n4  5  6                    0  1\n                           1  1"
+          tables: [
+            {
+              caption: "A (2 rows × 3 cols)",
+              className: "matrix-table",
+              rows: [["1", "2", "3"], ["4", "5", "6"]]
+            },
+            {
+              caption: "B (3 rows × 2 cols)",
+              className: "matrix-table",
+              rows: [["1", "0"], ["0", "1"], ["1", "1"]]
+            }
+          ]
         },
         {
           title: "Fix index_of() and verify C(1,1) and C(1,0)",
@@ -302,8 +318,15 @@
         },
         {
           title: "How guard values (sentinels) catch off-by-one writes",
-          language: "Example: copying n = 1 value into a 3-slot output buffer",
-          code: "Output index                 0    1    2\nBefore the call             90   91   92\nCorrect (1 write, n=1)       7   91   92\nBug (1 extra write)          7    8   92",
+          table: {
+            caption: "Example: copying n = 1 value into a 3-slot output buffer",
+            headers: ["Buffer state", "Slot 0", "Slot 1", "Slot 2"],
+            rows: [
+              [{text: "Before the call", head: true}, "90", "91", "92"],
+              [{text: "Correct (1 write, n = 1)", head: true}, {text: "7", className: "cell-ok"}, "91", "92"],
+              [{text: "Bug (1 extra write)", head: true}, "7", {text: "8", className: "cell-warn"}, "92"]
+            ]
+          },
           body: [
             "Suppose `output` has 3 slots pre-filled with `[90, 91, 92]`, and you ask a function to write only `n = 1` value (`7`) at index 0. Slot 1 (`91`) is a **guard value** (also called a sentinel) — a known number placed right past the end of the requested write range.",
             "If an off-by-one loop accidentally writes an extra element into index 1, `output[1]` changes from `91` to `8`, and your test immediately catches the out-of-bounds write. If you had pre-filled `output` with zeros and were testing a write of zero, you might never notice a missed write OR an extra zero write!"
@@ -408,8 +431,15 @@
             "CUDA launches threads in **blocks** of equal size. Every thread knows two numbers: which block it's in (`block`, called `blockIdx.x` in CUDA) and its local position inside that block (`lane`, called `threadIdx.x` in CUDA).",
             "Look at this example with 3 workers per block (`block_size = 3`): Block 0 handles global indices `0, 1, 2`, so Block 1 starts at global index `3` (`3, 4, 5`). Your C++ starter uses 4 workers per block, and the formula works for *any* `block_size`."
           ],
-          language: "3 workers per block (block_size = 3)",
-          code: "block          0  0  0     1  1  1\nlane           0  1  2     0  1  2\nglobal index   0  1  2     3  4  5"
+          table: {
+            caption: "3 workers per block (block_size = 3)",
+            groups: [{label: "", span: 1}, {label: "Block 0", span: 3, className: "bdiv"}, {label: "Block 1", span: 3, className: "bdiv"}],
+            rows: [
+              [{text: "block", head: true}, {text: "0", className: "bdiv"}, "0", "0", {text: "1", className: "bdiv"}, "1", "1"],
+              [{text: "lane", head: true}, {text: "0", className: "bdiv"}, "1", "2", {text: "0", className: "bdiv"}, "1", "2"],
+              [{text: "global index", head: true}, {text: "0", className: "bdiv cell-ok"}, {text: "1", className: "cell-ok"}, {text: "2", className: "cell-ok"}, {text: "3", className: "bdiv cell-ok"}, {text: "4", className: "cell-ok"}, {text: "5", className: "cell-ok"}]
+            ]
+          }
         },
         {
           title: "Why the simulator checks that every slot was visited ONCE",

@@ -137,6 +137,53 @@ const LessonReader = (function() {
     return `<div class="lesson-snippet${output ? " expected" : ""}"><div class="snippet-label"><span>${escape(label)}</span>${copy ? '<button type="button" class="copy-snippet" data-clip="code">Copy</button>' : ""}</div><pre tabindex="0"><code>${escape(value)}</code></pre></div>`;
   }
 
+  function renderTable(spec) {
+    if (!spec) return "";
+    const cellObj = c => (typeof c === "object" && c !== null ? c : {text: c});
+    const attrs = c => {
+      const a = [];
+      if (c.span && c.span > 1) a.push(`colspan="${c.span}"`);
+      if (c.className) a.push(`class="${escape(c.className)}"`);
+      return a.length ? " " + a.join(" ") : "";
+    };
+    const groupRow = spec.groups
+      ? `<tr class="group-row">${spec.groups.map(g => `<th scope="colgroup"${attrs(g)}>${inline(g.label || "")}</th>`).join("")}</tr>`
+      : "";
+    const headRow = spec.headers
+      ? `<tr>${spec.headers.map(h => {
+          const o = cellObj(h);
+          return `<th scope="col"${attrs(o)}>${inline(o.text ?? "")}</th>`;
+        }).join("")}</tr>`
+      : "";
+    const thead = groupRow || headRow ? `<thead>${groupRow}${headRow}</thead>` : "";
+    const tbody = (spec.rows || []).map(row =>
+      `<tr>${row.map(cell => {
+        const o = cellObj(cell);
+        const tag = o.head ? "th" : "td";
+        const scope = o.head ? ' scope="row"' : "";
+        return `<${tag}${scope}${attrs(o)}>${inline(o.text ?? "")}</${tag}>`;
+      }).join("")}</tr>`
+    ).join("");
+    const cls = spec.className ? ` ${escape(spec.className)}` : "";
+    const cap = spec.caption ? `<div class="diagram-caption">${inline(spec.caption)}</div>` : "";
+    const note = spec.note ? `<p class="diagram-note">${inline(spec.note)}</p>` : "";
+    return `<figure class="lesson-table-card${cls}">${cap}<div class="lesson-table-scroll"><table class="lesson-table">${thead}<tbody>${tbody}</tbody></table></div>${note}</figure>`;
+  }
+
+  function renderDiagram(spec) {
+    if (!spec) return "";
+    const cap = spec.caption ? `<div class="diagram-caption">${inline(spec.caption)}</div>` : "";
+    const note = spec.note ? `<p class="diagram-note">${inline(spec.note)}</p>` : "";
+    const body = Array.isArray(spec.lines) ? spec.lines.join("\n") : spec.lines;
+    return `<figure class="lesson-diagram">${cap}<div class="diagram-scroll"><pre class="diagram-pre" tabindex="0"><code>${escape(body)}</code></pre></div>${note}</figure>`;
+  }
+
+  function renderVisuals(part) {
+    return (part.table ? renderTable(part.table) : "") +
+      (part.tables ? `<div class="lesson-table-pair">${part.tables.map(renderTable).join("")}</div>` : "") +
+      (part.diagram ? renderDiagram(part.diagram) : "");
+  }
+
   // Interactive 4-item, 3-workers-per-block simulator in Session 5.
   const traceLength = 4, traceWidth = 3, traceBlocks = Math.ceil(traceLength / traceWidth);
   const traceWorkers = traceBlocks * traceWidth;
@@ -169,6 +216,7 @@ const LessonReader = (function() {
     const existing = [part.command || "", ...(part.actions || []).map(a => a.command || "")].join("\n");
     const autoOpen = day ? fileOpenSnippets(day, part.body, existing) : "";
     return paragraphs(part.body) +
+      renderVisuals(part) +
       (part.code ? snippet(part.code, part.language || "Code", true) : "") +
       (part.visual === "worker-trace" ? workerTrace() : "") +
       checks +
@@ -346,7 +394,7 @@ const LessonReader = (function() {
     const sections = guide.sections.map((section, i) => {
       const terms = section.terms ? `<dl class="code-terms">${section.terms.map(({term, meaning}) => `<div><dt><code>${escape(term)}</code></dt><dd>${inline(meaning)}</dd></div>`).join("")}</dl>` : "";
       const openFiles = fileOpenSnippets(d, section.body);
-      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}</section>`;
+      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${renderVisuals(section)}${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}</section>`;
     });
 
     const tools = [...ui.links, ...(d.file && !ui.links.some(([url]) => url === d.file) ? [[d.file, "View source · " + d.file.split("/").pop()]] : [])];

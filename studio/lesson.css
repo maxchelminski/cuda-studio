@@ -572,6 +572,174 @@
   font-size: 0.93rem;
 }
 
+/* Structured HTML tables & non-wrapping visual diagrams */
+.reader .lesson-table-card,
+.reader .lesson-diagram {
+  margin: 0.85rem 0 1.15rem;
+  background: var(--surface);
+  border: 1px solid #c3d2be;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.reader .diagram-caption {
+  padding: 0.5rem 0.9rem;
+  background: #e7efe4;
+  border-bottom: 1px solid #c3d2be;
+  font: 700 0.8rem/1.35 var(--mono);
+  color: #1c3f2d;
+  letter-spacing: 0.01em;
+}
+
+.reader .lesson-table-scroll,
+.reader .diagram-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.reader .lesson-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.reader .lesson-table th,
+.reader .lesson-table td {
+  padding: 0.52rem 0.72rem;
+  border-bottom: 1px solid #dce6d9;
+  border-right: 1px solid #e5ece3;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--mono);
+}
+
+.reader .lesson-table th:last-child,
+.reader .lesson-table td:last-child {
+  border-right: none;
+}
+
+.reader .lesson-table tbody tr:last-child th,
+.reader .lesson-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.reader .lesson-table thead th {
+  background: #f3f7f1;
+  color: #1f3f2f;
+  font-weight: 700;
+  font-size: 0.82rem;
+  border-bottom: 1px solid #c9d8c5;
+}
+
+.reader .lesson-table thead tr.group-row th {
+  background: #e9f1e6;
+  color: #183827;
+  font-size: 0.8rem;
+  text-transform: none;
+}
+
+.reader .lesson-table tbody th[scope="row"] {
+  text-align: left;
+  background: #f8faf7;
+  color: #264134;
+  font-family: inherit;
+  font-weight: 650;
+  font-size: 0.86rem;
+}
+
+.reader .lesson-table td.cell-ok,
+.reader .lesson-table th.cell-ok {
+  background: #e4f3e7;
+  color: #164b25;
+  font-weight: 700;
+}
+
+.reader .lesson-table td.cell-warn,
+.reader .lesson-table th.cell-warn {
+  background: #fdeae5;
+  color: #8a2c17;
+  font-weight: 700;
+}
+
+.reader .lesson-table td.cell-halo,
+.reader .lesson-table th.cell-halo {
+  background: #e8f0fb;
+  color: #1d4575;
+  font-weight: 700;
+}
+
+.reader .lesson-table td.cell-muted,
+.reader .lesson-table th.cell-muted {
+  background: #f4f6f3;
+  color: #8b9a90;
+}
+
+.reader .lesson-table td.cell-note {
+  color: #4a6355;
+  font-size: 0.82rem;
+}
+
+.reader .lesson-table .bdiv {
+  border-left: 2px solid #8aa693;
+}
+
+.reader .lesson-table .rdiv {
+  border-top: 2px solid #8aa693;
+}
+
+.reader .lesson-table-card.matrix-table,
+.reader .lesson-table-card.halo-table {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.reader .lesson-table-card.matrix-table .lesson-table,
+.reader .lesson-table-card.halo-table .lesson-table {
+  width: auto;
+}
+
+.reader .lesson-table-card.matrix-table td,
+.reader .lesson-table-card.halo-table td {
+  min-width: 2.35rem;
+  padding: 0.45rem 0.65rem;
+}
+
+.reader .lesson-table-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+  margin: 0.85rem 0 1.15rem;
+}
+
+.reader .lesson-table-pair .lesson-table-card {
+  margin: 0;
+  flex: 0 1 auto;
+}
+
+.reader .diagram-note {
+  margin: 0;
+  padding: 0.55rem 0.9rem;
+  background: #f7faf6;
+  border-top: 1px solid #dce6d9;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.reader pre.diagram-pre {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  background: #fbfcfa;
+  color: #173025;
+  font: 500 0.87rem/1.55 var(--mono);
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 /* Code terms glossary */
 .code-terms {
   margin: 0.8rem 0 1rem;

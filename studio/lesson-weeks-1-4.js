@@ -2,7 +2,18 @@
 (() => {
   "use strict";
   const section = (title, ...body) => ({title, body});
-  const trace = (title, code, ...body) => ({title, body, code, language:"Worked trace"});
+  const tableSection = (title, table, ...body) => ({title, body, table});
+  const tablesSection = (title, tables, ...body) => ({title, body, tables});
+  const diagramSection = (title, diagram, ...body) => ({title, body, diagram});
+  const sectorTable = {
+    caption: "32-byte memory sectors (8 floats = 32 bytes per sector)",
+    headers: ["", "Sector 0", "Sector 1", "Sector 2", "Sector 3", "Sector 4"],
+    rows: [
+      [{text: "Float index", head: true}, "0, 1, 2, 3, 4, 5, 6, 7", "8, 9, 10, 11, 12, 13, 14, 15", "16 … 23", "24 … 31", "32 … 39"],
+      [{text: "Byte range", head: true}, "0 … 31", "32 … 63", "64 … 95", "96 … 127", "128 … 159"]
+    ],
+    note: "Each `float` is 4 bytes, so 8 floats fill one 32-byte sector. Any float at index `i` sits in sector `floor(i / 8)`."
+  };
   function step(title, body, command, expected) {
     const item = {title, body: Array.isArray(body) ? body : [body]};
     if (command) item.command = command;
@@ -44,7 +55,14 @@
       workbench: "Use the matrix-chain explorer in the Workbench to test your split predictions. When you reach “Measure the same choice on your GPU,” come back here to run the two native commands — both runs are part of this single experiment.",
       intro: "Multiplying the exact same three matrices in a different parenthesization can change the total math by orders of magnitude. Today you will pick which pair to multiply first, fix the C++ cost model, and see whether the cheaper arithmetic order actually runs faster on your GPU.",
       sections: [
-        trace("Check the intermediate matrix shape first", lines("A: 4 × 2     B: 2 × 8     C: 8 × 3", "(AB)C → temporary 4 × 8 → output 4 × 3", "A(BC) → temporary 2 × 3 → output 4 × 3"), "Suppose A is 4 × 2, B is 2 × 8, and C is 8 × 3. Computing (AB) first creates a 4 × 8 temporary matrix using 4 × 2 × 8 = 64 scalar multiplications, and multiplying that temporary by C takes 4 × 8 × 3 = 96 more, for 160 total. Computing A(BC) first creates a much smaller 2 × 3 temporary matrix using 2 × 8 × 3 = 48 multiplications, then finishes with 4 × 2 × 3 = 24 more, for just 72 total.", "Both orders produce the same 4 × 3 result because matrix multiplication is associative (putting a nonlinear activation between layers would break that freedom). Keep in mind that in floating-point arithmetic, changing the parenthesization can change rounding slightly."),
+        tableSection("Check the intermediate matrix shape first", {
+          caption: "Matrix-chain order for A (4 × 2), B (2 × 8), C (8 × 3)",
+          headers: ["Order", "Temporary matrix", "Final output", "Total multiplications"],
+          rows: [
+            [{text: "(AB)C", head: true}, "4 × 8 (32 values)", "4 × 3", "64 + 96 = 160"],
+            [{text: "A(BC)", head: true}, {text: "2 × 3 (6 values)", className: "cell-ok"}, "4 × 3", {text: "48 + 24 = 72", className: "cell-ok"}]
+          ]
+        }, "Suppose A is 4 × 2, B is 2 × 8, and C is 8 × 3. Computing (AB) first creates a 4 × 8 temporary matrix using 4 × 2 × 8 = 64 scalar multiplications, and multiplying that temporary by C takes 4 × 8 × 3 = 96 more, for 160 total. Computing A(BC) first creates a much smaller 2 × 3 temporary matrix using 2 × 8 × 3 = 48 multiplications, then finishes with 4 × 2 × 3 = 24 more, for just 72 total.", "Both orders produce the same 4 × 3 result because matrix multiplication is associative (putting a nonlinear activation between layers would break that freedom). Keep in mind that in floating-point arithmetic, changing the parenthesization can change rounding slightly."),
         section("Build optimal chains from shorter subchains", "To find the cheapest parenthesization for any contiguous run of matrices, try every possible spot for the final multiplication split. The total cost of a split is the cheapest cost for the left side, plus the cheapest cost for the right side, plus the cost to multiply those two resulting matrices together. Solve shorter subchains first — a single matrix is already computed and costs 0.", "Watch your units when comparing CPU and GPU output: the C++ study counts scalar multiplications, while the GPU benchmark reports nominal FLOPs (conventionally 2 FLOPs per multiply-add). Keep those units labeled whenever you compare a prediction against printed numbers.")
       ],
       practice: [
@@ -58,7 +76,14 @@
       workbench: "In the matrix tile explorer, open “Week 2, Day 3 · Input loads and edge tiles” to verify your reuse counts. Then come back here to build and test your shared-memory kernel using the two edge shapes and three timing sizes below (the larger squares on the worksheet are optional).",
       intro: "Yesterday you cut down the number of multiplications by changing matrix order. Today the multiplication count is fixed — instead, you will speed up the kernel by having a thread block load small tiles of A and B into fast shared memory once so many threads can reuse them.",
       sections: [
-        trace("Watch one loaded value serve multiple outputs", lines("A row: [2, 3]     B columns: [5, 11] and [7, 13]", "C left  = 2 × 5 + 3 × 11  = 43", "C right = 2 × 7 + 3 × 13  = 53"), "Take row [2, 3] of A multiplied by columns [5, 11] and [7, 13] of B, producing outputs 43 and 53. Notice that both outputs need the value 3 from A — first paired with 11, then with 13. Across a square output tile, every row of A is reused across columns, and every column of B is reused across rows.", "To quantify that reuse, pick one tile phase and count how many distinct elements of A and B the block needs to load once. Separately, count how many multiply-adds the block performs using those loaded values. Keep in mind that the explorer counts explicit global-memory loads requested by the kernel; real hardware caches can also absorb some repeated loads in an untiled kernel."),
+        tableSection("Watch one loaded value serve multiple outputs", {
+          caption: "Reusing row [2, 3] of A across two columns of B",
+          headers: ["Output cell", "A row (reused)", "B column", "Dot product"],
+          rows: [
+            [{text: "C left", head: true}, "[2, 3]", "[5, 11]", "2 × 5 + 3 × 11 = 43"],
+            [{text: "C right", head: true}, "[2, 3]", "[7, 13]", "2 × 7 + 3 × 13 = 53"]
+          ]
+        }, "Take row [2, 3] of A multiplied by columns [5, 11] and [7, 13] of B, producing outputs 43 and 53. Notice that both outputs need the value 3 from A — first paired with 11, then with 13. Across a square output tile, every row of A is reused across columns, and every column of B is reused across rows.", "To quantify that reuse, pick one tile phase and count how many distinct elements of A and B the block needs to load once. Separately, count how many multiply-adds the block performs using those loaded values. Keep in mind that the explorer counts explicit global-memory loads requested by the kernel; real hardware caches can also absorb some repeated loads in an untiled kernel."),
         section("Use __syncthreads() to separate loading from computing", "An array declared with `__shared__` is fast on-chip memory shared by all threads in one block. First, each thread loads one piece of the current A and B tiles into shared memory. Calling `__syncthreads()` pauses every thread in the block until all loads finish so nobody reads uninitialized data. After every thread finishes its multiply-adds for that phase, a second `__syncthreads()` prevents fast threads from overwriting the shared tiles while slower neighbors are still reading them.", "Be careful on edge tiles where the matrix size is not a multiple of the tile width. A thread whose own output column falls outside C may still be responsible for loading an in-bounds element of A that a neighbor needs. Every thread in the block should load its assigned element (or write 0 if that input is out of bounds), reach every `__syncthreads()` barrier, and check output bounds only when storing the final result to C.")
       ],
       practice: [
@@ -109,19 +134,28 @@
       intro: "In C++ On-Ramp Session 5 (Turn a loop into a grid), you mapped simulated workers onto array indices. Today you run that same rule on your RTX 5070: you will predict exactly which CUDA thread writes a given element, then prove your prediction on live GPU hardware.",
       sections: [
         section("How the CPU launches a GPU kernel", "In CUDA, the CPU runs the controlling program (called the host) and the GPU executes parallel work (called the device). Inside `first_kernel.cu`, `__global__ void add_student(...)` defines a kernel — a function whose body runs once for every launched GPU thread, writing its result through the output pointer.", "Look at `add_student<<<(n + 255) / 256, 256>>>(da, db, dc, n)` in the host code. The triple angle brackets set the launch configuration: first the number of thread blocks, then the number of threads per block. For any positive `n`, `(n + 255) / 256` rounds the needed block count up using integer division. Inside the parentheses are the GPU pointers to the two input arrays and the output array, followed by the length `n`. When `n = 257`, the host launches 2 blocks of 256 threads (512 threads total), while valid output indices run from 0 through 256."),
-        trace("How 2D thread blocks tile across an image", lines(
-          "            blockIdx.x = 0            blockIdx.x = 1",
-          "            tx:  0     1     2        tx:  0     1     2",
-          "blockIdx.y = 0",
-          "  ty = 0  | (0,0) (1,0) (2,0)   |   (3,0)   ·     ·   |  y = 0",
-          "  ty = 1  | (0,1) (1,1) (2,1)   |   (3,1)   ·     ·   |  y = 1",
-          "          +---------------------+---------------------+",
-          "blockIdx.y = 1",
-          "  ty = 0  | (0,2) (1,2) (2,2)   |   (3,2)   ·     ·   |  y = 2",
-          "  ty = 1  |   ·     ·     ·     |     ·     ·     ·   |  (outside)",
-          "",
-          "4×3 image covered by a 2×2 grid of 3×2 blocks (dots · are out-of-bounds threads)"
-        ), "In 1D, blocks line up in a single row and each thread computes `x = blockIdx.x * blockDim.x + threadIdx.x`. For a 2D image, CUDA lets you arrange both blocks and threads in 2D — horizontally along `.x` (columns, left to right) and vertically along `.y` (rows, top to bottom):", "Think of a thread block as a fixed-size rectangular stamp of threads (`blockDim.x` threads wide by `blockDim.y` threads tall — `3 × 2` in the diagram above). You stamp blocks across the image left-to-right (`blockIdx.x = 0, 1, …`) and top-to-bottom (`blockIdx.y = 0, 1, …`) until every pixel is covered. Inside every block, local coordinates start fresh at `(threadIdx.x = 0, threadIdx.y = 0)` in that block’s top-left corner.", "Each thread finds its global pixel column `x` and row `y` with the exact same formula on each axis: `x = blockIdx.x * blockDim.x + threadIdx.x` and `y = blockIdx.y * blockDim.y + threadIdx.y`. For example, in the `4 × 3` diagram above, pixel `(x = 3, y = 2)` sits in block `(blockIdx.x = 1, blockIdx.y = 1)` at local thread `(threadIdx.x = 0, threadIdx.y = 0)`, and its flat 1D row-major array index is `y * width + x = 2 * 4 + 3 = 11`."),
+        tableSection("How 2D thread blocks tile across an image", {
+          caption: "4 × 3 image covered by a 2 × 2 grid of 3 × 2 blocks",
+          groups: [
+            {label: "Block / local row", span: 1},
+            {label: "blockIdx.x = 0", span: 3, className: "bdiv"},
+            {label: "blockIdx.x = 1", span: 3, className: "bdiv"},
+            {label: "Image row", span: 1, className: "bdiv"}
+          ],
+          headers: [
+            "blockIdx.y · ty",
+            {text: "tx = 0", className: "bdiv"}, "tx = 1", "tx = 2",
+            {text: "tx = 0", className: "bdiv"}, "tx = 1", "tx = 2",
+            {text: "y", className: "bdiv"}
+          ],
+          rows: [
+            [{text: "blockIdx.y = 0, ty = 0", head: true}, {text: "(0, 0)", className: "bdiv"}, "(1, 0)", "(2, 0)", {text: "(3, 0)", className: "bdiv"}, {text: "·", className: "cell-muted"}, {text: "·", className: "cell-muted"}, {text: "y = 0", className: "bdiv cell-note"}],
+            [{text: "blockIdx.y = 0, ty = 1", head: true}, {text: "(0, 1)", className: "bdiv"}, "(1, 1)", "(2, 1)", {text: "(3, 1)", className: "bdiv"}, {text: "·", className: "cell-muted"}, {text: "·", className: "cell-muted"}, {text: "y = 1", className: "bdiv cell-note"}],
+            [{text: "blockIdx.y = 1, ty = 0", head: true, className: "rdiv"}, {text: "(0, 2)", className: "bdiv rdiv"}, {text: "(1, 2)", className: "rdiv"}, {text: "(2, 2)", className: "rdiv"}, {text: "(3, 2)", className: "bdiv rdiv cell-ok"}, {text: "·", className: "cell-muted rdiv"}, {text: "·", className: "cell-muted rdiv"}, {text: "y = 2", className: "bdiv rdiv cell-note"}],
+            [{text: "blockIdx.y = 1, ty = 1", head: true}, {text: "·", className: "bdiv cell-muted"}, {text: "·", className: "cell-muted"}, {text: "·", className: "cell-muted"}, {text: "·", className: "bdiv cell-muted"}, {text: "·", className: "cell-muted"}, {text: "·", className: "cell-muted"}, {text: "outside", className: "bdiv cell-muted"}]
+          ],
+          note: "Each cell shows its global `(x, y)` pixel coordinate. Muted `·` cells are out-of-bounds threads that return early without touching memory."
+        }, "In 1D, blocks line up in a single row and each thread computes `x = blockIdx.x * blockDim.x + threadIdx.x`. For a 2D image, CUDA lets you arrange both blocks and threads in 2D — horizontally along `.x` (columns, left to right) and vertically along `.y` (rows, top to bottom):", "Think of a thread block as a fixed-size rectangular stamp of threads (`blockDim.x` threads wide by `blockDim.y` threads tall — `3 × 2` in the table above). You stamp blocks across the image left-to-right (`blockIdx.x = 0, 1, …`) and top-to-bottom (`blockIdx.y = 0, 1, …`) until every pixel is covered. Inside every block, local coordinates start fresh at `(threadIdx.x = 0, threadIdx.y = 0)` in that block’s top-left corner.", "Each thread finds its global pixel column `x` and row `y` with the exact same formula on each axis: `x = blockIdx.x * blockDim.x + threadIdx.x` and `y = blockIdx.y * blockDim.y + threadIdx.y`. For example, in the `4 × 3` grid above, pixel `(x = 3, y = 2)` (highlighted) sits in block `(blockIdx.x = 1, blockIdx.y = 1)` at local thread `(threadIdx.x = 0, threadIdx.y = 0)`, and its flat 1D row-major array index is `y * width + x = 2 * 4 + 3 = 11`."),
         section("Guard out-of-bounds threads before touching memory", "Every block launches with its full requested thread count. In that 6-pixel row, block 1 also launches threads for x = 6 and x = 7 that have no real pixel underneath them. A bounds guard is an `if` check placed before any memory access so those extra threads return immediately without reading inputs or writing outputs. In 2D, check both `x` against image width and `y` against image height — remember that block width tells you where each block starts, while image width tells you where each row starts in memory.", "In the CPU study, the harness counts how many times each pixel is visited. In the GPU check, the harness verifies the final sum at every element. Because even a slow single-thread loop can produce the right sums, you will also temporarily silence one predicted thread and check that the missing output appears at the exact index you predicted.")
       ],
       practice: [
@@ -139,11 +173,11 @@
       workbench: "Edit the C++ sector counter here first. When step 3 opens the GPU matrix kernel, you are only reading it to trace which memory addresses one warp touches — you will edit the matrix kernel in Week 2.",
       intro: "A warp of 32 threads can request 32 floats in a single memory instruction, yet the actual memory traffic depends heavily on how those floats are laid out. Today you will calculate element addresses to predict how many 32-byte memory sectors one load instruction touches.",
       sections: [
-        trace("See where 32-byte sectors begin and end", lines("sector   0                  1", "element  0 1 2 3 4 5 6 7  | 8 9 10 11 12 13 14 15"), "A warp is a group of 32 threads executing together, and a lane (0 through 31) is one thread’s position inside that warp. Take a 32-byte-aligned array of 4-byte `float` values: sector 0 holds elements 0–7, sector 1 holds elements 8–15, and so on. Element 13 starts at byte 52, which places it in sector 1.", "For a small 4-lane example, reading elements 6, 7, 8, and 9 crosses a boundary and touches 2 sectors. Shifting those four reads to elements 8, 9, 10, and 11 fits all four inside 1 sector — same math, same 16 bytes requested, half as many sectors touched."),
+        tableSection("See where 32-byte sectors begin and end", sectorTable, "A warp is a group of 32 threads executing together, and a lane (0 through 31) is one thread’s position inside that warp. Take a 32-byte-aligned array of 4-byte `float` values: sector 0 holds elements 0–7, sector 1 holds elements 8–15, and so on. Element 13 starts at byte 52, which places it in sector 1.", "For a small 4-lane example, reading elements 6, 7, 8, and 9 crosses a boundary and touches 2 sectors. Shifting those four reads to elements 8, 9, 10, and 11 fits all four inside 1 sector — same math, same 16 bytes requested, half as many sectors touched."),
         section("Analyze one load instruction at a time", "When you trace a matrix kernel, freeze the inner loop counter `t` and examine one memory load at a time. In a single instruction, multiple lanes might read the exact same element of A while reading 32 different elements of B. Count the distinct 32-byte sectors touched by the A load separately from the B load. Remember that this model predicts the sectors requested by the warp; real L1/L2 caches also influence how many requests actually reach off-chip GPU memory.")
       ],
       practice: [
-        {...step("Map three access patterns to 32-byte sectors", "Assume a 32-byte-aligned array of 4-byte `float` elements, so every 32-byte sector holds 8 floats (`sector = index / 8`). Create a three-row table in your notebook for a full 32-lane warp (`lane = 0 .. 31`) using three element-index formulas: `lane`, `lane + 1`, and `8 × lane`. For each row, use the sector layout below to count how many distinct 32-byte sectors the 32 lanes touch, then record in separate columns: (1) useful bytes actually requested by the 32 lanes (`32 × 4 bytes`) and (2) total bytes fetched across all touched sectors (`sectors × 32 bytes`)."), language:"32-byte sectors (8 floats per sector)", code:lines("sector   0                 | 1                 | 2                 | 3                 | 4", "float #  0 1 2 3 4 5 6 7   | 8 9 10 11 12 13 14 15 | 16..23            | 24..31            | 32..39", "bytes    0..31             | 32..63            | 64..95            | 96..127           | 128..159")},
+        {...step("Map three access patterns to 32-byte sectors", "Assume a 32-byte-aligned array of 4-byte `float` elements, so every 32-byte sector holds 8 floats (`sector = index / 8`). Create a three-row table in your notebook for a full 32-lane warp (`lane = 0 .. 31`) using three element-index formulas: `lane`, `lane + 1`, and `8 × lane`. For each row, use the sector table below to count how many distinct 32-byte sectors the 32 lanes touch, then record in separate columns: (1) useful bytes actually requested by the 32 lanes (`32 × 4 bytes`) and (2) total bytes fetched across all touched sectors (`sectors × 32 bytes`)."), table: sectorTable},
         step("Add stride support to the C++ sector model", "Run the first command below to inspect the starter table, then open `labs/primer/study_sectors.cpp` with the second. Inside `count_sectors`, edit only the line that computes `index`. Here `offset` is the element index read by lane 0, and `stride` is the step in elements from one lane to the next; the rest of the function already tallies unique sectors. Predict the sector counts for offsets 0 and 1 at every printed stride before saving, then save and rerun the first command.", lines(study("sectors"),edit("labs/primer/study_sectors.cpp")), "Each table cell reports how many distinct 32-byte sectors a 32-lane load touches. Compare offset 0 against offset 1 on the stride-1 row to see the cost of an unaligned start, and check the separate broadcast test where all 32 lanes read element 0."),
         step("Trace a real warp inside `student_gemm`", ["Open `labs/compute/learner.cuh` and look at `student_gemm`. Freeze the problem at M = 2 rows, N = 32 columns, K = 8, block `(0, 0)`, and inner loop index `t = 2`, assuming 32-byte-aligned arrays. Because CUDA numbers `threadIdx.x` fastest, the first warp (lanes 0–31) in a 16 × 16 block spans two matrix rows: lanes 0–15 cover row 0, and lanes 16–31 cover row 1. Write down the `(row, col)` coordinates owned by lanes 0, 15, 16, and 31 on paper.","Make a two-row table comparing a 16 × 16 block against a 32 × 8 block. For each block shape, list the distinct flat indices read from A and from B by lanes 0–31 at `t = 2`, and write the sector count next to each list. When an entire warp fits across one row (32 × 8), how does the sector count change for A, and how does it change for B?"], edit(learner)),
         step("Tie your paper model to real GPU caches", "Open `CUDA Best Practices · coalesced global memory access` or `Fregly · Chapter 7` from **Lesson readings & references** in the Workbench sidebar. In your notebook, describe a concrete example from your trace where a sector counted by your model could later hit in cache for another warp, and note which claims would require a hardware profiler (like Nsight Compute) to confirm.")
@@ -153,7 +187,14 @@
       workbench: "The render worksheet covers the full worm-swarm lab. Read item 4 in its baseline section to confirm what the GPU kernel timer and host timer each include, then return here to run the five 320 × 180 batches. You will edit the renderer itself in Week 4.",
       intro: "A fast GPU kernel does not automatically mean a smooth game — the CPU, transfers, and display can still keep the player waiting. Today you will time the same worm-swarm scene three different ways and see which clock actually answers a player’s question.",
       sections: [
-        trace("Follow one frame from CPU prep to screen", lines("prepare → upload → render → wait → read back → display", "                   └ GPU ┘", "└────────── host rendering call ───────────┘"), "For every frame, the CPU packs worm geometry and uploads it to the GPU, the GPU kernel renders pixel colors, and the CPU waits for completion and copies the pixels back. The interactive viewer then also updates animation and displays the image on screen, whereas the headless benchmark stops once the pixels arrive back on the host.", "Two CUDA events wrapped around the kernel launch measure pure GPU render time for that mode. A CPU wall clock around the full host render call includes packing, upload, kernel execution, synchronization, readback, and allocating or filling the host output buffer (after warm-up, device buffers are reused). Meanwhile, the live window’s FPS counter includes animation updates and screen presentation as well."),
+        diagramSection("Follow one frame from CPU prep to screen", {
+          caption: "One frame timeline: GPU kernel timer vs. full host call",
+          lines: [
+            "prepare → upload → [ render ] → wait → read back → display",
+            "                   └── GPU ─┘",
+            "└──────────── host rendering call ─────────────┘"
+          ]
+        }, "For every frame, the CPU packs worm geometry and uploads it to the GPU, the GPU kernel renders pixel colors, and the CPU waits for completion and copies the pixels back. The interactive viewer then also updates animation and displays the image on screen, whereas the headless benchmark stops once the pixels arrive back on the host.", "Two CUDA events wrapped around the kernel launch measure pure GPU render time for that mode. A CPU wall clock around the full host render call includes packing, upload, kernel execution, synchronization, readback, and allocating or filling the host output buffer (after warm-up, device buffers are reused). Meanwhile, the live window’s FPS counter includes animation updates and screen presentation as well."),
         section("Know what a speedup number actually covers", "Suppose a serial frame takes 6 ms total: 2 ms in the GPU kernel and 4 ms in CPU and transfer overhead. Cutting the kernel time in half (from 2 ms to 1 ms) brings the total frame down to 5 ms — a 2× kernel speedup, but only a 6 / 5 = 1.2× end-to-end frame speedup.", "Across a sequence of frames, throughput equals total frames divided by total elapsed seconds, while median frame time (`p50`) shows a typical frame. When a few frames stutter, those two numbers tell very different stories.")
       ],
       practice: [
@@ -170,7 +211,16 @@
       workbench: "Use `solutions.cuh` to trace how one CUDA block runs `reduce_tree`. Your code edit today is in the C++ balanced tree (`study_tree.cpp`). Once the native 65,537-element check passes, record the exact sum — you will come back to the ink reduction kernels in Week 3, Day 4.",
       intro: "Adding up an entire array one element at a time forces every addition to wait on the one before it. Today you will pair elements into a parallel reduction tree so many additions happen at once — and see how changing addition order affects floating-point rounding.",
       sections: [
-        trace("Total additions vs. parallel depth", lines("inputs      2    5       3    6", "pairs         7            9", "total               16"), "To sum `[2, 5, 3, 6]`, one pair computes `2 + 5 = 7` at the same time another pair computes `3 + 6 = 9`, and one final addition produces 16. That is still 3 additions total, just like a serial loop, but arranged in only 2 sequential layers instead of 3.", "If a tree level has an odd number of elements, carry the unpaired last element straight up to the next level. Inside a fixed-size CUDA block, any out-of-bounds thread can load `0` as its contribution and still join every block barrier while active partial sums combine."),
+        diagramSection("Total additions vs. parallel depth", {
+          caption: "Balanced reduction tree: 3 total additions in 2 parallel layers",
+          lines: [
+            "inputs:    2     5        3     6",
+            "            \\   /          \\   /",
+            "pairs:        7              9",
+            "               \\            /",
+            "total:               16"
+          ]
+        }, "To sum `[2, 5, 3, 6]`, one pair computes `2 + 5 = 7` at the same time another pair computes `3 + 6 = 9`, and one final addition produces 16. That is still 3 additions total, just like a serial loop, but arranged in only 2 sequential layers instead of 3.", "If a tree level has an odd number of elements, carry the unpaired last element straight up to the next level. Inside a fixed-size CUDA block, any out-of-bounds thread can load `0` as its contribution and still join every block barrier while active partial sums combine."),
         section("Why addition order matters for floats, not integers", "Exact integer sums agree no matter how you group additions, as long as the accumulator does not overflow. Floating-point addition rounds after every step, so adding a tiny value to a huge one can wipe out the tiny value completely. The C++ study runs both serial and balanced trees in 32-bit `float` and 64-bit `double` so you can watch rounding differences appear directly.")
       ],
       practice: [
@@ -198,7 +248,21 @@
       workbench: "In the sparse worksheet, follow item 1 with the karate-club matrix and one input vector, and check the data file notes to see why each undirected friendship shows up in two rows. Then come back here for the independent degree count — the roof stiffness matrix comes tomorrow.",
       intro: "In a social network, each person is connected to only a handful of others. Storing a dense matrix wastes space on millions of zeros for pairs who never met. Today you will pack only the nonzero friendships into CSR format and verify every person’s degree from that compact representation.",
       sections: [
-        trace("Locate any row with two CSR offsets", lines("row       | 0 | 1 | 2 | end", "offset    | 0 | 1 | 1 |  3", "position  | 0 | 1 | 2", "column    | 1 | 0 | 2", "value     | 4 | 2 | 3"), "Compressed Sparse Row (CSR) format stores a matrix in three flat arrays: `values` holds the nonzero entries row by row, `columns` records which column (and thus which input element) each nonzero multiplies, and `offsets` marks where each row starts inside those arrays — plus one extra entry at the end giving the total nonzero count.", "Take the 3 × 3 matrix `[[0, 4, 0], [0, 0, 0], [2, 0, 3]]`: its arrays are `values = [4, 2, 3]`, `columns = [1, 0, 2]`, and `offsets = [0, 1, 1, 3]`. Because row 1 starts at position 1 and ends at position 1, it is empty. Multiplying by input `[10, 20, 30]`, row 2 reads positions 1 and 2 to compute `2 × 10 + 3 × 30 = 110`."),
+        tablesSection("Locate any row with two CSR offsets", [
+          {
+            caption: "Row offsets",
+            headers: ["Row", "0", "1", "2", "end"],
+            rows: [[{text: "offset", head: true}, "0", "1", "1", "3"]]
+          },
+          {
+            caption: "Non-zero entries",
+            headers: ["Position", "0", "1", "2"],
+            rows: [
+              [{text: "column", head: true}, "1", "0", "2"],
+              [{text: "value", head: true}, "4", "2", "3"]
+            ]
+          }
+        ], "Compressed Sparse Row (CSR) format stores a matrix in three flat arrays: `values` holds the nonzero entries row by row, `columns` records which column (and thus which input element) each nonzero multiplies, and `offsets` marks where each row starts inside those arrays — plus one extra entry at the end giving the total nonzero count.", "Take the 3 × 3 matrix `[[0, 4, 0], [0, 0, 0], [2, 0, 3]]`: its arrays are `values = [4, 2, 3]`, `columns = [1, 0, 2]`, and `offsets = [0, 1, 1, 3]`. Because row 1 starts at position 1 and ends at position 1, it is empty. Multiplying by input `[10, 20, 30]`, row 2 reads positions 1 and 2 to compute `2 × 10 + 3 × 30 = 110`."),
         section("Compute graph degrees with a matrix–vector product", "Put a `1` at matrix entry `(i, j)` whenever person `i` and person `j` share a friendship. Multiplying that adjacency matrix by an all-ones vector sums each row, giving each person’s degree (number of friends). The bundled karate-club `.mtx` file lists each undirected friendship once, and the loader mirrors both directions `(i, j)` and `(j, i)` when building CSR — so the sum of all degrees equals twice the number of stored edges.")
       ],
       practice: [
@@ -229,7 +293,16 @@
       workbench: "In `study_compact.cpp`, pay close attention to the order between `prefix.push_back` and updating `running`. Run the study command to check your output against the serial filter, then return to the two-block paper trace in step 3.",
       intro: "Suppose you want to filter a list in parallel — for example, keeping only matrix edges above the diagonal. Every GPU thread can decide on its own whether to keep its item, and an exclusive prefix sum hands every survivor a unique output index without scrambling the original order.",
       sections: [
-        trace("Count how many survivors came before you", lines("input             A  B  C  D", "keep?             0  1  1  0", "earlier survivors 0  0  1  2", "destination       –  0  1  –"), "Suppose four items `[A, B, C, D]` have keep flags `[0, 1, 1, 0]`. At each position, count how many `1` flags appear strictly to its left — that gives the exclusive prefix sum `[0, 0, 1, 2]`. Now every kept item writes straight to its own prefix slot: `B` writes to index 0 and `C` writes to index 1, producing `[B, C]` with zero collisions.", "Notice the difference from an inclusive prefix sum, which includes the current item’s own flag: for `B`, an inclusive prefix gives `1` instead of `0`, shifting the entire output off by one. For any non-empty input, adding the last exclusive prefix value to the last flag gives the total number of kept items."),
+        tableSection("Count how many survivors came before you", {
+          caption: "Stream compaction using exclusive prefix sum",
+          headers: ["", "Slot 0", "Slot 1", "Slot 2", "Slot 3"],
+          rows: [
+            [{text: "input", head: true}, "A", "B", "C", "D"],
+            [{text: "keep?", head: true}, "0", {text: "1", className: "cell-ok"}, {text: "1", className: "cell-ok"}, "0"],
+            [{text: "earlier survivors", head: true}, "0", "0", "1", "2"],
+            [{text: "destination", head: true}, {text: "–", className: "cell-muted"}, {text: "0", className: "cell-ok"}, {text: "1", className: "cell-ok"}, {text: "–", className: "cell-muted"}]
+          ]
+        }, "Suppose four items `[A, B, C, D]` have keep flags `[0, 1, 1, 0]`. At each position, count how many `1` flags appear strictly to its left — that gives the exclusive prefix sum `[0, 0, 1, 2]`. Now every kept item writes straight to its own prefix slot: `B` writes to index 0 and `C` writes to index 1, producing `[B, C]` with zero collisions.", "Notice the difference from an inclusive prefix sum, which includes the current item’s own flag: for `B`, an inclusive prefix gives `1` instead of `0`, shifting the entire output off by one. For any non-empty input, adding the last exclusive prefix value to the last flag gives the total number of kept items."),
         section("Scale prefix-sum compaction across multiple blocks", "On a GPU, each block first computes local exclusive prefixes for its own chunk of flags and records how many survivors it found. Suppose three blocks find `[3, 0, 2]` survivors. Running an exclusive scan on those block totals yields `[0, 3, 3]` — each block’s global starting offset. Adding that block offset to every local survivor index gives its exact final destination, and an empty middle block smoothly claims 0 slots.")
       ],
       practice: [
@@ -316,7 +389,13 @@
       workbench: "In the Night Shift gallery, preview the station platform scene to spot the reflected destination lettering. Then come back to step 1 to trace its two ray segments in the live viewer. After both camera-angle checks and the final benchmark, import the CSV printed by PowerShell into your Notebook.",
       intro: "A bright destination sign hanging above the train platform appears reflected in a wet puddle below. To skip unreachable station bays without erasing that reflection, you have to apply bounding-box tests along the actual multi-bounce path light takes.",
       sections: [
-        trace("Primary and reflected rays visit different bays", lines("camera → wet paving      primary-ray hit", "          └────→ sign    reflected-ray hit"), "Start at one pixel inside the puddle. The primary ray from the camera hits the wet paving tile, and that surface’s normal sends a second, reflected ray upward toward the illuminated sign. Each station bay wraps several objects inside one bounding box: missing that box safely skips the entire bay *for that ray*, while the reflected ray starts from a new origin in a new direction and needs its own independent box test."),
+        diagramSection("Primary and reflected rays visit different bays", {
+          caption: "Two-bounce reflection path through the station",
+          lines: [
+            "camera ──▶ wet paving      (primary-ray hit)",
+            "               └──▶ sign   (reflected-ray hit)"
+          ]
+        }, "Start at one pixel inside the puddle. The primary ray from the camera hits the wet paving tile, and that surface’s normal sends a second, reflected ray upward toward the illuminated sign. Each station bay wraps several objects inside one bounding box: missing that box safely skips the entire bay *for that ray*, while the reflected ray starts from a new origin in a new direction and needs its own independent box test."),
         section("Compare a box’s entry distance against `closest`", "Suppose a ray enters a bay’s bounding box at distance `3` and exits at `9`. If you have already found a surface hit at distance `2`, nothing inside that bay can be closer — you can skip it. If your closest hit so far is at `6`, objects inside the `[3, 6]` portion of the box could still win, so you must test the bay. Intersecting the ray’s entry-to-exit intervals across x, y, and z gives you that `[entry, exit]` span.", "Keep in mind that the `Work` view counts bay visits for *primary* camera rays only, while the `Beauty` render also traces shadow and reflection rays. Always verify `Beauty` pixel agreement first, then compare GPU medians with camera angle and visual effects held fixed.")
       ],
       practice: [
@@ -348,7 +427,14 @@
       workbench: "In the Night Shift gallery, inspect the Sluice 09 preview to spot both an exposed outer strand and a dense central tangle. Come back here for the two gate settings, exact-hit geometry checks, and timing runs, and import the printed CSV for each gate opening.",
       intro: "In Sluice 09, the worms move in 3D, with 20 rounded links per worm. Wrapping every 5 consecutive links in a tighter group bounding box lets a ray skip 5 exact link tests at once — as long as those moving boxes stay updated every frame as the sluice shutter compresses the colony.",
       sections: [
-        trace("Skip five links at a time with group boxes", lines("one surviving worm: 20 links", "group:   [0…4]  [5…9]  [10…14]  [15…19]", "box hit?   no     yes      no       yes", "detail:    0       5        0         5  possible tests"), "The reference kernel already rejects rays that miss the entire colony or miss a full worm’s bounding box. For each surviving worm, your student path can check four 5-link group boxes first: if only two boxes intersect the ray, you test at most 10 links instead of all 20. Hitting a box only marks its 5 links as candidates — it does not give a surface hit, color, or normal.", "Because the colony moves every frame, a preparation kernel updates every link position and group box before tracing. A stale box from an earlier frame could clip a moving silhouette even if your ray–box intersection math is spotless."),
+        tableSection("Skip five links at a time with group boxes", {
+          caption: "One surviving worm: 20 links split into four 5-link groups",
+          headers: ["", "Links 0…4", "Links 5…9", "Links 10…14", "Links 15…19"],
+          rows: [
+            [{text: "Box hit?", head: true}, {text: "no", className: "cell-muted"}, {text: "yes", className: "cell-ok"}, {text: "no", className: "cell-muted"}, {text: "yes", className: "cell-ok"}],
+            [{text: "Possible link tests", head: true}, "0", "5", "0", "5"]
+          ]
+        }, "The reference kernel already rejects rays that miss the entire colony or miss a full worm’s bounding box. For each surviving worm, your student path can check four 5-link group boxes first: if only two boxes intersect the ray, you test at most 10 links instead of all 20. Hitting a box only marks its 5 links as candidates — it does not give a surface hit, color, or normal.", "Because the colony moves every frame, a preparation kernel updates every link position and group box before tracing. A stale box from an earlier frame could clip a moving silhouette even if your ray–box intersection math is spotless."),
         section("Match primary link counts against full-frame GPU time", "A primary camera ray determines the first surface visible through each pixel. The standalone counter verifies exact primary-hit details (link ID, material, distance, normal, and arc) across every pixel, while the Beauty benchmark checks every final shaded pixel too. Remember that preparation, shadows, reflections, and shading still take GPU time even when primary link tests drop sharply.", "Changing the sluice gate opening alters how densely the 76 worms overlap without changing the worm count. Your goal is to test whether the gate setting that eliminates more link tests also delivers the bigger real-world GPU speedup.")
       ],
       practice: [

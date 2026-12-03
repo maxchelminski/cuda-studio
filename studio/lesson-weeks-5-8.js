@@ -2,7 +2,8 @@
 (() => {
   "use strict";
   const section = (title, ...body) => ({title, body});
-  const trace = (title, lines, ...body) => ({title, body, language:"Worked trace", code:lines.join("\n")});
+  const tableSection = (title, table, ...body) => ({title, body, table});
+  const diagramSection = (title, diagram, ...body) => ({title, body, diagram});
   const step = (title, text, command, expected, comparison) => ({
     title, body:Array.isArray(text) ? text : [text], command, expected,
     ...(comparison ? {worked:{title:"Compare after your attempt", body:[comparison]}} : {})
@@ -19,16 +20,17 @@
     "5/0": guide(
       "When you drag the brush in Ink Tunnel, you push fluid into neighboring cells, leaving some cells with more flow leaving than entering. A pressure solver corrects those velocity imbalances before the fluid carries the colored dye forward. Today you will trace two Jacobi pressure sweeps by hand on a grid small enough to verify every number yourself.",
       [
-        trace("Find a cell’s four neighbors from its 1D index", [
-          "Old pressure grid · width 5",
-          "            7  north",
-          "            |",
-          "west  11 — 12 — 13  east",
-          "            |",
-          "           17  south",
-          "",
-          "new[12] uses old cells 7,11,13,17"
-        ],
+        diagramSection("Find a cell’s four neighbors from its 1D index", {
+          caption: "5-point stencil on a grid of width 5",
+          lines: [
+            "                7   (north: i − 5)",
+            "                │",
+            "(west) 11 ───  12  ─── 13 (east)",
+            "                │",
+            "               17   (south: i + 5)"
+          ],
+          note: "`new[12]` reads old cells `7`, `11`, `13`, and `17`."
+        },
           "Store a 5-column grid in row-major order, numbering cells from 0 left to right, top to bottom. The center cell sits at index 12. Its west and east neighbors are 11 and 13 (−1 and +1), and moving one full row up or down lands on 7 and 17 (−5 and +5). That fixed offset pattern is called a 5-point stencil.",
           "With a general sparse matrix, you would have to store those neighbor column indices for every interior cell. On a regular grid, knowing the row width already tells each thread the exact four addresses to read."),
         section("Why Jacobi uses two separate buffers",
@@ -50,14 +52,19 @@
     "5/1": guide(
       "Neighboring threads in a 2D pressure sweep read many of the same old pressure cells. A thread block can load a shared patch once into fast shared memory—but before writing any CUDA code, you need to count the extra border cells that patch has to fetch.",
       [
-        trace("Map out the shared-memory tile and its halo", [
-          ". H H H H .     I  output cell",
-          "H I I I I H     H  halo pressure",
-          "H I I I I H     .  unused corner",
-          "H I I I I H",
-          "H I I I I H     16 outputs",
-          ". H H H H .     16 halo cells"
-        ],
+        tableSection("Map out the shared-memory tile and its halo", {
+          caption: "6 × 6 shared-memory tile (4 × 4 interior + 1-cell halo)",
+          className: "halo-table",
+          rows: [
+            [{text: "·", className: "cell-muted"}, {text: "H", className: "cell-halo"}, {text: "H", className: "cell-halo"}, {text: "H", className: "cell-halo"}, {text: "H", className: "cell-halo"}, {text: "·", className: "cell-muted"}],
+            [{text: "H", className: "cell-halo"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "H", className: "cell-halo"}],
+            [{text: "H", className: "cell-halo"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "H", className: "cell-halo"}],
+            [{text: "H", className: "cell-halo"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "H", className: "cell-halo"}],
+            [{text: "H", className: "cell-halo"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "I", className: "cell-ok"}, {text: "H", className: "cell-halo"}],
+            [{text: "·", className: "cell-muted"}, {text: "H", className: "cell-halo"}, {text: "H", className: "cell-halo"}, {text: "H", className: "cell-halo"}, {text: "H", className: "cell-halo"}, {text: "·", className: "cell-muted"}]
+          ],
+          note: "`I` = 16 output cells · `H` = 16 halo pressures · `·` = 4 unused corner slots."
+        },
           "A 4 × 4 thread block computes 16 output cells (I). Each of its four sides needs 4 neighboring pressures just outside the block, adding 16 halo cells (H). Storing those in a simple 2D shared array takes a 6 × 6 rectangle (36 slots): all 32 needed cells plus 4 unused corner slots.",
           "Loading that shared patch and calling `__syncthreads()` adds overhead. Count pressure reads separately from source (`rhs`) reads and output writes—and remember that counting memory requests in code doesn't tell you how many trips actually miss cache and hit DRAM."),
         section("What changes when you fuse two sweeps—and on partial blocks",
@@ -152,15 +159,16 @@
     "6/1": guide(
       "If two GPU threads solve two different stitches at the same time, both can try to update the same shared vertex simultaneously. Today you will trace that write conflict on a three-vertex chain and compare two ways to eliminate the data race.",
       [
-        trace("Why parallel edge updates collide", [
-          "rest length = 2 for both edges",
-          "old x             0     3     5",
-          "left-edge move  +0.5  −0.5     ·",
-          "right-edge move    ·    0     0",
-          "",
-          "If the left edge writes first:",
-          "right edge now sees 5 − 2.5 = 2.5"
-        ],
+        tableSection("Why parallel edge updates collide", {
+          caption: "Two edges sharing vertex 1 (rest length = 2 for both edges)",
+          headers: ["", "Vertex 0", "Vertex 1 (shared)", "Vertex 2"],
+          rows: [
+            [{text: "old x", head: true}, "0", "3", "5"],
+            [{text: "left-edge move", head: true}, "+0.5", {text: "−0.5", className: "cell-warn"}, {text: "·", className: "cell-muted"}],
+            [{text: "right-edge move", head: true}, {text: "·", className: "cell-muted"}, "0", "0"]
+          ],
+          note: "If the left edge writes first, vertex 1 moves to `2.5`, so the right edge now sees `5 − 2.5 = 2.5` instead of `2`."
+        },
           "Take three equal-mass vertices at `x = [0, 3, 5]`, joined by two edges of rest length `2`. Using the initial positions, the left edge wants to pull the middle vertex left by `0.5`, while the right edge is already at rest (`5 − 3 = 2`) and asks for no move. If the left edge updates memory first, the right edge suddenly sees `5 − 2.5 = 2.5` and pulls back. The order of writes changes the problem each thread sees."),
         section("Two race-free strategies: vertex gather vs. edge coloring",
           "In a Jacobi vertex gather, each thread owns one vertex, reads only from a frozen array of old positions, gathers corrections from every active edge attached to it, and writes its single new position to an output buffer. Buffers swap after the sweep.",
@@ -176,14 +184,16 @@
     "6/2": guide(
       "The baseline cloth kernel loops over every edge in the entire mesh just to find the few stitches attached to one vertex. Because a knit has a regular structure, each vertex only ever touches at most eight edges. Today you will switch the solver to that fixed incident-edge table while keeping the physics identical.",
       [
-        trace("How each vertex reads its 8-slot incident table", [
-          "slot       0    1    2    3 … 7",
-          "edge ID    2    3    7      −1",
-          "active?   yes   no  yes      ·",
-          "action    use skip  use   skip",
-          "",
-          "Both endpoints read active[3]."
-        ],
+        tableSection("How each vertex reads its 8-slot incident table", {
+          caption: "One vertex’s 8-slot incident edge table",
+          headers: ["", "Slot 0", "Slot 1", "Slot 2", "Slots 3 … 7"],
+          rows: [
+            [{text: "edge ID", head: true}, "2", "3", "7", "−1"],
+            [{text: "active?", head: true}, {text: "yes", className: "cell-ok"}, {text: "no", className: "cell-warn"}, {text: "yes", className: "cell-ok"}, {text: "·", className: "cell-muted"}],
+            [{text: "action", head: true}, "use", "skip", "use", "skip"]
+          ],
+          note: "Both endpoints of edge 3 read the same `active[3]` flag."
+        },
           "Each vertex has an 8-slot row listing the IDs of its attached edges, padded with `−1` for unused slots. Here, a corner vertex has edge IDs `2, 3, 7` followed by five `−1` entries. If edge `3` gets cut, both of its endpoints check `active[3]`, see that it is inactive, and skip it.",
           "Always test for the `−1` sentinel before indexing into `active[]` or the edge arrays, and iterate through slots `0..7` in ascending edge-ID order so floating-point additions stay grouped the same way as the baseline."),
         section("Count candidate checks before timing",
@@ -293,13 +303,15 @@
         section("What rounding inputs to TF32 actually loses",
           "Near `1.0`, a floating-point format with 10 mantissa (fraction) bits—like TF32—steps in increments of `2⁻¹⁰`. Any input three quarters of the way between `1` and `1 + 2⁻¹⁰` rounds up before the multiply even begins. Even if the hardware accumulates products in full FP32, it cannot recover precision that was already thrown away in the inputs.",
           "In this lab, cuBLAS exposes two policies: `FP32` and `TF32 allowed`. The second permits faster reduced-precision multiplies, though you should check profiler counters or kernel names before claiming a specific hardware instruction was actually selected."),
-        trace("When a small score error can (and can’t) flip the winner", [
-          "           score   worst shift",
-          "winner     0.900 − 0.001 = 0.899",
-          "runner-up  0.897 + 0.001 = 0.898",
-          "                           ─────",
-          "smallest remaining lead    0.001"
-        ],
+        tableSection("When a small score error can (and can’t) flip the winner", {
+          caption: "Worst-case score shift when tolerance = ±0.001",
+          headers: ["Candidate", "True score", "Worst-case shift", "Shifted score"],
+          rows: [
+            [{text: "Winner", head: true}, "0.900", "− 0.001", "0.899"],
+            [{text: "Runner-up", head: true}, "0.897", "+ 0.001", "0.898"],
+            [{text: "Smallest remaining lead", head: true, className: "rdiv"}, {text: "", className: "rdiv"}, {text: "", className: "rdiv"}, {text: "0.001", className: "rdiv cell-ok"}]
+          ]
+        },
           "Suppose a query's top two similarity scores are `0.900` and `0.897`—a margin (gap) of `0.003`. If every score shifts by at most `±0.001`, even the worst-case opposite shift shrinks the margin to `0.001`, so the winner cannot change. If the error bound is larger than half the gap, a flip becomes possible.",
           "Near zero, always specify an absolute error bound rather than dividing by a tiny reference value. Also track gallery image IDs separately from predicted digit labels—two different gallery images can still show the same digit.")
       ], [
@@ -329,7 +341,7 @@
           "Packing 32 four-bit values takes 16 payload bytes. Using one 8-bit scale per group of 16 values adds 2 scale bytes—18 bytes total before alignment padding. The CPU probe lets you vary group size to test sensitivity; group size `16` matches Blackwell example `79b`.",
           "Keep two different accuracy questions separate: multiplying *already quantized* operands verifies that the GPU kernel implements the math accurately, whereas comparing against *original unquantized* floats measures the information lost during quantization.")
       ], [
-        step("Decode the example’s type names", "Open the pinned `79b` source listed under Read before the exercise and search for `ElementA`, `ElementAccumulator`, `ElementD`, `ElementSFD`, and `ArchTag`. Record each one clearly: input layout, alignment requirement, accumulator type, output payload type, and output scale-factor type. Also locate `can_implement` and a validated matrix shape in the Blackwell worksheet."),
+        step("Decode the example’s type names", "Open the pinned `79b` source from **Lesson readings & references** in the Workbench sidebar and search for `ElementA`, `ElementAccumulator`, `ElementD`, `ElementSFD`, and `ArchTag`. Record each one clearly: input layout, alignment requirement, accumulator type, output payload type, and output scale-factor type. Also locate `can_implement` and a validated matrix shape in the Blackwell worksheet."),
         step("Quantize a block by hand", ["Using the teaching FP4 levels `0, 0.5, 1, 1.5, 2, 3, 4, 6` and their negatives, choose a single real-valued scale for a group so its largest magnitude maps to level `6`.",
             "Work out `[−3, 1, 6]` by hand: write the group scale, the nearest level for each scaled entry, and the reconstructed values. Then decide how to handle an all-zero group safely without dividing by zero, and check your answers against the teaching quantizer listing."]),
         step("Separate the outlier", ["Run the same hand calculation on `[0.5, 1, 1.5, 2]` and then on `[0.5, 1, 1.5, 64]` (breaking exact ties toward the smaller signed level, matching the teaching code). Record the absolute reconstruction error for each of the first three entries.",
@@ -344,15 +356,16 @@
       [
         section("How a pipeline slot coordinates memory, a stream, and an event",
           "Each pipeline slot owns its own page-locked (pinned) host buffer, device buffer, and CUDA stream. Submitting work into that stream queues three steps in strict order: host-to-device copy, scoring kernel, and device-to-host readback—followed by a completion event. Only after that event finishes can the host safely read the returned scores and refill the slot for a new batch."),
-        trace("Handling the final partial batch safely", [
-          "10 queries · room for 4 per slot",
-          "batch   slot   query indices",
-          "  0      A     0 1 2 3",
-          "  1      B     4 5 6 7",
-          "  2      A     8 9",
-          "",
-          "Reuse A after batch 0 readback."
-        ],
+        tableSection("Handling the final partial batch safely", {
+          caption: "10 queries split across 2 buffer slots (4 queries per slot)",
+          headers: ["Batch", "Slot", "Query indices"],
+          rows: [
+            ["0", "A", "0, 1, 2, 3"],
+            ["1", "B", "4, 5, 6, 7"],
+            ["2", "A (reused)", "8, 9"]
+          ],
+          note: "Reuse slot `A` only after batch `0` finishes its readback."
+        },
           "Splitting 10 queries into chunks of 4 produces batches of size `4`, `4`, and `2`. Each slot allocates buffer capacity for 4 queries, but the final batch must only copy and score the 2 valid rows—and track its starting global query index so scores land in rows `8` and `9`.",
           "Two streams *allow* copies and kernels to overlap, but wall-clock timing alone doesn't prove overlap happened. Use a GPU timeline capture to confirm actual overlap, and wall-clock time to see whether the end-to-end job finished faster.")
       ], [
@@ -385,15 +398,16 @@
     "8/soundstage": guide(
       "The radio in Soundstage is built from 6,036 triangles, and a camera ray only needs the closest triangle it hits. Today you will change which child bounding box a ray explores first—and prove that reordering the search produces the exact same surface.",
       [
-        trace("Why visiting the closer child box first prunes more work", [
-          "ray origin                      →",
-          "entry 3      hit 7      entry 9",
-          "   |-----------●-----------|",
-          " near box               far box",
-          "",
-          "after hit: closest = 7",
-          "far entry 9 > 7  →  skip far box"
-        ],
+        diagramSection("Why visiting the closer child box first prunes more work", {
+          caption: "Ray distance along near vs. far child boxes",
+          lines: [
+            "ray origin ──────────────────────────────────▶",
+            "        entry 3        hit 7        entry 9",
+            "           ├─────────────●─────────────┤",
+            "        near box                    far box"
+          ],
+          note: "After the hit at `7`, `closest = 7`. Since far entry `9 > 7`, skip the far box completely."
+        },
           "A bounding volume hierarchy (BVH) groups triangles inside nested boxes. Suppose a ray enters one child box at distance `3` and the other at distance `9`. If the near child yields a triangle hit at distance `7`, every triangle inside the far child lies at distance `9` or beyond—so the ray can skip the far box completely. (If the ray misses all triangles in the near box, it still checks the far box.)",
           "Because the traversal uses a LIFO stack, pushing box A then box B pops box B first. When a box comes off the stack, compare its entry distance against your closest confirmed hit so far: if the entry distance is already farther away, skip the whole box."),
         section("Separate geometric work counts from full-frame render time",
