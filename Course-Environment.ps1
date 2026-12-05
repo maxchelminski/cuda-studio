@@ -53,7 +53,7 @@ if ($localToolkit) {
     if ($compilerDll) { $env:CUDA_LAB_NVRTC = $compilerDll.FullName }
     $sanitizer = Join-Path $localToolkit 'compute-sanitizer'
     if (Test-Path -LiteralPath (Join-Path $sanitizer 'compute-sanitizer.exe')) { $prepend += $sanitizer }
-    foreach ($toolPattern in @('nsight-compute\nsight-compute\*\ncu.bat','nsight-systems\nsight-systems\*\target-windows-x64\nsys.exe')) {
+    foreach ($toolPattern in @('nsight-compute\nsight-compute\*\ncu.bat','nsight-systems\nsight-systems\*\target-windows-x64\nsys.exe','nsight-systems\nsight-systems\*\host-windows-x64\nsys-ui.exe')) {
         $profiler = Get-Item -Path (Join-Path $localToolkit $toolPattern) -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($profiler) { $prepend += $profiler.DirectoryName }
     }
