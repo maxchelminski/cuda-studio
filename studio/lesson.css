@@ -801,6 +801,17 @@
   border-top: 2px solid #8aa693;
 }
 
+.reader .lesson-table-card.controls-table td {
+  white-space: normal;
+  text-align: left;
+  font-family: inherit;
+}
+
+.reader .lesson-table-card.controls-table th[scope="row"] {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
 .reader .lesson-table-card.matrix-table,
 .reader .lesson-table-card.halo-table {
   display: inline-block;

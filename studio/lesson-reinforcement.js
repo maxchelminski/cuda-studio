@@ -26,18 +26,14 @@ const LessonPractice = (() => {
       if (isOptionalFocus(item.focus)) optional.push(item);
       else assigned.push(item);
     }
-    for (const item of d.resources || []) {
-      if (item.url && !seen.has(item.url)) {
-        seen.add(item.url);
-        optional.push(item);
-      }
-    }
     return {assigned, optional};
   }
 
   function allReadings(d) {
     const {assigned, optional} = splitReadings(d);
-    return [...assigned, ...optional];
+    const seen = new Set([...assigned, ...optional].map(x => x.url));
+    const extras = (d.resources || []).filter(item => item.url && !seen.has(item.url));
+    return [...assigned, ...optional, ...extras];
   }
 
   function before(d, inline, escape) {
@@ -61,26 +57,17 @@ const LessonPractice = (() => {
     return `<section class="lesson-reading" aria-label="Reading for this lesson"><h2>Reading for this lesson</h2>${readingList(assigned, inline, escape)}</section>`;
   }
 
-  // Collapsed drawer at the bottom of Learn for truly optional book chapters, extra references, and worksheets.
-  function after(d, inline, escape, tools = []) {
+  // Collapsed drawer at the bottom of Learn ONLY when genuine guided optional reading (e.g., book chapters) exists.
+  function after(d, inline, escape) {
     const {assigned, optional} = splitReadings(d);
     const extraReadings = d.wi === 0
       ? [...assigned.filter(item => !(LESSON_READING[d.id]?.before || []).some(b => (d.resources?.[b.index]?.url || b.url) === item.url)), ...optional]
       : optional;
-    const total = extraReadings.length + tools.length;
-    if (!total) return "";
-    const toolsHtml = tools.length
-      ? `<div class="drawer-group"><h4>Interactive tools &amp; worksheets</h4><ul class="links">${tools.map(([url, label]) => `<li><a href="${escape(url)}" target="_blank" rel="noopener">${escape(label)} ↗</a></li>`).join("")}</ul></div>`
-      : "";
-    const readingsHtml = extraReadings.length
-      ? `<div class="drawer-group">${tools.length ? "<h4>Further reading</h4>" : ""}${readingList(extraReadings, inline, escape)}</div>`
-      : "";
-    const summaryLabel = tools.length && extraReadings.length
-      ? `Further reading &amp; worksheets (${total} optional)`
-      : tools.length
-        ? `Interactive tools &amp; worksheets (${total})`
-        : `Further reading (${total} optional)`;
-    return `<details class="lesson-reveal reading-drawer"><summary>${summaryLabel}</summary>${toolsHtml}${readingsHtml}</details>`;
+    if (!extraReadings.length) return "";
+    const label = extraReadings.length === 1
+      ? "Optional further reading (1 book reference)"
+      : `Optional further reading (${extraReadings.length} references)`;
+    return `<details class="lesson-reveal reading-drawer"><summary>${label}</summary>${readingList(extraReadings, inline, escape)}</details>`;
   }
 
   // Concept checks sit strictly AFTER both the concept sections and Reading for this lesson.

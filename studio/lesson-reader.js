@@ -638,6 +638,73 @@ const LessonReader = (function() {
       `</ul></div>`;
   }
 
+  const VIEWER_CONTROLS = {
+    swarm: {
+      title: "Abyssal Swarm viewer controls",
+      rows: [
+        ["1 / 2 / 3", "Switch between baseline, tiled reference, and your student kernel"],
+        ["Space", "Freeze or resume the animation clock on one pose"],
+        ["Click", "Move the worm colony center (click near a corner to test clipping)"],
+        ["+ / −", "Add or remove 8 worms"],
+        ["D", "Cycle Beauty colors, winning segment IDs, and candidate Work heatmap"],
+        ["V", "Freeze and verify pixel-exact RGB and winner-ID agreement across modes"],
+        ["R", "Recompile labs/render/student.cuh from disk and switch to Student"],
+        ["H / Esc", "Hide on-screen controls / close viewer"]
+      ]
+    },
+    flow: {
+      title: "Ink Tunnel viewer controls",
+      rows: [
+        ["Drag", "Push fluid and inject colored dye"],
+        ["1 / 2 / 3", "Switch between global Jacobi, fused 2-sweep reference, and Student"],
+        ["D", "Cycle colored dye, divergence before projection, and divergence after"],
+        ["Space", "Freeze the velocity field for repeatable pressure comparisons"],
+        ["[ / ]", "Decrease or increase pressure sweeps by 2 (reprojects immediately if frozen)"],
+        ["R / N", "Recompile labs/flow/student.cuh / reset the fluid tank"]
+      ]
+    },
+    knit: {
+      title: "Tearable Knit viewer controls",
+      rows: [
+        ["Left-drag", "Cut all warp, weft, and diagonal stitches crossed by the brush"],
+        ["Right-drag", "Grab and pull the nearest free vertex (release to let it relax)"],
+        ["1 / 2 / 3", "Switch between exhaustive baseline, gathered reference, and Student"],
+        ["Space / N", "Freeze the simulation / reset the cloth swatch"],
+        ["[ / ]", "Decrease or increase constraint sweeps per step"],
+        ["T", "Toggle tension-triggered tearing (default 35% stretch)"],
+        ["D", "Color stitches by fractional stretch (strain)"],
+        ["R", "Recompile labs/knit/student.cuh and switch to Student"]
+      ]
+    },
+    nightshift: {
+      title: "Night Shift viewer controls",
+      rows: [
+        ["Space", "Freeze or resume animation on one instant"],
+        ["Right-drag / Arrows", "Orbit the camera (Home resets camera angle)"],
+        ["1 / 2 / 3", "Switch between reference, optimized, and your editable student path"],
+        ["R", "Recompile your saved .cuh kernel and switch to Student"],
+        ["V", "Freeze and compare Student vs. Reference Beauty pixels"],
+        ["Beauty / Normals / Work", "Toggle final render, surface normals, and intersection work heatmap"]
+      ]
+    }
+  };
+
+  function viewerControls(d) {
+    const key = d.scene ? "nightshift"
+      : ["1/2", "4/0", "4/1", "4/2", "4/3", "4/4"].includes(d.id) ? "swarm"
+      : ["5/0", "5/1", "5/2", "5/3", "5/4"].includes(d.id) ? "flow"
+      : ["6/0", "6/1", "6/2", "6/3", "6/4"].includes(d.id) ? "knit"
+      : null;
+    if (!key) return "";
+    const spec = VIEWER_CONTROLS[key];
+    const table = renderTable({
+      className: "controls-table",
+      headers: ["Control", "Action"],
+      rows: spec.rows.map(([k, a]) => [{text: k, head: true}, a])
+    });
+    return `<details class="shell-help"><summary>${escape(spec.title)}</summary>${table}</details>`;
+  }
+
   function practice(d, r, guide, pct, stepCount, totalSteps) {
     const commands = collectCode(guide.practice, "command");
     const examples = collectCode(guide.practice, "code").concat(guide.sections.map(s => s.code).filter(Boolean));
@@ -668,7 +735,8 @@ const LessonReader = (function() {
       </div>
       <button type="button" class="sub" data-go="notes">Jump to lesson notes</button>
     </div>`;
-    const shellHelp = `<div class="practice-help-row">${!isPrimer ? `<details class="shell-help"><summary>Where do I run these commands?</summary><p>Open <code>G:\\CUDA-Studio</code> in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></details>` : ""}<details class="shell-help"><summary>Switch code editor</summary><p>Edit commands open VS Code by default. To use Notepad++ in this PowerShell window instead, run:</p>${snippet("$env:CUDA_COURSE_EDITOR = 'Notepad++'", "Course PowerShell", true)}</details></div>`;
+    const controlsHelp = viewerControls(d);
+    const shellHelp = `<div class="practice-help-row">${!isPrimer ? `<details class="shell-help"><summary>Where do I run these commands?</summary><p>Open <code>G:\\CUDA-Studio</code> in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></details>` : ""}${controlsHelp}<details class="shell-help"><summary>Switch code editor</summary><p>Edit commands open VS Code by default. To use Notepad++ in this PowerShell window instead, run:</p>${snippet("$env:CUDA_COURSE_EDITOR = 'Notepad++'", "Course PowerShell", true)}</details></div>`;
     return `<h2 class="stage-heading" tabindex="-1">Guided exercise</h2>${progressStrip}${guide.checkpoint ? `<p>This session wraps up with a hands-on C++ exercise on a real handwritten digit image. <button type="button" class="text-action" data-go="checkpoint">Jump to the digit exercise &darr;</button></p>` : ""}${shellHelp}
       <div class="practice-brief"><p><strong>Goal</strong> ${inline(d.objective)}</p><p><strong>What to save</strong> ${inline(d.deliverable)}</p></div>
       ${predictions(d, "general")}${launch}<ol class="practice-sequence">${steps}</ol>
@@ -698,9 +766,7 @@ const LessonReader = (function() {
       return `<section class="concept-section"><h2>${inline(section.title)}</h2>${renderVisuals(section)}${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}</section>`;
     });
 
-    const isSourceFile = url => /\.(?:cpp|cuh?|hpp|py|ps1|sh|mtx)$/i.test(url);
-    const tools = (ui.links || []).filter(([url]) => !isSourceFile(url));
-    const readingDrawer = LessonPractice.after(d, inline, escape, tools);
+    const readingDrawer = LessonPractice.after(d, inline, escape);
 
     const oldExplanation = d.wi ? `<details class="lesson-reveal"><summary>Additional background notes</summary>${paragraphs(d.lesson.split(/\n\s*\n/))}</details>` : "";
     const reminder = d.id === "0/0" ? "" : `<details class="lesson-reveal"><summary>Quick warm-up recall question</summary><p>${inline(d.recall)}</p>${predictions(d, "recall", "reader")}<details><summary>Show answer</summary><p>${inline(LESSON_RECALL_ANSWERS[d.id])}</p></details></details>`;
