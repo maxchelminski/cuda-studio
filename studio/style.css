@@ -522,6 +522,38 @@ h3 {
   white-space: pre-line;
 }
 
+.note-structured {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.55rem;
+}
+
+.note-section {
+  padding: 0.6rem 0.8rem;
+  background: var(--surface-soft, #f5f8f2);
+  border: 1px solid var(--rule, #d6e1d3);
+  border-left: 3px solid var(--accent, #1e5b45);
+  border-radius: 6px;
+}
+
+.note-section h4 {
+  margin: 0 0 0.25rem;
+  font-size: 0.92rem;
+  color: var(--accent, #1e5b45);
+}
+
+.note-prompt-line {
+  margin: 0 0 0.4rem;
+  font-size: 0.84rem;
+  font-style: italic;
+  color: var(--muted, #55675d);
+}
+
+.note-section .read {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 .steps {
   padding-left: 1.4rem;
   margin: 0.5rem 0 0;

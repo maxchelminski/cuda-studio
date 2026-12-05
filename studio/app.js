@@ -370,6 +370,34 @@ function recallQueue() {
   </section>`;
 }
 
+function renderNotebookNote(raw) {
+  const text = String(raw || "").replace(/\r\n/g, "\n").trim();
+  if (!text) return "";
+  if (!/^### /m.test(text)) return `<p class="read">${esc(text)}</p>`;
+  const headingRe = /^### (.+)$/gm;
+  const matches = [];
+  let m;
+  while ((m = headingRe.exec(text)) !== null) {
+    matches.push({index: m.index, end: m.index + m[0].length, heading: m[1].trim()});
+  }
+  const parts = [];
+  const pre = text.slice(0, matches[0].index).trim();
+  if (pre) parts.push(`<p class="read">${esc(pre)}</p>`);
+  for (let i = 0; i < matches.length; i++) {
+    const cur = matches[i];
+    const nextIdx = i + 1 < matches.length ? matches[i + 1].index : text.length;
+    let body = text.slice(cur.end, nextIdx).replace(/^\n+/, "").replace(/\n+$/, "");
+    let promptHtml = "";
+    const pm = body.match(/^>\s*Prompt:\s*([^\n]+)(?:\n|$)/);
+    if (pm) {
+      promptHtml = `<p class="note-prompt-line">${esc(pm[1].trim())}</p>`;
+      body = body.slice(pm[0].length).replace(/^\n+/, "");
+    }
+    parts.push(`<div class="note-section"><h4>${esc(cur.heading)}</h4>${promptHtml}${body ? `<p class="read">${esc(body)}</p>` : ""}</div>`);
+  }
+  return `<div class="note-structured">${parts.join("")}</div>`;
+}
+
 function notebook() {
   readChanges();
   let copies = [];
@@ -383,7 +411,7 @@ function notebook() {
   <section class="section panel"><h2>Record a benchmark</h2><details class="bench-import"><summary>Import a native scene benchmark CSV</summary><p>Import a completed Night Shift, Swarm, Knit, or Flow benchmark CSV, or try the <a href="labs/nightshift/media/benchmark.csv" download>sample four-scene benchmark</a>.</p>${pre(["& {", "    $rows = @(python -B labs/nightshift/nightshift.py --scene lighting --bench --trials 9)", "    if ($LASTEXITCODE -ne 0) { throw 'Benchmark failed. Check the CUDA output above.' }", "    $out = 'lighting-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.csv'", "    $rows | Out-File -Encoding utf8 -NoClobber -ErrorAction Stop $out", "    Get-Item -LiteralPath $out", "}"].join("\n"))}<label>Benchmark CSV <input id="bench-file" type="file" accept=".csv,text/csv"></label></details><form id="runform"><div class="grid two">${[["lab", "Lab", "Swarm"], ["input", "Workload and hardware", "768×448, 56 worms, RTX 5070"], ["variant", "Kernel or variant", "Student · tile 16"], ["ms", "Median milliseconds", "0.42"], ["check", "Correctness and timing scope", "IDs match · CUDA events · 41 samples"]].map(([n, l, p]) => `<label>${l}<input required style="display:block;width:100%" name="${n}" ${n === "ms" ? 'type="number" min="0.000001" step="any"' : ""} placeholder="${p}"></label>`).join("")}</div><button style="margin-top:14px">Save measurement</button></form>
   ${state.runs.length ? `<div class="tablewrap"><table><thead><tr><th>Lab / workload</th><th>Variant</th><th>Median ms</th><th>Check</th></tr></thead><tbody>${state.runs.slice().reverse().map(v => `<tr><td><b>${esc(v.lab)}</b><br>${esc(v.input)}</td><td>${esc(v.variant)}</td><td>${esc(v.ms)}</td><td>${esc(v.check)}</td></tr>`).join("")}</tbody></table></div>` : ""}</section>
   ${Portfolio.listing({rec, byId, link, esc})}
-  <section class="section"><h2>Lesson notes</h2><div class="stack">${entries.length ? entries.map(d => `<div class="panel"><span class="meta">${esc(title(d))}</span><h3>${link(route(d), d.title)}</h3><p class="read">${esc(rec(d).note || (rec(d).done ? "Completed (no written note yet)." : rec(d).steps?.length ? rec(d).steps.length + " practice steps checked off." : rec(d).choice != null ? "Knowledge check answered." : ""))}</p>${LessonPractice.progress(d, rec(d))}</div>`).join("") : "<p class=\"dim\">Your lesson notes will show up here as you work through the course.</p>"}</div></section>`;
+  <section class="section"><h2>Lesson notes</h2><div class="stack">${entries.length ? entries.map(d => `<div class="panel"><span class="meta">${esc(title(d))}</span><h3>${link(route(d), d.title)}</h3>${rec(d).note ? renderNotebookNote(rec(d).note) : `<p class="read">${esc(rec(d).done ? "Completed (no written note yet)." : rec(d).steps?.length ? rec(d).steps.length + " practice steps checked off." : rec(d).choice != null ? "Knowledge check answered." : "")}</p>`}${LessonPractice.progress(d, rec(d))}</div>`).join("") : "<p class=\"dim\">Your lesson notes will show up here as you work through the course.</p>"}</div></section>`;
 
   root.querySelector("#export").onclick = () => { readChanges(); downloadFile(JSON.stringify(state, null, 2), "fieldwork-notebook.json"); };
   for (const b of root.querySelectorAll("[data-copy]")) b.onclick = () => downloadFile(copies[Number(b.dataset.copy)], "fieldwork-original-" + (Number(b.dataset.copy) + 1) + ".json");

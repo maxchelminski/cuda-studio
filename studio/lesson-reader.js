@@ -910,25 +910,32 @@ const LessonReader = (function() {
     return blocks;
   }
 
+  const PROMPT_LINE_RE = /^>\s*Prompt:\s*[^\n]*(?:\n|$)/;
+  function stripPromptLine(body) {
+    return String(body ?? "").replace(PROMPT_LINE_RE, "").replace(/^\n+/, "").trim();
+  }
+
   function extractStepNote(fullNote, stepNum) {
     const found = parseNoteBlocks(fullNote).find(b => b.type === "step" && b.num === stepNum);
-    return found ? found.body.trim() : "";
+    return found ? stripPromptLine(found.body) : "";
   }
 
   function hasStepNote(fullNote, stepNum) {
     return extractStepNote(fullNote, stepNum).length > 0;
   }
 
-  function upsertStepNote(fullNote, stepNum, stepTitle, rawBody) {
-    const body = String(rawBody ?? "").replace(/\r\n/g, "\n").trim();
+  function upsertStepNote(fullNote, stepNum, stepTitle, rawBody, stepPrompt = "") {
+    const body = stripPromptLine(String(rawBody ?? "").replace(/\r\n/g, "\n"));
+    const cleanPrompt = String(stepPrompt || "").replace(/`/g, "").replace(/\s+/g, " ").trim();
+    const formattedBody = body && cleanPrompt ? `> Prompt: ${cleanPrompt}\n${body}` : body;
     const blocks = parseNoteBlocks(fullNote);
     const idx = blocks.findIndex(b => b.type === "step" && b.num === stepNum);
     if (idx !== -1) {
       if (!body) blocks.splice(idx, 1);
-      else blocks[idx].body = body;
+      else blocks[idx].body = formattedBody;
     } else if (body) {
       const cleanTitle = String(stepTitle || "").replace(/`/g, "").replace(/\s+/g, " ").trim();
-      const entry = {type: "step", num: stepNum, header: `### Step ${stepNum} · ${cleanTitle}`, body};
+      const entry = {type: "step", num: stepNum, header: `### Step ${stepNum} · ${cleanTitle}`, body: formattedBody};
       const higherIdx = blocks.findIndex(b => b.type === "step" && b.num > stepNum);
       if (higherIdx !== -1) {
         blocks.splice(higherIdx, 0, entry);
@@ -1249,7 +1256,8 @@ const LessonReader = (function() {
         if (activeStepIdx === null) return;
         const stepNum = activeStepIdx + 1;
         const stepTitle = guide.practice[activeStepIdx]?.title || `Step ${stepNum}`;
-        noteEl.value = upsertStepNote(noteEl.value, stepNum, stepTitle, textEl.value);
+        const stepPrompt = prompts[activeStepIdx]?.prompt || "";
+        noteEl.value = upsertStepNote(noteEl.value, stepNum, stepTitle, textEl.value, stepPrompt);
         noteEl.dispatchEvent(new Event("input", {bubbles: true}));
         statusEl.textContent = textEl.value.trim()
           ? `Saved under "### Step ${stepNum}" in this lesson's notes.`
