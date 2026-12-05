@@ -6,14 +6,5 @@
 // space for every row in counts. Leave any extra slots in counts untouched.
 inline void row_profile(const std::vector<int>& pixels, int width, int height,
                         int cutoff, std::vector<int>& counts) {
-    // Write your function body here. Use .at(index) to read or write a slot.
-    for (int row = 0; row < height; ++row) {
-        int count = 0;
-        for (int lane = 0; lane < width; ++lane) {
-            if (pixels.at(row * width + lane) >= cutoff) {
-                ++count;
-            }
-        }
-        counts.at(row) = count;
-    }
+    // STUDENT: Write your function body here. Use .at(index) to read or write a slot.
 }

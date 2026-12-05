@@ -1,28 +1,38 @@
 # Fieldwork · CUDA Studio
 
-Open **index.html** (or double-click **Start Course.cmd**) to launch the course in your browser.
+A self-paced, 49-session interactive CUDA & C++ course (~155 hours): a 5-session C++ on-ramp, 40 core CUDA engineering days, and 4 real-time **Night Shift** graphics studios. Every session follows three tabs — **1. Learn**, **2. Guided Exercise**, and **3. Check & Save** — with interactive prediction checks, step-level guided notepads, hands-on C++/CUDA coding labs, and a dynamic spaced-repetition review queue.
 
-Fieldwork is a 49-session interactive CUDA course built for your RTX 5070: a 5-session C++ on-ramp, 40 core CUDA days, and 4 Night Shift real-time graphics studios (~155 hours total). Every session is split into three clean tabs — **1. Learn**, **2. Guided Exercise**, and **3. Check & Save** — with interactive prediction checks, worked explanations, hands-on C++/CUDA coding labs, and a dynamic spaced-repetition review queue.
+## Quick start (clone & take the course)
 
-## Getting started
+1. **Clone the repository**
+   ```powershell
+   git clone https://github.com/maxchelminski/cuda-studio.git
+   cd cuda-studio
+   ```
+2. **Check prerequisites** *(Windows + NVIDIA CUDA GPU)*
+   - Install the [NVIDIA CUDA Toolkit](https://developer.nvidia.com/cuda-downloads), [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (Desktop development with C++), and [Python 3](https://www.python.org/downloads/).
+   - Double-click **`Course PowerShell.cmd`** inside the cloned folder and verify your workstation:
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File .\Check-Setup.ps1 -VerifyLabs
+     ```
+   - *(Tip: create a personal branch like `git checkout -b my-progress` if you want to commit your own solutions locally without conflicting with future course updates.)*
+3. **Open the course in your browser**
+   - Double-click **`index.html`** (or **`Start Course.cmd`**) and click **Start the C++ on-ramp**.
+   - All lessons, diagrams, interactive explorers, and datasets work offline, and your progress + notes auto-save in your browser.
+4. **Work through each session**
+   - Read **1. Learn** and answer the quick checks.
+   - Switch to **2. Guided Exercise**, run commands in **`Course PowerShell.cmd`**, edit files with `.\Edit-CourseFile.ps1 <file>` (VS Code by default, or run `$env:CUDA_COURSE_EDITOR = 'Notepad++'`), and use each step's **Open notepad** button to save structured measurements and answers.
+   - Finish on **3. Check & Save** to review your assembled notes and click **Mark session complete**.
 
-1. Double-click **index.html** and click **Start the C++ on-ramp** (or **Resume learning** to pick up where you left off).
-2. Read the quick prep & concepts on the **Learn** tab, then switch to **Guided Exercise**.
-3. Open **Course PowerShell.cmd** in `G:\CUDA-Studio` and run the lesson's build/test command (for Session 1: `powershell -ExecutionPolicy Bypass -File .\labs\primer\run.ps1 1`).
-4. Open the exercise file in VS Code with `.\Edit-CourseFile.ps1 .\labs\primer\01_frames.cpp` (or set `$env:CUDA_COURSE_EDITOR = 'Notepad++'` to use Notepad++ in that terminal). Edit, save (`Ctrl+S`), and rerun the build command until all checks print `PASS`.
-5. Finish on **Check & Save**: try the knowledge check and practice problems, record your notes/measurements, and click **Mark session complete**.
+> Keep opening `index.html` from the same folder and browser to preserve your progress, and use **Notebook → Export notebook** periodically to save a local JSON backup (backups are gitignored).
 
-All lessons, interactive explorers, and datasets work offline. Keep opening `index.html` from the same folder and browser to preserve your progress, and use **Notebook → Export notebook** periodically to save a JSON backup.
+---
 
 ## Dynamic spaced reviews
 
 Completed sessions enter the **Dynamic review queue** inside **Notebook** starting the next day. Instead of repeating the exact same static question every day, the built-in parametric generator creates fresh numbers, dimensions, memory layouts, and scenarios each time (and you can click **New question** anytime for another variation). Rate each review **Again**, **Good**, or **Easy** to adjust when it comes back.
 
 If you'd like AI-generated conceptual follow-ups as well, open **Notebook → Review settings · Optional Gemini API** and paste a free Gemini API key (stored only in your browser, never exported in notebook JSON). If the free tier rate-limits or is offline, it automatically falls back to a fresh local question.
-
-## Version control
-
-`G:\CUDA-Studio` is initialized as a local Git repository (ignoring `tools/`, `build/`, and `blackwell/`). Run `git log --oneline` in Course PowerShell to see snapshots or revert any course file cleanly.
 
 ## Tracked Night Shift graphics studios
 
@@ -33,7 +43,7 @@ If you'd like AI-generated conceptual follow-ups as well, open **Notebook → Re
 | After Week 6, Day 4 | [Selvedge](index.html#day/6/textile) | UV-anchored fabric tears and ray–patch culling |
 | Start of Week 8 | [Signal / Soundstage](index.html#day/8/soundstage) | Near-first BVH traversal and independent ray-packet verification |
 
-Double-click **Start Night Shift.cmd** to run the live interactive scenes, or browse captures in the [Night Shift gallery](labs/nightshift/index.html).
+Double-click **`Start Night Shift.cmd`** to run the live interactive scenes, or browse captures in the [Night Shift gallery](labs/nightshift/index.html).
 
 ## Native CUDA labs & workstation commands
 

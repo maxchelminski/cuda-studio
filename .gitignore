@@ -2,11 +2,53 @@
 tools/
 build/
 blackwell/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.o
+*.out
+
+# Personal progress, archives, and exported backups
+chatgpt-archive.md
+my-work/
+fieldwork-notebook*.json
+fieldwork-original-*.json
+portfolio-*.md
+*-portfolio*.md
+
+# Profiler traces (Nsight Systems / Nsight Compute)
+*.nsys-rep
+*.qdrep
+*.qdstrm
+*.sqlite
+*.ncu-rep
+
+# Generated lab CSVs, pressure images, and viewer screenshots
+*.pgm
+lighting-*.csv
+creature-*.csv
+textile-*.csv
+soundstage-*.csv
+swarm-*.csv
+rankings-*.txt
+captures/
+screenshots/
+/*.png
+/*.jpg
+!labs/nightshift/media/benchmark.csv
 
 # Python / OS / editor caches
 __pycache__/
 *.pyc
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
 *.tmp
 *.log
+*.swp
+*~
