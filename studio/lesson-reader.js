@@ -407,16 +407,22 @@ const LessonReader = (function() {
     return `<figure class="worker-trace"><figcaption>Interactive trace: 4 array slots, 3 workers per block</figcaption><p>Click <strong>Next worker</strong> to step through both blocks. Watch what happens when Block 1 starts at lane 0, and then at lane 1.</p><div class="trace-blocks" id="worker-frame">${workerFrame(0)}</div><div id="worker-status" role="status" aria-atomic="true">${workerStatus(0)}</div><div class="trace-controls"><button type="button" id="worker-next">Next worker</button><button type="button" class="sub" id="worker-reset" disabled>Reset</button></div></figure>`;
   }
 
+  const renderSublist = items => items?.length
+    ? `<ol class="step-sublist">${items.map(item => `<li>${inline(item)}</li>`).join("")}</ol>`
+    : "";
+
   function instructionLead(part, checks = "", day = null) {
     const existing = [part.command || "", ...(part.actions || []).map(a => a.command || "")].join("\n");
-    const autoOpen = day ? fileOpenSnippets(day, part.body, existing) : "";
+    const autoOpen = day ? fileOpenSnippets(day, [...(part.body || []), ...(part.list || []), ...(part.afterList || [])], existing) : "";
     return paragraphs(part.body) +
+      renderSublist(part.list) +
       renderVisuals(part) +
       (part.code ? snippet(part.code, part.language || "Code", true) : "") +
       (part.visual === "worker-trace" ? workerTrace() : "") +
       checks +
       autoOpen +
-      (part.command ? snippet(part.command, part.commandLabel || "PowerShell command", true) : "");
+      (part.command ? snippet(part.command, part.commandLabel || "PowerShell command", true) : "") +
+      renderSublist(part.afterList);
   }
 
   function instructionTail(part) {

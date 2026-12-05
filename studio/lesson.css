@@ -373,6 +373,23 @@
   margin: 0 0 0.8rem;
 }
 
+.reader .step-sublist {
+  margin: 0.45rem 0 0.95rem;
+  padding-left: 1.45rem;
+  display: grid;
+  gap: 0.46rem;
+}
+
+.reader .step-sublist li {
+  line-height: 1.6;
+  padding-left: 0.2rem;
+}
+
+.reader .step-sublist li::marker {
+  font-weight: 700;
+  color: var(--accent);
+}
+
 .reader p code, .reader li code, .reader dd code {
   background: #e6ece2;
   border-radius: 4px;
