@@ -689,6 +689,17 @@ const LessonReader = (function() {
     }
   };
 
+  const SHELL_HELP_KEY = "fieldwork.hideShellHelp";
+  function isShellHelpHidden() {
+    try { return window.localStorage.getItem(SHELL_HELP_KEY) === "1"; } catch { return false; }
+  }
+  function setShellHelpHidden(hidden) {
+    try {
+      if (hidden) window.localStorage.setItem(SHELL_HELP_KEY, "1");
+      else window.localStorage.removeItem(SHELL_HELP_KEY);
+    } catch {}
+  }
+
   function viewerControls(d) {
     const key = d.scene ? "nightshift"
       : ["1/2", "4/0", "4/1", "4/2", "4/3", "4/4"].includes(d.id) ? "swarm"
@@ -697,12 +708,10 @@ const LessonReader = (function() {
       : null;
     if (!key) return "";
     const spec = VIEWER_CONTROLS[key];
-    const table = renderTable({
-      className: "controls-table",
-      headers: ["Control", "Action"],
-      rows: spec.rows.map(([k, a]) => [{text: k, head: true}, a])
-    });
-    return `<details class="shell-help"><summary>${escape(spec.title)}</summary>${table}</details>`;
+    const items = spec.rows.map(([k, a]) =>
+      `<div class="hotkey-item"><kbd>${escape(k)}</kbd><span>${escape(a)}</span></div>`
+    ).join("");
+    return `<details class="viewer-controls"><summary>${escape(spec.title)}</summary><div class="viewer-hotkeys">${items}</div></details>`;
   }
 
   function practice(d, r, guide, pct, stepCount, totalSteps) {
@@ -728,18 +737,28 @@ const LessonReader = (function() {
         ${stepLinks}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepHint}${stepCode}${stepSolution}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
+    const hideHelp = isShellHelpHidden();
     const progressStrip = `<div class="exercise-strip">
       <div class="exercise-strip-main">
         <span id="step-status">${stepCount} of ${totalSteps} steps complete</span>
         <div class="progresstrack"><i id="step-bar" style="width:${pct}%"></i></div>
       </div>
-      <button type="button" class="sub" data-go="notes">Jump to lesson notes</button>
+      <div class="exercise-strip-actions">
+        <button type="button" class="text-action" data-restore-shell-help ${hideHelp ? "" : "hidden"}>PowerShell &amp; editor help</button>
+        <button type="button" class="sub" data-go="notes">Jump to lesson notes</button>
+      </div>
     </div>`;
     const controlsHelp = viewerControls(d);
-    const shellHelp = `<div class="practice-help-row">${!isPrimer ? `<details class="shell-help"><summary>Where do I run these commands?</summary><p>Open <code>G:\\CUDA-Studio</code> in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></details>` : ""}${controlsHelp}<details class="shell-help"><summary>Switch code editor</summary><p>Edit commands open VS Code by default. To use Notepad++ in this PowerShell window instead, run:</p>${snippet("$env:CUDA_COURSE_EDITOR = 'Notepad++'", "Course PowerShell", true)}</details></div>`;
+    const shellHelp = `<details class="shell-help shell-setup-help" data-shell-help ${hideHelp ? "hidden" : ""}><summary>PowerShell &amp; editor help</summary>
+      <div class="shell-help-grid">
+        ${!isPrimer ? `<div><h4>Where do I run these commands?</h4><p>Open <code>G:\\CUDA-Studio</code> in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></div>` : ""}
+        <div><h4>Switch code editor</h4><p>Edit commands open VS Code by default. To use Notepad++ in this PowerShell window instead, run:</p>${snippet("$env:CUDA_COURSE_EDITOR = 'Notepad++'", "Course PowerShell", true)}</div>
+      </div>
+      <div class="shell-help-footer"><button type="button" class="text-action" data-hide-shell-help>Don't show this again</button></div>
+    </details>`;
     return `<h2 class="stage-heading" tabindex="-1">Guided exercise</h2>${progressStrip}${guide.checkpoint ? `<p>This session wraps up with a hands-on C++ exercise on a real handwritten digit image. <button type="button" class="text-action" data-go="checkpoint">Jump to the digit exercise &darr;</button></p>` : ""}${shellHelp}
       <div class="practice-brief"><p><strong>Goal</strong> ${inline(d.objective)}</p><p><strong>What to save</strong> ${inline(d.deliverable)}</p></div>
-      ${predictions(d, "general")}${launch}<ol class="practice-sequence">${steps}</ol>
+      ${controlsHelp}${predictions(d, "general")}${launch}<ol class="practice-sequence">${steps}</ol>
       ${LessonPractice.transfer(d, inline, snippet)}
       ${checkpoint(guide.checkpoint)}
       ${optionalChallenge(d, true)}
@@ -837,6 +856,26 @@ const LessonReader = (function() {
   function bind(root, notice, d, persist) {
     LessonPractice.bind(root, d, persist, inline);
     if (d.id === "0/0") LessonDiagnostic.bind(root);
+    const shellBox = root.querySelector("[data-shell-help]");
+    const hideBtn = root.querySelector("[data-hide-shell-help]");
+    const restoreBtn = root.querySelector("[data-restore-shell-help]");
+    if (hideBtn && shellBox) {
+      hideBtn.onclick = () => {
+        setShellHelpHidden(true);
+        shellBox.open = false;
+        shellBox.hidden = true;
+        if (restoreBtn) restoreBtn.hidden = false;
+        notice("PowerShell & editor help hidden across lessons.");
+      };
+    }
+    if (restoreBtn && shellBox) {
+      restoreBtn.onclick = () => {
+        setShellHelpHidden(false);
+        shellBox.hidden = false;
+        shellBox.open = true;
+        restoreBtn.hidden = true;
+      };
+    }
     const tabs = Array.from(root.querySelectorAll("[data-stage]"));
 
     function switchTo(key, focusTab = false) {
