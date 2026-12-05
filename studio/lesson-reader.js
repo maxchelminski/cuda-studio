@@ -867,6 +867,140 @@ const LessonReader = (function() {
     } catch {}
   }
 
+  // Structured step-section sync inside record.note (### Step N · Title) so step popups
+  // and the full Check & Save textarea stay 2-way synced with zero localStorage schema changes.
+  const STEP_HEADING_RE = /^### Step (\d+)\s*[·:\-]\s*(.*)$/;
+  function parseNoteBlocks(fullNote) {
+    const text = String(fullNote ?? "").replace(/\r\n/g, "\n");
+    const headingRe = /^### .+$/gm;
+    const matches = [];
+    let m;
+    while ((m = headingRe.exec(text)) !== null) {
+      matches.push({index: m.index, end: m.index + m[0].length, header: m[0]});
+    }
+    const blocks = [];
+    if (!matches.length) {
+      const pre = text.trim();
+      if (pre) blocks.push({type: "preamble", text: pre});
+      return blocks;
+    }
+    const pre = text.slice(0, matches[0].index).trim();
+    if (pre) blocks.push({type: "preamble", text: pre});
+    for (let i = 0; i < matches.length; i++) {
+      const cur = matches[i];
+      const nextIdx = i + 1 < matches.length ? matches[i + 1].index : text.length;
+      const body = text.slice(cur.end, nextIdx).replace(/^\n+/, "").replace(/\n+$/, "");
+      const sm = cur.header.match(STEP_HEADING_RE);
+      if (sm) blocks.push({type: "step", num: Number(sm[1]), header: cur.header, body});
+      else blocks.push({type: "other", header: cur.header, body});
+    }
+    return blocks;
+  }
+
+  function extractStepNote(fullNote, stepNum) {
+    const found = parseNoteBlocks(fullNote).find(b => b.type === "step" && b.num === stepNum);
+    return found ? found.body.trim() : "";
+  }
+
+  function hasStepNote(fullNote, stepNum) {
+    return extractStepNote(fullNote, stepNum).length > 0;
+  }
+
+  function upsertStepNote(fullNote, stepNum, stepTitle, rawBody) {
+    const body = String(rawBody ?? "").replace(/\r\n/g, "\n").trim();
+    const blocks = parseNoteBlocks(fullNote);
+    const idx = blocks.findIndex(b => b.type === "step" && b.num === stepNum);
+    if (idx !== -1) {
+      if (!body) blocks.splice(idx, 1);
+      else blocks[idx].body = body;
+    } else if (body) {
+      const cleanTitle = String(stepTitle || "").replace(/`/g, "").replace(/\s+/g, " ").trim();
+      const entry = {type: "step", num: stepNum, header: `### Step ${stepNum} · ${cleanTitle}`, body};
+      const higherIdx = blocks.findIndex(b => b.type === "step" && b.num > stepNum);
+      if (higherIdx !== -1) {
+        blocks.splice(higherIdx, 0, entry);
+      } else {
+        let lastStepIdx = -1;
+        for (let i = 0; i < blocks.length; i++) if (blocks[i].type === "step") lastStepIdx = i;
+        if (lastStepIdx !== -1) blocks.splice(lastStepIdx + 1, 0, entry);
+        else {
+          const firstOther = blocks.findIndex(b => b.type === "other");
+          if (firstOther !== -1) blocks.splice(firstOther, 0, entry);
+          else blocks.push(entry);
+        }
+      }
+    }
+    return blocks.map(b => b.type === "preamble" ? b.text : `${b.header}\n${b.body}`).join("\n\n");
+  }
+
+  function stepNotePrompts(dayId) {
+    return (window.LESSON_NOTE_PROMPTS && window.LESSON_NOTE_PROMPTS[dayId]) || {};
+  }
+
+  function renderStepNoteBar(dayId, stepIdx, fullNote) {
+    const spec = stepNotePrompts(dayId)[stepIdx];
+    if (!spec) return "";
+    const stepNum = stepIdx + 1;
+    const saved = hasStepNote(fullNote, stepNum);
+    return `<div class="step-note-bar${saved ? " is-saved" : ""}" data-note-step="${stepIdx}">
+      <div class="step-note-copy">
+        <span class="step-note-kicker">Save in lesson notes · Step ${stepNum}</span>
+        <p>${inline(spec.prompt)}</p>
+      </div>
+      <div class="step-note-actions">
+        <span class="step-note-badge" ${saved ? "" : "hidden"}>✓ Saved</span>
+        <button type="button" class="step-note-btn${saved ? " is-saved" : ""}" data-open-notepad="${stepIdx}">${saved ? "Edit note" : "Open notepad"}</button>
+      </div>
+    </div>`;
+  }
+
+  function renderFinishStepPills(dayId, guide, fullNote) {
+    const prompts = stepNotePrompts(dayId);
+    const entries = Object.keys(prompts).map(Number).sort((a, b) => a - b);
+    if (!entries.length) return "";
+    const pills = entries.map(i => {
+      const stepNum = i + 1;
+      const saved = hasStepNote(fullNote, stepNum);
+      const title = guide.practice[i]?.title || `Step ${stepNum}`;
+      return `<button type="button" class="finish-note-pill${saved ? " is-saved" : ""}" data-open-notepad="${i}" title="${escape(title)}"><span>Step ${stepNum}</span><span class="pill-state">${saved ? "✓ Saved" : "+ Add"}</span></button>`;
+    }).join("");
+    return `<div class="finish-step-pills" aria-label="Open guided notepad for any step">
+      <span class="finish-pills-label">Open a step notepad for specific guidance:</span>
+      <div class="finish-pills-row">${pills}</div>
+    </div>`;
+  }
+
+  function renderNotepadDialog(d) {
+    return `<dialog class="notepad-dialog" id="step-notepad" aria-labelledby="notepad-title">
+      <div class="notepad-surface">
+        <div class="notepad-header">
+          <div>
+            <p class="notepad-kicker" id="notepad-kicker">${escape(d.title)}</p>
+            <h2 id="notepad-title">Step notepad</h2>
+          </div>
+          <button type="button" class="notepad-close" data-close-notepad aria-label="Close notepad">&times;</button>
+        </div>
+        <div class="notepad-guidance">
+          <strong>What to save for this step</strong>
+          <p id="notepad-guidance-text"></p>
+        </div>
+        <div class="notepad-toolbar">
+          <label for="notepad-text" id="notepad-label">Your note for this step</label>
+          <button type="button" class="text-action" id="notepad-template" hidden>Insert fill-in template</button>
+        </div>
+        <textarea id="notepad-text" rows="8" placeholder="Write or paste your measurements, outputs, or observations for this step..."></textarea>
+        <div class="notepad-footer">
+          <span class="small dim" id="notepad-status">Auto-saved to this lesson's notes as you type.</span>
+          <button type="button" data-close-notepad>Save &amp; close</button>
+        </div>
+        <details class="notepad-all">
+          <summary>View all saved notes for this lesson</summary>
+          <pre id="notepad-preview" tabindex="0"></pre>
+        </details>
+      </div>
+    </dialog>`;
+  }
+
   function practiceRail(d) {
     const key = d.scene ? "nightshift"
       : ["1/2", "4/0", "4/1", "4/2", "4/3", "4/4"].includes(d.id) ? "swarm"
@@ -901,9 +1035,10 @@ const LessonReader = (function() {
       const stepSolution = help.solution === i && d.solution
         ? `<details class="lesson-reveal"><summary>Worked answer for step ${i + 1} · open after trying</summary><p>${inline(d.solution)}</p></details>`
         : "";
+      const stepNote = renderStepNoteBar(d.id, i, r.note);
       return `<li class="practice-item"><div class="task-heading"><span class="step-number" aria-hidden="true">${i + 1}</span><h3>${inline(part.title)}</h3></div>
         ${instruction(part, part.actions?.length ? (part.visual === "worker-trace" ? predictions(d, "trace") : "") : predictions(d, "practice." + i), d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, "", d)}</div>`).join("")}${part.actions?.length ? predictions(d, "practice." + i) : ""}
-        ${stepLinks}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepHint}${stepCode}${stepSolution}
+        ${stepLinks}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepHint}${stepCode}${stepSolution}${stepNote}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
     const hideHelp = isShellHelpHidden();
@@ -1012,10 +1147,11 @@ const LessonReader = (function() {
           ${predictions(d, "finish")}
           <section class="lesson-save">
             <h2>Save your lesson notes</h2>
-            <p>${inline(d.deliverable)}</p>
+            <p class="save-lead">Notes you save from the step notepads during <strong>Guided Exercise</strong> assemble here automatically. Review them, open any step below if you want guided prompts, or edit directly.</p>
+            ${renderFinishStepPills(d.id, guide, r.note)}
             <details class="evidence-guide"><summary>Checklist: what good notes look like</summary><ul>${LESSON_EVIDENCE[d.id].map(line => `<li>${inline(line)}</li>`).join("")}</ul></details>
-            <label for="note">Your notes, measurements, or outputs</label>
-            <textarea id="note" placeholder="Record your predictions, test outputs, timings, or questions...">${escape(r.note)}</textarea>
+            <label for="note">Your assembled lesson notes</label>
+            <textarea id="note" placeholder="Use the step notepads in Guided Exercise — or click any step above — to save structured notes here.">${escape(r.note)}</textarea>
             <p class="small dim" id="saved">${ui.storageFailed ? "Browser storage unavailable — export from Notebook." : "Auto-saved in this browser as you type."}</p>
             ${d.id === "0/0" ? LessonDiagnostic.view() : ""}
             <button type="button" id="complete" class="${r.done ? "sub" : ""}">${r.done ? "✓ Completed · click to reopen" : "Mark session complete"}</button>
@@ -1023,6 +1159,7 @@ const LessonReader = (function() {
           ${ui.portfolio}${ui.handoff}
         </div>
       </section>
+      ${renderNotepadDialog(d)}
       ${ui.sequence}`;
   }
 
@@ -1051,6 +1188,117 @@ const LessonReader = (function() {
         restoreBtn.hidden = true;
       };
     }
+
+    // Step-level notepad popup modal (2-way synced with #note)
+    const noteEl = root.querySelector("#note");
+    const dialog = root.querySelector("#step-notepad");
+    const guide = guides[d.id];
+    const prompts = stepNotePrompts(d.id);
+    if (noteEl && dialog && guide) {
+      const kickerEl = dialog.querySelector("#notepad-kicker");
+      const titleEl = dialog.querySelector("#notepad-title");
+      const guidanceEl = dialog.querySelector("#notepad-guidance-text");
+      const labelEl = dialog.querySelector("#notepad-label");
+      const templateBtn = dialog.querySelector("#notepad-template");
+      const textEl = dialog.querySelector("#notepad-text");
+      const statusEl = dialog.querySelector("#notepad-status");
+      const previewEl = dialog.querySelector("#notepad-preview");
+      let activeStepIdx = null;
+      let activeTrigger = null;
+
+      function refreshSavedIndicators() {
+        const full = noteEl.value;
+        for (const bar of root.querySelectorAll("[data-note-step]")) {
+          const idx = Number(bar.dataset.noteStep);
+          const saved = hasStepNote(full, idx + 1);
+          bar.classList.toggle("is-saved", saved);
+          const badge = bar.querySelector(".step-note-badge");
+          if (badge) badge.hidden = !saved;
+          const btn = bar.querySelector(".step-note-btn");
+          if (btn) {
+            btn.classList.toggle("is-saved", saved);
+            btn.textContent = saved ? "Edit note" : "Open notepad";
+          }
+        }
+        for (const pill of root.querySelectorAll(".finish-note-pill")) {
+          const idx = Number(pill.dataset.openNotepad);
+          const saved = hasStepNote(full, idx + 1);
+          pill.classList.toggle("is-saved", saved);
+          const st = pill.querySelector(".pill-state");
+          if (st) st.textContent = saved ? "✓ Saved" : "+ Add";
+        }
+        if (previewEl) {
+          previewEl.textContent = full.trim() || "(No notes saved for this lesson yet.)";
+        }
+      }
+
+      function syncFromPopup() {
+        if (activeStepIdx === null) return;
+        const stepNum = activeStepIdx + 1;
+        const stepTitle = guide.practice[activeStepIdx]?.title || `Step ${stepNum}`;
+        noteEl.value = upsertStepNote(noteEl.value, stepNum, stepTitle, textEl.value);
+        noteEl.dispatchEvent(new Event("input", {bubbles: true}));
+        statusEl.textContent = textEl.value.trim()
+          ? `Saved under "### Step ${stepNum}" in this lesson's notes.`
+          : `Step ${stepNum} note cleared.`;
+        refreshSavedIndicators();
+      }
+
+      function openNotepad(stepIdx, trigger = null) {
+        const spec = prompts[stepIdx];
+        const part = guide.practice[stepIdx];
+        if (!spec || !part) return;
+        activeStepIdx = stepIdx;
+        activeTrigger = trigger;
+        const stepNum = stepIdx + 1;
+        kickerEl.textContent = `${d.title} · Step ${stepNum} of ${guide.practice.length}`;
+        titleEl.innerHTML = inline(part.title);
+        guidanceEl.innerHTML = inline(spec.guidance);
+        labelEl.textContent = `Your note for Step ${stepNum}`;
+        templateBtn.hidden = !spec.template;
+        textEl.value = extractStepNote(noteEl.value, stepNum);
+        statusEl.textContent = textEl.value.trim()
+          ? `Loaded from your saved Step ${stepNum} note. Changes auto-save.`
+          : "Auto-saved to this lesson's notes as you type.";
+        refreshSavedIndicators();
+        if (typeof dialog.showModal === "function") {
+          if (!dialog.open) dialog.showModal();
+        } else {
+          dialog.setAttribute("open", "");
+        }
+        textEl.focus();
+      }
+
+      function closeNotepad() {
+        if (typeof dialog.close === "function") {
+          if (dialog.open) dialog.close();
+        } else {
+          dialog.removeAttribute("open");
+        }
+        if (activeTrigger && typeof activeTrigger.focus === "function") activeTrigger.focus();
+      }
+
+      for (const btn of root.querySelectorAll("[data-open-notepad]")) {
+        btn.onclick = () => openNotepad(Number(btn.dataset.openNotepad), btn);
+      }
+      for (const btn of dialog.querySelectorAll("[data-close-notepad]")) {
+        btn.onclick = closeNotepad;
+      }
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) closeNotepad();
+      });
+      textEl.oninput = syncFromPopup;
+      templateBtn.onclick = () => {
+        if (activeStepIdx === null) return;
+        const tpl = prompts[activeStepIdx]?.template;
+        if (!tpl) return;
+        textEl.value = textEl.value.trim() ? `${textEl.value.replace(/\s+$/, "")}\n\n${tpl}` : tpl;
+        syncFromPopup();
+        textEl.focus();
+      };
+      noteEl.addEventListener("input", refreshSavedIndicators);
+    }
+
     const tabs = Array.from(root.querySelectorAll("[data-stage]"));
 
     function switchTo(key, focusTab = false) {
@@ -1145,5 +1393,5 @@ const LessonReader = (function() {
     };
   }
 
-  return {view, bind, optionalChallenge};
+  return {view, bind, optionalChallenge, _stepNoteHelpers: {extractStepNote, upsertStepNote, hasStepNote}};
 })();
