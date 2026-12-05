@@ -12,21 +12,8 @@ const LessonPractice = (() => {
     ).join("") + "</ul>";
   }
 
-  function before(d, inline, escape) {
-    const reading = LESSON_READING[d.id];
-    const bridge = reading.bridge;
-    const example = bridge ? `<section class="reading-bridge"><h2>Warm-up: ${escape(bridge.title)}</h2>
-      <p>${inline(bridge.context)}</p><div class="bridge-grid"><pre aria-label="C++ example"><code>${escape(bridge.code)}</code></pre>
-      <div><p>${inline(bridge.walk)}</p><p>${inline(bridge.question)}</p>
-      ${CoursePrediction.group(d.id, "bridge")}<details><summary>Check your trace</summary><p>${inline(bridge.answer)}</p></details></div></div>
-      ${bridge.support ? `<details class="bridge-support"><summary>Need a refresher on std::vector syntax?</summary>${readingList([bridge.support], inline, escape)}</details>` : ""}</section>` : "";
-    const picks = references(d, reading.before);
-    return example + `<section class="before-reading" aria-label="Recommended reading before starting"><h2>Read first (optional quick prep)</h2>${readingList(picks, inline, escape)}${CoursePrediction.group(d.id, "reading")}</section>`;
-  }
-
-  // Right sidebar stays clean (links + concise reading guides, never forms) and keeps ALL lesson readings visible across all 3 tabs.
-  function after(d, inline, escape, showSubheading = false) {
-    const reading = LESSON_READING[d.id];
+  function allReadings(d) {
+    const reading = LESSON_READING[d.id] || {};
     const allPicks = references(d, [...(reading.before || []), ...(reading.after || [])]);
     const seen = new Set();
     const dedupPicks = allPicks.filter(item => {
@@ -35,17 +22,44 @@ const LessonPractice = (() => {
       return true;
     });
     const others = (d.resources || []).filter(item => item.url && !seen.has(item.url));
-    const allLinks = [...dedupPicks, ...others];
-    if (!allLinks.length) return "";
-    const subheading = showSubheading ? "<h4>Readings &amp; references</h4>" : "";
-    return subheading + '<ul class="reading-picks">' +
-      allLinks.map(item => `<li><a href="${escape(item.url)}" target="_blank" rel="noreferrer">${escape(item.label)} ↗</a>${item.focus ? `<p>${inline(item.focus)}</p>` : ""}</li>`).join("") +
-      "</ul>";
+    return [...dedupPicks, ...others];
   }
 
-  // Any post-reading check belonging to the main flow sits in the main column, not the narrow sidebar.
+  function before(d, inline, escape) {
+    const reading = LESSON_READING[d.id];
+    const bridge = reading.bridge;
+    const example = bridge ? `<section class="reading-bridge"><h2>Warm-up: ${escape(bridge.title)}</h2>
+      <p>${inline(bridge.context)}</p><div class="bridge-grid"><pre aria-label="C++ example"><code>${escape(bridge.code)}</code></pre>
+      <div><p>${inline(bridge.walk)}</p><p>${inline(bridge.question)}</p>
+      ${CoursePrediction.group(d.id, "bridge")}<details><summary>Check your trace</summary><p>${inline(bridge.answer)}</p></details></div></div>
+      ${bridge.support ? `<details class="bridge-support"><summary>Need a refresher on std::vector syntax?</summary>${readingList([bridge.support], inline, escape)}</details>` : ""}</section>` : "";
+    if (d.wi !== 0) return example;
+    const picks = references(d, reading.before);
+    return example + `<section class="before-reading" aria-label="Optional C++ prep"><h2>Optional C++ prep before starting</h2>${readingList(picks, inline, escape)}${CoursePrediction.group(d.id, "reading")}</section>`;
+  }
+
+  // Collapsed drawer at the bottom of Learn: keeps all optional readings & worksheets in one clean place without permanent sidebar clutter.
+  function after(d, inline, escape, tools = []) {
+    const readings = allReadings(d);
+    const total = readings.length + tools.length;
+    if (!total) return "";
+    const toolsHtml = tools.length
+      ? `<div class="drawer-group"><h4>Interactive tools &amp; worksheets</h4><ul class="links">${tools.map(([url, label]) => `<li><a href="${escape(url)}" target="_blank" rel="noopener">${escape(label)} ↗</a></li>`).join("")}</ul></div>`
+      : "";
+    const readingsHtml = readings.length
+      ? `<div class="drawer-group">${tools.length ? "<h4>External readings &amp; references</h4>" : ""}${readingList(readings, inline, escape)}</div>`
+      : "";
+    const summaryLabel = tools.length
+      ? `Optional reading, tools &amp; references (${total})`
+      : `Optional reading &amp; references (${total})`;
+    return `<details class="lesson-reveal reading-drawer"><summary>${summaryLabel}</summary>${toolsHtml}${readingsHtml}</details>`;
+  }
+
+  // Concept checks sit AFTER the concept sections they test (not prematurely above Section 1).
   function followupChecks(d) {
-    return CoursePrediction.group(d.id, "workbench");
+    const slots = d.wi === 0 ? ["workbench"] : ["reading", "workbench"];
+    const html = CoursePrediction.group(d.id, slots);
+    return html ? `<section class="concept-section"><h2>Check your understanding</h2>${html}</section>` : "";
   }
 
   function transfer(d, inline, snippet) {
@@ -137,5 +151,5 @@ const LessonPractice = (() => {
     return `<p class="small dim">Practice problems · ${passed} of ${questions.length} correct</p>`;
   }
 
-  return {before, after, followupChecks, transfer, saved, correct, drills, bind, progress};
+  return {before, after, allReadings, followupChecks, transfer, saved, correct, drills, bind, progress};
 })();

@@ -401,7 +401,39 @@ const LessonReader = (function() {
     "8/4": {hint: 0}
   };
 
-  function practice(d, r, guide) {
+  // Contextual inline links placed ONLY inside Guided Exercise steps that explicitly ask to open a browser explorer, worksheet, or external reading.
+  const STEP_LINKS = {
+    "0/2": {2: [{url: "#matrix", label: "Matrix tile explorer"}]},
+    "1/1": {3: [{match: "coalesced"}, {match: "fregly"}]},
+    "1/3": {3: [{match: "harris"}]},
+    "2/0": {1: [{url: "#digits", label: "Handwritten digit explorer"}], 2: [{url: "#digits", label: "Handwritten digit explorer"}]},
+    "2/1": {1: [{url: "#chain", label: "Matrix-chain explorer"}], 2: [{url: "#chain", label: "Matrix-chain explorer"}], 3: [{url: "#chain", label: "Matrix-chain explorer"}]},
+    "2/2": {0: [{url: "#matrix", label: "Matrix tile explorer"}]},
+    "2/3": {0: [{url: "#matrix", label: "Matrix tile explorer"}], 2: [{match: "fregly"}]},
+    "3/2": {3: [{match: "prefix sum"}]},
+    "5/4": {3: [{match: "openai"}]},
+    "6/0": {1: [{url: "#cloth", label: "Browser cloth swatch"}]},
+    "6/3": {1: [{url: "#cloth", label: "Fabric brush (browser swatch)"}]},
+    "7/2": {0: [{match: "79b"}, {url: "labs/blackwell/README.html#cutlass-79b", label: "Blackwell 79b worksheet"}]},
+    "7/3": {3: [{url: "labs/pipeline/README.html#timeline", label: "Pipeline timeline worksheet"}]}
+  };
+
+  function renderStepLinks(d, stepIndex) {
+    const specs = STEP_LINKS[d.id]?.[stepIndex];
+    if (!specs?.length) return "";
+    const readings = LessonPractice.allReadings(d);
+    const items = specs.map(spec => {
+      if (spec.url) return {url: spec.url, label: spec.label, focus: ""};
+      const needle = spec.match.toLowerCase();
+      return readings.find(r => (r.label || "").toLowerCase().includes(needle) || (r.url || "").toLowerCase().includes(needle));
+    }).filter(Boolean);
+    if (!items.length) return "";
+    return `<div class="step-links"><strong>Open for this step</strong><ul>` +
+      items.map(item => `<li><a href="${escape(item.url)}" target="_blank" rel="noopener noreferrer">${escape(item.label)} ↗</a>${item.focus ? `<p>${inline(item.focus)}</p>` : ""}</li>`).join("") +
+      `</ul></div>`;
+  }
+
+  function practice(d, r, guide, pct, stepCount, totalSteps) {
     const commands = collectCode(guide.practice, "command");
     const examples = collectCode(guide.practice, "code").concat(guide.sections.map(s => s.code).filter(Boolean));
     const isPrimer = d.wi === 0;
@@ -409,6 +441,7 @@ const LessonReader = (function() {
     const help = STEP_HELP[d.id] || {};
     const steps = guide.practice.map((part, i) => {
       const extra = (d.commands || []).filter(block => block.step === i && !commands.includes(block.text));
+      const stepLinks = renderStepLinks(d, i);
       const stepHint = help.hint === i && d.hint && !part.hint
         ? `<details class="lesson-reveal"><summary>Hint for step ${i + 1}</summary><p>${inline(d.hint)}</p></details>`
         : "";
@@ -420,10 +453,18 @@ const LessonReader = (function() {
         : "";
       return `<li class="practice-item"><div class="task-heading"><span class="step-number" aria-hidden="true">${i + 1}</span><h3>${inline(part.title)}</h3></div>
         ${instruction(part, part.actions?.length ? (part.visual === "worker-trace" ? predictions(d, "trace") : "") : predictions(d, "practice." + i), d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, "", d)}</div>`).join("")}${part.actions?.length ? predictions(d, "practice." + i) : ""}
-        ${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepHint}${stepCode}${stepSolution}
+        ${stepLinks}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepHint}${stepCode}${stepSolution}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
-    return `<h2 class="stage-heading" tabindex="-1">Guided exercise</h2>${guide.checkpoint ? `<p>This session wraps up with a hands-on C++ exercise on a real handwritten digit image. <button type="button" class="text-action" data-go="checkpoint">Jump to the digit exercise &darr;</button></p>` : ""}${!isPrimer ? `<details class="shell-help"><summary>Where do I run these commands?</summary><p>Open <code>G:\\CUDA-Studio</code> in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></details>` : ""}
+    const progressStrip = `<div class="exercise-strip">
+      <div class="exercise-strip-main">
+        <span id="step-status">${stepCount} of ${totalSteps} steps complete</span>
+        <div class="progresstrack"><i id="step-bar" style="width:${pct}%"></i></div>
+      </div>
+      <button type="button" class="sub" data-go="notes">Jump to lesson notes</button>
+    </div>`;
+    const shellHelp = `<div class="practice-help-row">${!isPrimer ? `<details class="shell-help"><summary>Where do I run these commands?</summary><p>Open <code>G:\\CUDA-Studio</code> in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></details>` : ""}<details class="shell-help"><summary>Switch code editor</summary><p>Edit commands open VS Code by default. To use Notepad++ in this PowerShell window instead, run:</p>${snippet("$env:CUDA_COURSE_EDITOR = 'Notepad++'", "Course PowerShell", true)}</details></div>`;
+    return `<h2 class="stage-heading" tabindex="-1">Guided exercise</h2>${progressStrip}${guide.checkpoint ? `<p>This session wraps up with a hands-on C++ exercise on a real handwritten digit image. <button type="button" class="text-action" data-go="checkpoint">Jump to the digit exercise &darr;</button></p>` : ""}${shellHelp}
       <div class="practice-brief"><p><strong>Goal</strong> ${inline(d.objective)}</p><p><strong>What to save</strong> ${inline(d.deliverable)}</p></div>
       ${predictions(d, "general")}${launch}<ol class="practice-sequence">${steps}</ol>
       ${LessonPractice.transfer(d, inline, snippet)}
@@ -454,12 +495,7 @@ const LessonReader = (function() {
 
     const isSourceFile = url => /\.(?:cpp|cuh?|hpp|py|ps1|sh|mtx)$/i.test(url);
     const tools = (ui.links || []).filter(([url]) => !isSourceFile(url));
-    const readingHtml = LessonPractice.after(d, inline, escape, tools.length > 0);
-    const toolsBlock = tools.length
-      ? `<h4>Interactive tools &amp; worksheets</h4><ul class="links">${tools.map(sidebarToolItem).join("")}</ul>`
-      : "";
-    const sidebarTitle = tools.length ? "Related reading &amp; tools" : "Related reading";
-    const related = `<div class="reader-tools"><h3>${sidebarTitle}</h3>${toolsBlock}${readingHtml}</div>`;
+    const readingDrawer = LessonPractice.after(d, inline, escape, tools);
 
     const oldExplanation = d.wi ? `<details class="lesson-reveal"><summary>Additional background notes</summary>${paragraphs(d.lesson.split(/\n\s*\n/))}</details>` : "";
     const reminder = d.id === "0/0" ? "" : `<details class="lesson-reveal"><summary>Quick warm-up recall question</summary><p>${inline(d.recall)}</p>${predictions(d, "recall", "reader")}<details><summary>Show answer</summary><p>${inline(LESSON_RECALL_ANSWERS[d.id])}</p></details></details>`;
@@ -468,7 +504,7 @@ const LessonReader = (function() {
     const visualBlock = visualContent ? `<div class="lesson-visual">${visualContent}</div>` : "";
     const nextExercise = '<button type="button" class="stage-next" data-go="practice">Start the Guided Exercise &rarr;</button>';
 
-    // Clean, uninterrupted single main column + sticky sidebar (no broken 4-cell illustrated grid).
+    // Clean, single-column teaching flow: concepts first, then checks, then collapsed optional reading drawer.
     const learnMain = [
       ui.recall,
       guide.orientation ? `<p class="primer-orientation">${inline(guide.orientation)}</p>` : "",
@@ -479,6 +515,7 @@ const LessonReader = (function() {
       followup,
       oldExplanation,
       reminder,
+      readingDrawer,
       nextExercise
     ].join("");
 
@@ -492,58 +529,34 @@ const LessonReader = (function() {
       </div>
       <div class="reader-tabs" role="tablist" aria-label="Lesson stages">${tabs}</div>
       <section id="part-learn" role="tabpanel" aria-labelledby="tab-learn" ${selected === "learn" ? "" : "hidden"}>
-        <div class="reading-grid">
-          <div class="lesson-text">${learnMain}</div>
-          <aside class="lesson-aside">${related}</aside>
-        </div>
+        <div class="lesson-text">${learnMain}</div>
       </section>
       <section id="part-practice" role="tabpanel" aria-labelledby="tab-practice" ${selected === "practice" ? "" : "hidden"}>
-        <div class="reading-grid">
-          <div class="lesson-text">${practice(d, r, guide)}</div>
-          <aside class="lesson-aside">
-            <div class="exercise-progress">
-              <h3>Exercise progress</h3>
-              <p id="step-status">${stepCount} of ${totalSteps} steps complete</p>
-              <div class="progresstrack"><i id="step-bar" style="width:${pct}%"></i></div>
-              <button type="button" class="sub" data-go="notes">Jump to lesson notes</button>
-            </div>
-            <details class="shell-help"><summary>Switch code editor</summary><p>Edit commands open VS Code by default. To use Notepad++ in this PowerShell window instead, run:</p>${snippet("$env:CUDA_COURSE_EDITOR = 'Notepad++'", "Course PowerShell", true)}</details>
-            ${related}
-          </aside>
-        </div>
+        <div class="lesson-text">${practice(d, r, guide, pct, stepCount, totalSteps)}</div>
       </section>
       <section id="part-finish" role="tabpanel" aria-labelledby="tab-finish" ${selected === "finish" ? "" : "hidden"}>
-        <div class="reading-grid">
-          <div class="lesson-text">
-            <section class="concept-section">
-              <h2>Knowledge check</h2>
-              <p>${inline(d.check.question)}</p>
-              <div class="quiz">${d.check.options.map((s, i) => `<button type="button" class="${r.choice === i ? (i === d.check.answer ? "right" : "wrong") : ""}" data-choice="${i}" aria-pressed="${r.choice === i}">${escape(s)}</button>`).join("")}</div>
-              <div class="feedback" role="status">${r.choice == null ? "" : r.choice === d.check.answer ? "Correct! " + escape(d.check.explanation) : "Not quite — try another option or check the explanation below."}</div>
-            </section>
-            <details class="lesson-reveal"><summary>Show answer &amp; explanation</summary><p><strong>${inline(d.check.options[d.check.answer])}.</strong> ${inline(d.check.explanation)}</p></details>
-            ${LessonPractice.drills(d, r, inline, escape)}
-            ${predictions(d, "finish")}
-            <section class="lesson-save">
-              <h2>Save your lesson notes</h2>
-              <p>${inline(d.deliverable)}</p>
-              <details class="evidence-guide"><summary>Checklist: what good notes look like</summary><ul>${LESSON_EVIDENCE[d.id].map(line => `<li>${inline(line)}</li>`).join("")}</ul></details>
-              <label for="note">Your notes, measurements, or outputs</label>
-              <textarea id="note" placeholder="Record your predictions, test outputs, timings, or questions...">${escape(r.note)}</textarea>
-              <p class="small dim" id="saved">${ui.storageFailed ? "Browser storage unavailable — export from Notebook." : "Auto-saved in this browser as you type."}</p>
-              ${d.id === "0/0" ? LessonDiagnostic.view() : ""}
-              <button type="button" id="complete" class="${r.done ? "sub" : ""}">${r.done ? "✓ Completed · click to reopen" : "Mark session complete"}</button>
-            </section>
-            ${ui.portfolio}${ui.handoff}
-          </div>
-          <aside class="lesson-aside">
-            <div class="exercise-progress">
-              <h3>Need to check something?</h3>
-              <p>Your progress and notes stay saved when you switch tabs.</p>
-              <button type="button" class="sub" data-go="practice">&larr; Back to Guided Exercise</button>
-            </div>
-            ${related}
-          </aside>
+        <div class="lesson-text">
+          <div class="finish-back"><button type="button" class="sub" data-go="practice">&larr; Back to Guided Exercise</button></div>
+          <section class="concept-section">
+            <h2>Knowledge check</h2>
+            <p>${inline(d.check.question)}</p>
+            <div class="quiz">${d.check.options.map((s, i) => `<button type="button" class="${r.choice === i ? (i === d.check.answer ? "right" : "wrong") : ""}" data-choice="${i}" aria-pressed="${r.choice === i}">${escape(s)}</button>`).join("")}</div>
+            <div class="feedback" role="status">${r.choice == null ? "" : r.choice === d.check.answer ? "Correct! " + escape(d.check.explanation) : "Not quite — try another option or check the explanation below."}</div>
+          </section>
+          <details class="lesson-reveal"><summary>Show answer &amp; explanation</summary><p><strong>${inline(d.check.options[d.check.answer])}.</strong> ${inline(d.check.explanation)}</p></details>
+          ${LessonPractice.drills(d, r, inline, escape)}
+          ${predictions(d, "finish")}
+          <section class="lesson-save">
+            <h2>Save your lesson notes</h2>
+            <p>${inline(d.deliverable)}</p>
+            <details class="evidence-guide"><summary>Checklist: what good notes look like</summary><ul>${LESSON_EVIDENCE[d.id].map(line => `<li>${inline(line)}</li>`).join("")}</ul></details>
+            <label for="note">Your notes, measurements, or outputs</label>
+            <textarea id="note" placeholder="Record your predictions, test outputs, timings, or questions...">${escape(r.note)}</textarea>
+            <p class="small dim" id="saved">${ui.storageFailed ? "Browser storage unavailable — export from Notebook." : "Auto-saved in this browser as you type."}</p>
+            ${d.id === "0/0" ? LessonDiagnostic.view() : ""}
+            <button type="button" id="complete" class="${r.done ? "sub" : ""}">${r.done ? "✓ Completed · click to reopen" : "Mark session complete"}</button>
+          </section>
+          ${ui.portfolio}${ui.handoff}
         </div>
       </section>
       ${ui.sequence}`;

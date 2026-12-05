@@ -69,11 +69,12 @@ window.CoursePrediction = (() => {
   }
 
   function group(day, slot, instance = "", open = false) {
-    const checks = entries(day, slot);
-    if (!checks.length) return "";
-    const countLabel = checks.length === 1 ? "Quick check · 1 question" : `Quick check · ${checks.length} questions`;
+    const slots = Array.isArray(slot) ? slot : [slot];
+    const items = slots.flatMap(s => entries(day, s).map((card, i) => ({slot: s, i, card})));
+    if (!items.length) return "";
+    const countLabel = items.length === 1 ? "Quick check · 1 question" : `Quick check · ${items.length} questions`;
     return '<details class="prediction-group"' + (open ? ' open' : '') + '><summary>' + countLabel + '</summary>' +
-      checks.map((card, i) => view([day, slot, i, instance].join(":"), card)).join("") + '</details>';
+      items.map(({slot: s, i, card}) => view([day, s, i, instance].join(":"), card)).join("") + '</details>';
   }
 
   function evaluate(card, raw) {
