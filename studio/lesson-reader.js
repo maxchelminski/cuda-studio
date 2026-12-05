@@ -711,7 +711,7 @@ const LessonReader = (function() {
     const items = spec.rows.map(([k, a]) =>
       `<div class="hotkey-item"><kbd>${escape(k)}</kbd><span>${escape(a)}</span></div>`
     ).join("");
-    return `<details class="viewer-controls"><summary>${escape(spec.title)}</summary><div class="viewer-hotkeys">${items}</div></details>`;
+    return `<aside class="viewer-rail" aria-label="${escape(spec.title)}"><details class="viewer-controls" open><summary>${escape(spec.title)}</summary><div class="viewer-hotkeys">${items}</div></details></aside>`;
   }
 
   function practice(d, r, guide, pct, stepCount, totalSteps) {
@@ -748,21 +748,25 @@ const LessonReader = (function() {
         <button type="button" class="sub" data-go="notes">Jump to lesson notes</button>
       </div>
     </div>`;
-    const controlsHelp = viewerControls(d);
-    const shellHelp = `<details class="shell-help shell-setup-help" data-shell-help ${hideHelp ? "hidden" : ""}><summary>PowerShell &amp; editor help</summary>
-      <div class="shell-help-grid">
-        ${!isPrimer ? `<div><h4>Where do I run these commands?</h4><p>Open <code>G:\\CUDA-Studio</code> in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></div>` : ""}
-        <div><h4>Switch code editor</h4><p>Edit commands open VS Code by default. To use Notepad++ in this PowerShell window instead, run:</p>${snippet("$env:CUDA_COURSE_EDITOR = 'Notepad++'", "Course PowerShell", true)}</div>
-      </div>
-      <div class="shell-help-footer"><button type="button" class="text-action" data-hide-shell-help>Don't show this again</button></div>
-    </details>`;
-    return `<h2 class="stage-heading" tabindex="-1">Guided exercise</h2>${progressStrip}${guide.checkpoint ? `<p>This session wraps up with a hands-on C++ exercise on a real handwritten digit image. <button type="button" class="text-action" data-go="checkpoint">Jump to the digit exercise &darr;</button></p>` : ""}${shellHelp}
+    const controlsRail = viewerControls(d);
+    const shellHelp = `<div class="shell-setup-wrap" data-shell-help ${hideHelp ? "hidden" : ""}>
+      <button type="button" class="text-action shell-hide-btn" data-hide-shell-help>Hide permanently</button>
+      <details class="shell-help shell-setup-help"><summary>PowerShell &amp; editor help</summary>
+        <div class="shell-help-grid">
+          ${!isPrimer ? `<div><h4>Where do I run these commands?</h4><p>Open <code>G:\\CUDA-Studio</code> in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></div>` : ""}
+          <div><h4>Switch code editor</h4><p>Edit commands open VS Code by default. To use Notepad++ in this PowerShell window instead, run:</p>${snippet("$env:CUDA_COURSE_EDITOR = 'Notepad++'", "Course PowerShell", true)}</div>
+        </div>
+      </details>
+    </div>`;
+    const mainBody = `<h2 class="stage-heading" tabindex="-1">Guided exercise</h2>${progressStrip}${guide.checkpoint ? `<p>This session wraps up with a hands-on C++ exercise on a real handwritten digit image. <button type="button" class="text-action" data-go="checkpoint">Jump to the digit exercise &darr;</button></p>` : ""}${shellHelp}
       <div class="practice-brief"><p><strong>Goal</strong> ${inline(d.objective)}</p><p><strong>What to save</strong> ${inline(d.deliverable)}</p></div>
-      ${controlsHelp}${predictions(d, "general")}${launch}<ol class="practice-sequence">${steps}</ol>
+      ${predictions(d, "general")}${launch}<ol class="practice-sequence">${steps}</ol>
       ${LessonPractice.transfer(d, inline, snippet)}
       ${checkpoint(guide.checkpoint)}
       ${optionalChallenge(d, true)}
       <button type="button" class="stage-next" data-go="finish">Continue to Check &amp; Save &rarr;</button>`;
+    if (!controlsRail) return `<div class="lesson-text">${mainBody}</div>`;
+    return `<div class="practice-with-controls"><div class="lesson-text">${mainBody}</div>${controlsRail}</div>`;
   }
 
   function view(d, r, ui) {
@@ -823,7 +827,7 @@ const LessonReader = (function() {
         <div class="lesson-text">${learnMain}</div>
       </section>
       <section id="part-practice" role="tabpanel" aria-labelledby="tab-practice" ${selected === "practice" ? "" : "hidden"}>
-        <div class="lesson-text">${practice(d, r, guide, pct, stepCount, totalSteps)}</div>
+        ${practice(d, r, guide, pct, stepCount, totalSteps)}
       </section>
       <section id="part-finish" role="tabpanel" aria-labelledby="tab-finish" ${selected === "finish" ? "" : "hidden"}>
         <div class="lesson-text">
@@ -862,7 +866,8 @@ const LessonReader = (function() {
     if (hideBtn && shellBox) {
       hideBtn.onclick = () => {
         setShellHelpHidden(true);
-        shellBox.open = false;
+        const det = shellBox.querySelector("details");
+        if (det) det.open = false;
         shellBox.hidden = true;
         if (restoreBtn) restoreBtn.hidden = false;
         notice("PowerShell & editor help hidden across lessons.");
@@ -872,7 +877,8 @@ const LessonReader = (function() {
       restoreBtn.onclick = () => {
         setShellHelpHidden(false);
         shellBox.hidden = false;
-        shellBox.open = true;
+        const det = shellBox.querySelector("details");
+        if (det) det.open = true;
         restoreBtn.hidden = true;
       };
     }

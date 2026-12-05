@@ -165,8 +165,29 @@
   padding: 0.4rem 0.75rem;
 }
 
-.reader .shell-setup-help {
+.reader .shell-setup-wrap {
+  position: relative;
   margin: 0 0 0.85rem;
+}
+
+.reader .shell-setup-wrap[hidden] {
+  display: none;
+}
+
+.reader .shell-hide-btn {
+  position: absolute;
+  top: 0.68rem;
+  right: 0.95rem;
+  z-index: 2;
+  font-size: 0.82rem;
+}
+
+.reader .shell-setup-help {
+  margin: 0;
+}
+
+.reader .shell-setup-help > summary {
+  padding-right: 8.5rem;
 }
 
 .reader .shell-help-grid {
@@ -187,18 +208,27 @@
   margin: 0 0 0.45rem;
 }
 
-.reader .shell-help-footer {
-  margin-top: 0.65rem;
-  padding-top: 0.55rem;
-  border-top: 1px solid var(--rule);
-  display: flex;
-  justify-content: flex-end;
+/* Sticky side viewer-controls rail ONLY on Guided Exercise tabs that have an interactive viewer */
+.lesson.reader:has(#part-practice:not([hidden]) .practice-with-controls) {
+  max-width: 1340px;
 }
 
-/* Full-width compact horizontal hotkey grid for lesson-specific interactive viewers */
+.reader .practice-with-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  align-items: start;
+}
+
+.reader .viewer-rail {
+  min-width: 0;
+  position: sticky;
+  top: 4.6rem;
+}
+
 .reader .viewer-controls {
-  margin: 0 0 1.15rem;
-  padding: 0.7rem 1rem;
+  margin: 0;
+  padding: 0.75rem 0.95rem;
   background: var(--surface);
   border: 1px solid #c3d2be;
   border-radius: var(--radius-md);
@@ -207,40 +237,53 @@
 
 .reader .viewer-controls summary {
   cursor: pointer;
-  font-weight: 650;
-  font-size: 0.92rem;
+  font-weight: 700;
+  font-size: 0.88rem;
   color: var(--accent);
 }
 
 .reader .viewer-hotkeys {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 0.5rem 1.4rem;
-  margin-top: 0.75rem;
-  padding-top: 0.7rem;
+  gap: 0.55rem;
+  margin-top: 0.7rem;
+  padding-top: 0.65rem;
   border-top: 1px solid var(--rule);
 }
 
 .reader .hotkey-item {
-  display: flex;
-  align-items: baseline;
-  gap: 0.65rem;
-  font-size: 0.88rem;
-  line-height: 1.45;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+  font-size: 0.83rem;
+  line-height: 1.4;
   color: var(--ink-soft);
 }
 
 .reader .hotkey-item kbd {
-  flex: none;
-  min-width: 5.2rem;
+  min-width: 4.2rem;
   text-align: center;
-  padding: 0.14rem 0.45rem;
+  padding: 0.12rem 0.4rem;
   border-radius: 4px;
   border: 1px solid #b8c9b8;
   background: #eff5ee;
   color: #163a2a;
-  font: 700 0.8rem/1.35 var(--mono);
+  font: 700 0.76rem/1.35 var(--mono);
   white-space: nowrap;
+}
+
+@media (max-width: 1080px) {
+  .reader .practice-with-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reader .viewer-rail {
+    position: static;
+    order: -1;
+  }
+  .reader .viewer-hotkeys {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.5rem 1.2rem;
+  }
 }
 
 .reader .step-links {
