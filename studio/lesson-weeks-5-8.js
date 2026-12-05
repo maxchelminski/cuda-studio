@@ -18,7 +18,7 @@
 
   window.LESSON_GUIDES_LATE = {
     "5/0": guide(
-      "When you drag the brush in Ink Tunnel, you push fluid into neighboring cells, leaving some cells with more flow leaving than entering. A pressure solver corrects those velocity imbalances before the fluid carries the colored dye forward. Today you will trace two Jacobi pressure sweeps by hand on a grid small enough to verify every number yourself.",
+      "This week introduces Ink Tunnel (`labs/flow/flow.py`, shown below), a bundled 2D fluid simulator. When you drag the brush in Ink Tunnel, you push fluid into neighboring cells, leaving some cells with more flow leaving than entering. A pressure solver corrects those velocity imbalances before the fluid carries the colored dye forward. Today you will trace two Jacobi pressure sweeps by hand on a grid small enough to verify every number yourself.",
       [
         diagramSection("Find a cell’s four neighbors from its 1D index", {
           caption: "5-point stencil on a 5 × 5 row-major pressure grid",
@@ -218,7 +218,7 @@
             "If `broken_edges` first diverges between two of your sampled frame counts, run the intermediate frame counts in that range to pinpoint the first diverging step. If they already differ at step 6, report “by step 6”; if they match across all samples, report the last step you checked."], "foreach ($strain in 0.01,0.60) { foreach ($frames in 1,5,9) { "+knit+" --bench --frames $frames --tear-strain $strain } }")
       ], "Use the browser Fabric brush to compare the two cursor-hit search methods, and use the native viewer for the tension-tearing experiment. Bring back the earliest sampled step where the 1% and 60% thresholds produce different `broken_edges` counts."),
     "6/textile": guide(
-      "When you drag a mouse to tear fabric in 3D, that tear should stay locked to the exact same stitch when you orbit the camera. In Selvedge, you will trace a tear from screen pixels into fabric `(u, v)` coordinates, then accelerate the ray tracer by skipping strand groups that a ray can't possibly hit closer.",
+      "In Selvedge (a 3D ray-traced Night Shift fabric scene shown below), dragging the mouse tears the weave — and that tear should stay locked to the exact same stitch when you orbit the camera. Today you will trace a tear from screen pixels into fabric `(u, v)` coordinates, then accelerate the ray tracer by skipping strand groups that a ray can't possibly hit closer.",
       [
         section("Anchoring a tear in fabric (u, v) coordinates",
           "A mouse click starts as a 2D pixel coordinate in the current view. Shooting a camera ray through that pixel hits the curved fabric surface and recovers its material coordinates `(u, v)` along the weave. When you orbit the camera, a different screen pixel now sees that same `(u, v)` spot.",
@@ -389,7 +389,7 @@
             "For each recommendation, note one new input shape or measurement that could overturn your choice—or if no candidate met a user's limits, state which check eliminated each option."])
       ], "Refer to the two manual sections to verify which queries were evaluated and what the timers include. Bring your saved Day 2 rankings log and today's matched runs together here to build the Pareto frontier."),
     "8/soundstage": guide(
-      "The radio in Soundstage is built from 6,036 triangles, and a camera ray only needs the closest triangle it hits. Today you will change which child bounding box a ray explores first—and prove that reordering the search produces the exact same surface.",
+      "In Soundstage (a 3D ray-traced Night Shift scene shown below), the vintage radio is built from 6,036 triangles, and a camera ray only needs the closest triangle it hits. Today you will change which child bounding box a ray explores first — and prove that reordering the search produces the exact same surface.",
       [
         diagramSection("Why visiting the closer child box first prunes more work", {
           caption: "Near-first BVH traversal: hitting at 7 prunes the far box starting at 9",

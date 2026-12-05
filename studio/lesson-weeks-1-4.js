@@ -412,7 +412,7 @@
     },
     "4/creature": {
       workbench: "In the Night Shift gallery, inspect the Sluice 09 preview to spot both an exposed outer strand and a dense central tangle. Come back here for the two gate settings, exact-hit geometry checks, and timing runs, and import the printed CSV for each gate opening.",
-      intro: "In Sluice 09, the worms move in 3D, with 20 rounded links per worm. Wrapping every 5 consecutive links in a tighter group bounding box lets a ray skip 5 exact link tests at once — as long as those moving boxes stay updated every frame as the sluice shutter compresses the colony.",
+      intro: "In Sluice 09 (a 3D ray-traced Night Shift scene shown below), animated worms move in 3D with 20 rounded links per worm. Wrapping every 5 consecutive links in a tighter group bounding box lets a ray skip 5 exact link tests at once — as long as those moving boxes stay updated every frame as the sluice shutter compresses the colony.",
       sections: [
         tableSection("Skip five links at a time with group boxes", {
           caption: "One surviving worm: 20 links split into four 5-link groups",
