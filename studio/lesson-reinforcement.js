@@ -12,17 +12,32 @@ const LessonPractice = (() => {
     ).join("") + "</ul>";
   }
 
-  function allReadings(d) {
+  const isOptionalFocus = text => /^\s*optional\b/i.test(String(text || ""));
+
+  function splitReadings(d) {
     const reading = LESSON_READING[d.id] || {};
-    const allPicks = references(d, [...(reading.before || []), ...(reading.after || [])]);
+    const guided = references(d, [...(reading.before || []), ...(reading.after || [])]);
     const seen = new Set();
-    const dedupPicks = allPicks.filter(item => {
-      if (!item.url || seen.has(item.url)) return false;
+    const assigned = [];
+    const optional = [];
+    for (const item of guided) {
+      if (!item.url || seen.has(item.url)) continue;
       seen.add(item.url);
-      return true;
-    });
-    const others = (d.resources || []).filter(item => item.url && !seen.has(item.url));
-    return [...dedupPicks, ...others];
+      if (isOptionalFocus(item.focus)) optional.push(item);
+      else assigned.push(item);
+    }
+    for (const item of d.resources || []) {
+      if (item.url && !seen.has(item.url)) {
+        seen.add(item.url);
+        optional.push(item);
+      }
+    }
+    return {assigned, optional};
+  }
+
+  function allReadings(d) {
+    const {assigned, optional} = splitReadings(d);
+    return [...assigned, ...optional];
   }
 
   function before(d, inline, escape) {
@@ -35,27 +50,40 @@ const LessonPractice = (() => {
       ${bridge.support ? `<details class="bridge-support"><summary>Need a refresher on std::vector syntax?</summary>${readingList([bridge.support], inline, escape)}</details>` : ""}</section>` : "";
     if (d.wi !== 0) return example;
     const picks = references(d, reading.before);
-    return example + `<section class="before-reading" aria-label="Optional C++ prep"><h2>Optional C++ prep before starting</h2>${readingList(picks, inline, escape)}${CoursePrediction.group(d.id, "reading")}</section>`;
+    return example + `<section class="before-reading" aria-label="C++ prep reading"><h2>Read first (C++ prep)</h2>${readingList(picks, inline, escape)}${CoursePrediction.group(d.id, "reading")}</section>`;
   }
 
-  // Collapsed drawer at the bottom of Learn: keeps all optional readings & worksheets in one clean place without permanent sidebar clutter.
+  // Assigned reading sits right BEFORE Check your understanding (never marked optional when checked below).
+  function assignedReading(d, inline, escape) {
+    if (d.wi === 0) return "";
+    const {assigned} = splitReadings(d);
+    if (!assigned.length) return "";
+    return `<section class="lesson-reading" aria-label="Reading for this lesson"><h2>Reading for this lesson</h2>${readingList(assigned, inline, escape)}</section>`;
+  }
+
+  // Collapsed drawer at the bottom of Learn for truly optional book chapters, extra references, and worksheets.
   function after(d, inline, escape, tools = []) {
-    const readings = allReadings(d);
-    const total = readings.length + tools.length;
+    const {assigned, optional} = splitReadings(d);
+    const extraReadings = d.wi === 0
+      ? [...assigned.filter(item => !(LESSON_READING[d.id]?.before || []).some(b => (d.resources?.[b.index]?.url || b.url) === item.url)), ...optional]
+      : optional;
+    const total = extraReadings.length + tools.length;
     if (!total) return "";
     const toolsHtml = tools.length
       ? `<div class="drawer-group"><h4>Interactive tools &amp; worksheets</h4><ul class="links">${tools.map(([url, label]) => `<li><a href="${escape(url)}" target="_blank" rel="noopener">${escape(label)} ↗</a></li>`).join("")}</ul></div>`
       : "";
-    const readingsHtml = readings.length
-      ? `<div class="drawer-group">${tools.length ? "<h4>External readings &amp; references</h4>" : ""}${readingList(readings, inline, escape)}</div>`
+    const readingsHtml = extraReadings.length
+      ? `<div class="drawer-group">${tools.length ? "<h4>Further reading</h4>" : ""}${readingList(extraReadings, inline, escape)}</div>`
       : "";
-    const summaryLabel = tools.length
-      ? `Optional reading, tools &amp; references (${total})`
-      : `Optional reading &amp; references (${total})`;
+    const summaryLabel = tools.length && extraReadings.length
+      ? `Further reading &amp; worksheets (${total} optional)`
+      : tools.length
+        ? `Interactive tools &amp; worksheets (${total})`
+        : `Further reading (${total} optional)`;
     return `<details class="lesson-reveal reading-drawer"><summary>${summaryLabel}</summary>${toolsHtml}${readingsHtml}</details>`;
   }
 
-  // Concept checks sit AFTER the concept sections they test (not prematurely above Section 1).
+  // Concept checks sit strictly AFTER both the concept sections and Reading for this lesson.
   function followupChecks(d) {
     const slots = d.wi === 0 ? ["workbench"] : ["reading", "workbench"];
     const html = CoursePrediction.group(d.id, slots);
@@ -151,5 +179,5 @@ const LessonPractice = (() => {
     return `<p class="small dim">Practice problems · ${passed} of ${questions.length} correct</p>`;
   }
 
-  return {before, after, allReadings, followupChecks, transfer, saved, correct, drills, bind, progress};
+  return {before, assignedReading, after, allReadings, followupChecks, transfer, saved, correct, drills, bind, progress};
 })();

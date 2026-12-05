@@ -504,7 +504,7 @@ const LessonReader = (function() {
     const visualBlock = visualContent ? `<div class="lesson-visual">${visualContent}</div>` : "";
     const nextExercise = '<button type="button" class="stage-next" data-go="practice">Start the Guided Exercise &rarr;</button>';
 
-    // Clean, single-column teaching flow: concepts first, then checks, then collapsed optional reading drawer.
+    // Clean, coherent single-column teaching flow: concepts → assigned reading → checks → optional extras.
     const learnMain = [
       ui.recall,
       guide.orientation ? `<p class="primer-orientation">${inline(guide.orientation)}</p>` : "",
@@ -512,6 +512,7 @@ const LessonReader = (function() {
       sections[0] || "",
       visualBlock,
       sections.slice(1).join(""),
+      LessonPractice.assignedReading(d, inline, escape),
       followup,
       oldExplanation,
       reminder,

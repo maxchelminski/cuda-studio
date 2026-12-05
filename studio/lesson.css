@@ -279,12 +279,17 @@
   line-height: 1.58;
 }
 
-.reader .before-reading {
-  margin: 0 0 1.4rem;
+.reader .before-reading,
+.reader .lesson-reading {
+  margin: 1.35rem 0 1.35rem;
   padding: 1rem 1.2rem;
   border: 1px solid #c6d6c4;
   background: var(--surface-soft);
   border-radius: var(--radius-md);
+}
+
+.reader .before-reading {
+  margin-top: 0;
 }
 
 .reader .before-reading h2 {
