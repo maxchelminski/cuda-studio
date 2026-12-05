@@ -127,9 +127,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "Frames [8, 8, 9, 9, 16] ms:\n1) Median:  ms\n2) Mean:  ms\n3) Overall throughput (5 / total s):  FPS\n4) Average of per-frame FPS:  FPS\nWhy (3) and (4) differ: "
     },
     3: {
-      prompt: "Log your Nsight Systems kernel summary and compare profiled vs. unprofiled `host_p50_ms`.",
-      guidance: "Paste the key kernel summary line from `nsys stats` and note whether profiling overhead shifted `host_p50_ms` compared to your 5 clean batches.",
-      template: "Nsight Systems kernel summary:\n\nProfiled host_p50_ms vs. unprofiled median:\n"
+      prompt: "Save the `nsys stats` kernel summary, profiled vs. unprofiled overhead, and one CPU→GPU launch pair.",
+      guidance: "Paste the `CUDA GPU Kernel Summary` table printed by `nsys stats` in PowerShell, note whether profiling shifted `host_p50_ms` vs. your 5 unprofiled batches, and record one linked pair from Timeline View (the CPU launch call in `CUDA API` and the GPU kernel it triggered in `Kernels`).",
+      template: "nsys stats GPU Kernel Summary (from PowerShell):\n\nProfiled vs. unprofiled baseline host_p50_ms:\n\nTimeline View launch pair:\n- CPU call (CUDA API): \n- GPU kernel (Kernels): "
     }
   },
   "1/3": {
