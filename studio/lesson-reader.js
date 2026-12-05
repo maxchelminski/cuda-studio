@@ -407,7 +407,7 @@ const LessonReader = (function() {
     return `<figure class="worker-trace"><figcaption>Interactive trace: 4 array slots, 3 workers per block</figcaption><p>Click <strong>Next worker</strong> to step through both blocks. Watch what happens when Block 1 starts at lane 0, and then at lane 1.</p><div class="trace-blocks" id="worker-frame">${workerFrame(0)}</div><div id="worker-status" role="status" aria-atomic="true">${workerStatus(0)}</div><div class="trace-controls"><button type="button" id="worker-next">Next worker</button><button type="button" class="sub" id="worker-reset" disabled>Reset</button></div></figure>`;
   }
 
-  function instruction(part, checks = "", day = null) {
+  function instructionLead(part, checks = "", day = null) {
     const existing = [part.command || "", ...(part.actions || []).map(a => a.command || "")].join("\n");
     const autoOpen = day ? fileOpenSnippets(day, part.body, existing) : "";
     return paragraphs(part.body) +
@@ -415,13 +415,20 @@ const LessonReader = (function() {
       (part.code ? snippet(part.code, part.language || "Code", true) : "") +
       (part.visual === "worker-trace" ? workerTrace() : "") +
       checks +
-      (part.hint ? `<details class="lesson-reveal"><summary>Hint for this step</summary><p>${inline(part.hint)}</p></details>` : "") +
-      (part.worked ? `<details class="lesson-reveal"><summary>${inline(part.worked.title)}</summary>${paragraphs(part.worked.body)}${part.worked.code ? snippet(part.worked.code, part.worked.language || "C++", true) : ""}</details>` : "") +
       autoOpen +
-      (part.command ? snippet(part.command, part.commandLabel || "PowerShell command", true) : "") +
-      (part.expected ? (part.expected.includes("\n")
+      (part.command ? snippet(part.command, part.commandLabel || "PowerShell command", true) : "");
+  }
+
+  function instructionTail(part) {
+    return (part.expected ? (part.expected.includes("\n")
         ? snippet(part.expected, "Expected output", false, true)
-        : `<div class="expected-note"><strong>What to look for</strong><p>${inline(part.expected)}</p></div>`) : "");
+        : `<div class="expected-note"><strong>What to look for</strong><p>${inline(part.expected)}</p></div>`) : "") +
+      (part.hint ? `<details class="lesson-reveal"><summary>Hint for this step</summary><p>${inline(part.hint)}</p></details>` : "") +
+      (part.worked ? `<details class="lesson-reveal"><summary>${inline(part.worked.title)}</summary>${paragraphs(part.worked.body)}${part.worked.code ? snippet(part.worked.code, part.worked.language || "C++", true) : ""}</details>` : "");
+  }
+
+  function instruction(part, checks = "", day = null) {
+    return instructionLead(part, checks, day) + instructionTail(part);
   }
 
   function collectCode(parts, field) {
@@ -1037,8 +1044,8 @@ const LessonReader = (function() {
         : "";
       const stepNote = renderStepNoteBar(d.id, i, r.note);
       return `<li class="practice-item"><div class="task-heading"><span class="step-number" aria-hidden="true">${i + 1}</span><h3>${inline(part.title)}</h3></div>
-        ${instruction(part, part.actions?.length ? (part.visual === "worker-trace" ? predictions(d, "trace") : "") : predictions(d, "practice." + i), d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, "", d)}</div>`).join("")}${part.actions?.length ? predictions(d, "practice." + i) : ""}
-        ${stepLinks}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepHint}${stepCode}${stepSolution}${stepNote}
+        ${instructionLead(part, part.actions?.length ? (part.visual === "worker-trace" ? predictions(d, "trace") : "") : predictions(d, "practice." + i), d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, "", d)}</div>`).join("")}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${instructionTail(part)}${part.actions?.length ? predictions(d, "practice." + i) : ""}
+        ${stepLinks}${stepHint}${stepCode}${stepSolution}${stepNote}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
     const hideHelp = isShellHelpHidden();
