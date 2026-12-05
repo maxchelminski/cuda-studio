@@ -1,6 +1,6 @@
-/* Lesson reader layout and components — focused, uncluttered single column */
+/* Lesson reader layout and components — roomy, uncluttered single column */
 .lesson.reader {
-  max-width: 920px;
+  max-width: 1060px;
   margin: 0 auto;
   --rule: #d3ddd0;
 }
@@ -10,7 +10,7 @@
 }
 
 .reader-heading {
-  max-width: 52rem;
+  max-width: none;
 }
 
 .reader-meta {
@@ -42,12 +42,12 @@
 .reader h1 {
   font-size: clamp(1.95rem, 3.6vw, 2.85rem);
   line-height: 1.12;
-  max-width: 28ch;
+  max-width: none;
   margin: 0 0 0.55rem;
 }
 
 .reader-intro {
-  max-width: 68ch;
+  max-width: none;
   font: 400 1.05rem/1.62 var(--sans);
   color: var(--ink-soft);
   margin: 0;
@@ -850,6 +850,44 @@
   white-space: pre;
   overflow-wrap: normal;
   word-break: normal;
+}
+
+.reader .svg-diagram-body {
+  padding: 0.9rem 1rem;
+  background: #fbfcfa;
+  overflow-x: auto;
+}
+
+.reader .svg-diagram-body svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+
+.reader .scene-figure {
+  margin: 1rem 0 1.25rem;
+  background: var(--surface);
+  border: 1px solid #c3d2be;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.reader .scene-figure img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+}
+
+.reader .scene-figure figcaption {
+  padding: 0.65rem 0.95rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  background: #f7faf6;
+  border-top: 1px solid #dce6d9;
 }
 
 /* Code terms glossary */

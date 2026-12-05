@@ -21,15 +21,8 @@
       "When you drag the brush in Ink Tunnel, you push fluid into neighboring cells, leaving some cells with more flow leaving than entering. A pressure solver corrects those velocity imbalances before the fluid carries the colored dye forward. Today you will trace two Jacobi pressure sweeps by hand on a grid small enough to verify every number yourself.",
       [
         diagramSection("Find a cell’s four neighbors from its 1D index", {
-          caption: "5-point stencil on a grid of width 5",
-          lines: [
-            "                7   (north: i − 5)",
-            "                │",
-            "(west) 11 ───  12  ─── 13 (east)",
-            "                │",
-            "               17   (south: i + 5)"
-          ],
-          note: "`new[12]` reads old cells `7`, `11`, `13`, and `17`."
+          caption: "5-point stencil on a 5 × 5 row-major pressure grid",
+          svg: "five-point-stencil"
         },
           "Store a 5-column grid in row-major order, numbering cells from 0 left to right, top to bottom. The center cell sits at index 12. Its west and east neighbors are 11 and 13 (−1 and +1), and moving one full row up or down lands on 7 and 17 (−5 and +5). That fixed offset pattern is called a 5-point stencil.",
           "With a general sparse matrix, you would have to store those neighbor column indices for every interior cell. On a regular grid, knowing the row width already tells each thread the exact four addresses to read."),
@@ -399,14 +392,8 @@
       "The radio in Soundstage is built from 6,036 triangles, and a camera ray only needs the closest triangle it hits. Today you will change which child bounding box a ray explores first—and prove that reordering the search produces the exact same surface.",
       [
         diagramSection("Why visiting the closer child box first prunes more work", {
-          caption: "Ray distance along near vs. far child boxes",
-          lines: [
-            "ray origin ──────────────────────────────────▶",
-            "        entry 3        hit 7        entry 9",
-            "           ├─────────────●─────────────┤",
-            "        near box                    far box"
-          ],
-          note: "After the hit at `7`, `closest = 7`. Since far entry `9 > 7`, skip the far box completely."
+          caption: "Near-first BVH traversal: hitting at 7 prunes the far box starting at 9",
+          svg: "bvh-prune"
         },
           "A bounding volume hierarchy (BVH) groups triangles inside nested boxes. Suppose a ray enters one child box at distance `3` and the other at distance `9`. If the near child yields a triangle hit at distance `7`, every triangle inside the far child lies at distance `9` or beyond—so the ray can skip the far box completely. (If the ray misses all triangles in the near box, it still checks the far box.)",
           "Because the traversal uses a LIFO stack, pushing box A then box B pops box B first. When a box comes off the stack, compare its entry distance against your closest confirmed hit so far: if the entry distance is already farther away, skip the whole box."),

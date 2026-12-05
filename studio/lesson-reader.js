@@ -170,10 +170,205 @@ const LessonReader = (function() {
     return `<figure class="lesson-table-card${cls}">${cap}<div class="lesson-table-scroll"><table class="lesson-table">${thead}<tbody>${tbody}</tbody></table></div>${note}</figure>`;
   }
 
+  const SVG_DIAGRAMS = {
+    "frame-timeline": `<svg viewBox="0 0 760 162" role="img" aria-label="Frame pipeline from CPU prepare to screen display with kernel, host, and live FPS timer boundaries" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
+      <defs><marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L8 5L0 9Z" fill="#5c7668"/></marker></defs>
+      <g font-size="13" font-weight="600" text-anchor="middle">
+        <rect x="10" y="14" width="96" height="40" rx="6" fill="#edf3ec" stroke="#b6cab7"/><text x="58" y="39" fill="#173025">Prepare</text>
+        <line x1="106" y1="34" x2="128" y2="34" stroke="#5c7668" stroke-width="2" marker-end="url(#arr-g)"/>
+        <rect x="130" y="14" width="92" height="40" rx="6" fill="#edf3ec" stroke="#b6cab7"/><text x="176" y="39" fill="#173025">Upload</text>
+        <line x1="222" y1="34" x2="244" y2="34" stroke="#5c7668" stroke-width="2" marker-end="url(#arr-g)"/>
+        <rect x="246" y="14" width="124" height="40" rx="6" fill="#1e5b45" stroke="#154534"/><text x="308" y="39" fill="#ffffff">GPU Render</text>
+        <line x1="370" y1="34" x2="392" y2="34" stroke="#5c7668" stroke-width="2" marker-end="url(#arr-g)"/>
+        <rect x="394" y="14" width="76" height="40" rx="6" fill="#edf3ec" stroke="#b6cab7"/><text x="432" y="39" fill="#173025">Wait</text>
+        <line x1="470" y1="34" x2="492" y2="34" stroke="#5c7668" stroke-width="2" marker-end="url(#arr-g)"/>
+        <rect x="494" y="14" width="106" height="40" rx="6" fill="#edf3ec" stroke="#b6cab7"/><text x="547" y="39" fill="#173025">Read back</text>
+        <line x1="600" y1="34" x2="622" y2="34" stroke="#5c7668" stroke-width="2" marker-end="url(#arr-g)"/>
+        <rect x="624" y="14" width="124" height="40" rx="6" fill="#e8f0fb" stroke="#adc4e4"/><text x="686" y="39" fill="#1d4575">Display</text>
+      </g>
+      <g stroke-width="2" fill="none">
+        <path d="M248 64V76H368V64" stroke="#1e5b45"/>
+        <path d="M12 96V108H598V96" stroke="#2c6b8e"/>
+        <path d="M12 128V140H746V128" stroke="#7a5b2e"/>
+      </g>
+      <g font-size="12" font-weight="600" text-anchor="middle">
+        <text x="308" y="92" fill="#1e5b45">kernel_p50_ms (CUDA events · GPU only)</text>
+        <text x="305" y="124" fill="#2c6b8e">host_p50_ms (headless swarm benchmark · ends at readback)</text>
+        <text x="379" y="156" fill="#7a5b2e">Live FPS (interactive viewer · includes animation &amp; display)</text>
+      </g>
+    </svg>`,
+
+    "reduction-tree": `<svg viewBox="0 0 640 184" role="img" aria-label="Balanced binary reduction tree summing 2, 5, 3, 6 in 2 parallel rounds to 16" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
+      <g font-size="12" font-weight="600" fill="#5c6f64">
+        <text x="16" y="36">Inputs</text>
+        <text x="16" y="102">Round 1 (2 parallel adds)</text>
+        <text x="16" y="164">Round 2 (1 final add)</text>
+      </g>
+      <g stroke="#8aa693" stroke-width="2">
+        <line x1="250" y1="48" x2="305" y2="82"/><line x1="360" y1="48" x2="305" y2="82"/>
+        <line x1="470" y1="48" x2="525" y2="82"/><line x1="580" y1="48" x2="525" y2="82"/>
+        <line x1="305" y1="114" x2="415" y2="144"/><line x1="525" y1="114" x2="415" y2="144"/>
+      </g>
+      <g font-size="14" font-weight="700" text-anchor="middle" font-family="ui-monospace,Consolas,monospace">
+        <rect x="224" y="14" width="52" height="34" rx="6" fill="#edf3ec" stroke="#b6cab7"/><text x="250" y="36" fill="#173025">2</text>
+        <rect x="334" y="14" width="52" height="34" rx="6" fill="#edf3ec" stroke="#b6cab7"/><text x="360" y="36" fill="#173025">5</text>
+        <rect x="444" y="14" width="52" height="34" rx="6" fill="#edf3ec" stroke="#b6cab7"/><text x="470" y="36" fill="#173025">3</text>
+        <rect x="554" y="14" width="52" height="34" rx="6" fill="#edf3ec" stroke="#b6cab7"/><text x="580" y="36" fill="#173025">6</text>
+        <rect x="275" y="80" width="60" height="34" rx="6" fill="#e8f0fb" stroke="#9db9e0"/><text x="305" y="102" fill="#1d4575">7</text>
+        <rect x="495" y="80" width="60" height="34" rx="6" fill="#e8f0fb" stroke="#9db9e0"/><text x="525" y="102" fill="#1d4575">9</text>
+        <rect x="380" y="142" width="70" height="34" rx="6" fill="#1e5b45" stroke="#154534"/><text x="415" y="164" fill="#ffffff">16</text>
+      </g>
+    </svg>`,
+
+    "transpose-stride": `<svg viewBox="0 0 700 190" role="img" aria-label="2 by 4 row-major matrix transposed to 4 by 2 showing cell (1,2) moving from flat index 6 to flat index 5" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
+      <defs><marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L8 5L0 9Z" fill="#1e5b45"/></marker></defs>
+      <text x="150" y="22" font-size="13" font-weight="700" text-anchor="middle" fill="#173025">Input · 2 rows × 4 cols (row stride = 4)</text>
+      <g font-family="ui-monospace,Consolas,monospace" font-size="13" text-anchor="middle">
+        <rect x="30" y="44" width="60" height="44" fill="#f6f9f5" stroke="#b6cab7"/><text x="60" y="71" fill="#173025">idx 0</text>
+        <rect x="90" y="44" width="60" height="44" fill="#f6f9f5" stroke="#b6cab7"/><text x="120" y="71" fill="#173025">idx 1</text>
+        <rect x="150" y="44" width="60" height="44" fill="#f6f9f5" stroke="#b6cab7"/><text x="180" y="71" fill="#173025">idx 2</text>
+        <rect x="210" y="44" width="60" height="44" fill="#f6f9f5" stroke="#b6cab7"/><text x="240" y="71" fill="#173025">idx 3</text>
+        <rect x="30" y="88" width="60" height="44" fill="#f6f9f5" stroke="#b6cab7"/><text x="60" y="115" fill="#173025">idx 4</text>
+        <rect x="90" y="88" width="60" height="44" fill="#f6f9f5" stroke="#b6cab7"/><text x="120" y="115" fill="#173025">idx 5</text>
+        <rect x="150" y="88" width="60" height="44" fill="#1e5b45" stroke="#154534"/><text x="180" y="115" fill="#ffffff" font-weight="700">idx 6</text>
+        <rect x="210" y="88" width="60" height="44" fill="#f6f9f5" stroke="#b6cab7"/><text x="240" y="115" fill="#173025">idx 7</text>
+      </g>
+      <text x="180" y="152" font-size="12" font-weight="600" text-anchor="middle" fill="#1e5b45">(row 1, col 2) → 1×4 + 2 = 6</text>
+      <line x1="296" y1="88" x2="394" y2="88" stroke="#1e5b45" stroke-width="2.5" marker-end="url(#arr-t)"/>
+      <text x="345" y="78" font-size="12" font-weight="700" text-anchor="middle" fill="#1e5b45">Transpose</text>
+      <text x="530" y="22" font-size="13" font-weight="700" text-anchor="middle" fill="#173025">Output · 4 rows × 2 cols (row stride = 2)</text>
+      <g font-family="ui-monospace,Consolas,monospace" font-size="12" text-anchor="middle">
+        <rect x="460" y="36" width="68" height="32" fill="#f6f9f5" stroke="#b6cab7"/><text x="494" y="57" fill="#173025">idx 0</text>
+        <rect x="528" y="36" width="68" height="32" fill="#f6f9f5" stroke="#b6cab7"/><text x="562" y="57" fill="#173025">idx 1</text>
+        <rect x="460" y="68" width="68" height="32" fill="#f6f9f5" stroke="#b6cab7"/><text x="494" y="89" fill="#173025">idx 2</text>
+        <rect x="528" y="68" width="68" height="32" fill="#f6f9f5" stroke="#b6cab7"/><text x="562" y="89" fill="#173025">idx 3</text>
+        <rect x="460" y="100" width="68" height="32" fill="#f6f9f5" stroke="#b6cab7"/><text x="494" y="121" fill="#173025">idx 4</text>
+        <rect x="528" y="100" width="68" height="32" fill="#1e5b45" stroke="#154534"/><text x="562" y="121" fill="#ffffff" font-weight="700">idx 5</text>
+        <rect x="460" y="132" width="68" height="32" fill="#f6f9f5" stroke="#b6cab7"/><text x="494" y="153" fill="#173025">idx 6</text>
+        <rect x="528" y="132" width="68" height="32" fill="#f6f9f5" stroke="#b6cab7"/><text x="562" y="153" fill="#173025">idx 7</text>
+      </g>
+      <text x="530" y="182" font-size="12" font-weight="600" text-anchor="middle" fill="#1e5b45">(row 2, col 1) → 2×2 + 1 = 5</text>
+    </svg>`,
+
+    "roofline-chart": `<svg viewBox="0 0 680 220" role="img" aria-label="Roofline chart showing memory-bandwidth slope, compute peak plateau, and ridge point" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
+      <polygon points="80,176 320,56 320,176" fill="#e8f0fb" opacity="0.65"/>
+      <polygon points="320,56 620,56 620,176 320,176" fill="#e4f3e7" opacity="0.65"/>
+      <line x1="80" y1="24" x2="80" y2="176" stroke="#364a40" stroke-width="2"/>
+      <line x1="80" y1="176" x2="632" y2="176" stroke="#364a40" stroke-width="2"/>
+      <polyline points="80,176 320,56 620,56" fill="none" stroke="#1e5b45" stroke-width="3.5"/>
+      <line x1="320" y1="56" x2="320" y2="176" stroke="#1e5b45" stroke-dasharray="5 5" stroke-width="1.5"/>
+      <circle cx="320" cy="56" r="6" fill="#1e5b45"/>
+      <g font-size="12" font-weight="700">
+        <text x="172" y="102" fill="#1d4575" transform="rotate(-26 172 102)">Bandwidth roof (GB/s × intensity)</text>
+        <text x="470" y="45" fill="#164b25" text-anchor="middle">Peak compute ceiling (TFLOP/s)</text>
+        <text x="320" y="40" fill="#1e5b45" text-anchor="middle">Ridge point</text>
+        <text x="200" y="160" fill="#1d4575" text-anchor="middle">Memory-bound zone</text>
+        <text x="470" y="160" fill="#164b25" text-anchor="middle">Compute-bound zone</text>
+      </g>
+      <text x="356" y="204" font-size="12" font-weight="600" text-anchor="middle" fill="#364a40">Arithmetic Intensity (FLOPs / byte) →</text>
+      <text x="26" y="102" font-size="12" font-weight="600" text-anchor="middle" fill="#364a40" transform="rotate(-90 26 102)">Performance (GFLOP/s)</text>
+    </svg>`,
+
+    "capsule-clamp": `<svg viewBox="0 0 680 180" role="img" aria-label="Capsule from a to b with radius r showing perpendicular hit and clamped endpoint hit" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
+      <rect x="140" y="46" width="320" height="84" rx="42" fill="#e4f3e7" stroke="#1e5b45" stroke-width="2.5"/>
+      <line x1="182" y1="88" x2="418" y2="88" stroke="#1e5b45" stroke-width="2.5" stroke-dasharray="6 4"/>
+      <line x1="418" y1="88" x2="540" y2="88" stroke="#b6cab7" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <circle cx="182" cy="88" r="5" fill="#173025"/><text x="182" y="112" font-size="12" font-weight="700" text-anchor="middle" fill="#173025">a = (1, 1)</text>
+      <circle cx="418" cy="88" r="5" fill="#173025"/><text x="418" y="112" font-size="12" font-weight="700" text-anchor="middle" fill="#173025">b = (4, 1)</text>
+      <line x1="339" y1="46" x2="339" y2="88" stroke="#1d4575" stroke-width="2"/>
+      <circle cx="339" cy="46" r="5" fill="#1d4575"/><text x="339" y="34" font-size="12" font-weight="700" text-anchor="middle" fill="#1d4575">p₁ = (3, 2) · t = 2/3 (hit)</text>
+      <line x1="418" y1="88" x2="460" y2="88" stroke="#8a2c17" stroke-width="2.5"/>
+      <circle cx="460" cy="88" r="5" fill="#8a2c17"/><text x="536" y="72" font-size="12" font-weight="700" text-anchor="middle" fill="#8a2c17">p₂ = (5, 1) · raw t &gt; 1</text>
+      <text x="536" y="108" font-size="11.5" text-anchor="middle" fill="#5c6f64">clamped to b (t = 1) → dist = r</text>
+      <text x="150" y="156" font-size="12" fill="#364a40">Radius r = 1 forms rounded caps past a and b. Clamping t to [0, 1] snaps past-end points onto the nearest endpoint.</text>
+    </svg>`,
+
+    "two-bounce-ray": `<svg viewBox="0 0 680 178" role="img" aria-label="Primary camera ray hits wet paving in Bay A and reflects into Bay B to hit the illuminated sign" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
+      <defs>
+        <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L8 5L0 9Z" fill="#1e5b45"/></marker>
+        <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L8 5L0 9Z" fill="#2c6b8e"/></marker>
+      </defs>
+      <rect x="220" y="106" width="180" height="54" rx="6" fill="#e4f3e7" stroke="#7aa384" stroke-dasharray="5 4"/>
+      <text x="310" y="150" font-size="11.5" font-weight="600" text-anchor="middle" fill="#164b25">Bay A bounding box (puddle)</text>
+      <rect x="448" y="16" width="196" height="66" rx="6" fill="#e8f0fb" stroke="#85a8d4" stroke-dasharray="5 4"/>
+      <text x="546" y="34" font-size="11.5" font-weight="600" text-anchor="middle" fill="#1d4575">Bay B bounding box (overhead)</text>
+      <rect x="478" y="42" width="136" height="28" rx="4" fill="#1d4575"/><text x="546" y="61" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">Illuminated Sign</text>
+      <rect x="24" y="46" width="90" height="36" rx="6" fill="#edf3ec" stroke="#b6cab7"/><text x="69" y="69" font-size="13" font-weight="700" text-anchor="middle" fill="#173025">Camera</text>
+      <line x1="114" y1="68" x2="298" y2="124" stroke="#1e5b45" stroke-width="2.5" marker-end="url(#arr-p)"/>
+      <circle cx="306" cy="126" r="5" fill="#1e5b45"/><text x="306" y="118" font-size="11.5" font-weight="700" text-anchor="middle" fill="#1e5b45">Wet paving hit</text>
+      <line x1="312" y1="122" x2="472" y2="60" stroke="#2c6b8e" stroke-width="2.5" stroke-dasharray="6 3" marker-end="url(#arr-r)"/>
+      <text x="190" y="112" font-size="12" font-weight="700" fill="#1e5b45">Primary ray</text>
+      <text x="394" y="76" font-size="12" font-weight="700" fill="#2c6b8e">Reflected ray</text>
+    </svg>`,
+
+    "five-point-stencil": `<svg viewBox="0 0 660 216" role="img" aria-label="5 by 5 row-major pressure grid highlighting cell 12 and its four neighbors 7, 11, 13, and 17" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
+      <g font-family="ui-monospace,Consolas,monospace" font-size="13" text-anchor="middle">
+        ${Array.from({length: 25}, (_, i) => {
+          const r = Math.floor(i / 5), c = i % 5, x = 24 + c * 54, y = 14 + r * 38;
+          const isC = i === 12, isN = i === 7 || i === 11 || i === 13 || i === 17;
+          const fill = isC ? "#1e5b45" : isN ? "#e8f0fb" : "#f7faf6";
+          const stroke = isC ? "#154534" : isN ? "#6a95cb" : "#d0dcd0";
+          const txt = isC ? "#ffffff" : isN ? "#1d4575" : "#6c7f74";
+          return `<rect x="${x}" y="${y}" width="50" height="34" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${isC || isN ? 2 : 1}"/><text x="${x + 25}" y="${y + 22}" fill="${txt}" font-weight="${isC || isN ? 700 : 500}">${i}</text>`;
+        }).join("")}
+      </g>
+      <g font-size="13" fill="#173025">
+        <text x="328" y="38" font-weight="700">5-point stencil (grid width = 5)</text>
+        <text x="328" y="68">Center cell: <tspan font-family="ui-monospace,Consolas,monospace" font-weight="700" fill="#1e5b45">i = 12</tspan></text>
+        <text x="328" y="96">North: <tspan font-family="ui-monospace,Consolas,monospace" font-weight="700" fill="#1d4575">i − 5 = 7</tspan></text>
+        <text x="328" y="122">West:  <tspan font-family="ui-monospace,Consolas,monospace" font-weight="700" fill="#1d4575">i − 1 = 11</tspan></text>
+        <text x="328" y="148">East:  <tspan font-family="ui-monospace,Consolas,monospace" font-weight="700" fill="#1d4575">i + 1 = 13</tspan></text>
+        <text x="328" y="174">South: <tspan font-family="ui-monospace,Consolas,monospace" font-weight="700" fill="#1d4575">i + 5 = 17</tspan></text>
+        <text x="328" y="202" font-size="12" fill="#5c6f64">new[12] = (old[7] + old[11] + old[13] + old[17] + rhs[12]) / 4</text>
+      </g>
+    </svg>`,
+
+    "pipeline-overlap": `<svg viewBox="0 0 700 162" role="img" aria-label="Double-buffered 3-stage pipeline overlapping upload, GPU compute, and download across Slot A and Slot B" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
+      <g font-size="12" font-weight="700" fill="#364a40">
+        <text x="14" y="38">Upload (H2D)</text>
+        <text x="14" y="84">GPU Compute</text>
+        <text x="14" y="130">Download (D2H)</text>
+      </g>
+      <g stroke="#dce6d9" stroke-width="1">
+        <line x1="120" y1="54" x2="684" y2="54"/><line x1="120" y1="100" x2="684" y2="100"/>
+      </g>
+      <g font-size="12" font-weight="700" text-anchor="middle">
+        <rect x="126" y="18" width="76" height="28" rx="5" fill="#e4f3e7" stroke="#5b966b"/><text x="164" y="37" fill="#164b25">Chunk 0 · A</text>
+        <rect x="204" y="64" width="160" height="28" rx="5" fill="#1e5b45"/><text x="284" y="83" fill="#ffffff">Chunk 0 · Slot A</text>
+        <rect x="366" y="110" width="54" height="28" rx="5" fill="#e4f3e7" stroke="#5b966b"/><text x="393" y="129" fill="#164b25">0 · A</text>
+        <rect x="204" y="18" width="76" height="28" rx="5" fill="#e8f0fb" stroke="#6a95cb"/><text x="242" y="37" fill="#1d4575">Chunk 1 · B</text>
+        <rect x="366" y="64" width="160" height="28" rx="5" fill="#2c6b8e"/><text x="446" y="83" fill="#ffffff">Chunk 1 · Slot B</text>
+        <rect x="528" y="110" width="54" height="28" rx="5" fill="#e8f0fb" stroke="#6a95cb"/><text x="555" y="129" fill="#1d4575">1 · B</text>
+        <rect x="424" y="18" width="76" height="28" rx="5" fill="#e4f3e7" stroke="#5b966b"/><text x="462" y="37" fill="#164b25">Chunk 2 · A</text>
+        <rect x="528" y="64" width="144" height="28" rx="5" fill="#1e5b45"/><text x="600" y="83" fill="#ffffff">Chunk 2 · Slot A</text>
+      </g>
+      <line x1="422" y1="14" x2="422" y2="144" stroke="#8a2c17" stroke-dasharray="4 3" stroke-width="1.5"/>
+      <text x="428" y="156" font-size="11.5" font-weight="600" fill="#8a2c17">Slot A free only after Chunk 0 finishes download</text>
+    </svg>`,
+
+    "bvh-prune": `<svg viewBox="0 0 680 156" role="img" aria-label="Ray hits a triangle at distance 7 inside the near box, pruning the far box starting at distance 9" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
+      <defs><marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L8 5L0 9Z" fill="#173025"/></marker></defs>
+      <rect x="176" y="34" width="196" height="68" rx="6" fill="#e4f3e7" stroke="#1e5b45" stroke-width="2"/>
+      <rect x="424" y="34" width="196" height="68" rx="6" fill="#f2f4f2" stroke="#9aa8a0" stroke-width="2" stroke-dasharray="6 4"/>
+      <line x1="428" y1="38" x2="616" y2="98" stroke="#c0705e" stroke-width="1.8" opacity="0.65"/>
+      <line x1="616" y1="38" x2="428" y2="98" stroke="#c0705e" stroke-width="1.8" opacity="0.65"/>
+      <line x1="28" y1="68" x2="646" y2="68" stroke="#173025" stroke-width="2" marker-end="url(#arr-b)"/>
+      <circle cx="28" cy="68" r="5" fill="#173025"/><text x="60" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#173025">Ray origin</text>
+      <circle cx="176" cy="68" r="4.5" fill="#1e5b45"/><text x="176" y="24" font-size="12" font-weight="700" text-anchor="middle" fill="#1e5b45">entry = 3</text>
+      <circle cx="326" cy="68" r="6" fill="#8a2c17"/><text x="326" y="24" font-size="12" font-weight="700" text-anchor="middle" fill="#8a2c17">triangle hit = 7</text>
+      <circle cx="424" cy="68" r="4.5" fill="#77887e"/><text x="424" y="24" font-size="12" font-weight="700" text-anchor="middle" fill="#5c6f64">entry = 9</text>
+      <text x="274" y="122" font-size="12.5" font-weight="700" text-anchor="middle" fill="#164b25">Near box (visited first → closest = 7)</text>
+      <text x="522" y="122" font-size="12.5" font-weight="700" text-anchor="middle" fill="#8a2c17">Far box (entry 9 &gt; 7 → skipped!)</text>
+    </svg>`
+  };
+
   function renderDiagram(spec) {
     if (!spec) return "";
     const cap = spec.caption ? `<div class="diagram-caption">${inline(spec.caption)}</div>` : "";
     const note = spec.note ? `<p class="diagram-note">${inline(spec.note)}</p>` : "";
+    if (spec.svg && SVG_DIAGRAMS[spec.svg]) {
+      return `<figure class="lesson-diagram">${cap}<div class="svg-diagram-body">${SVG_DIAGRAMS[spec.svg]}</div>${note}</figure>`;
+    }
     const body = Array.isArray(spec.lines) ? spec.lines.join("\n") : spec.lines;
     return `<figure class="lesson-diagram">${cap}<div class="diagram-scroll"><pre class="diagram-pre" tabindex="0"><code>${escape(body)}</code></pre></div>${note}</figure>`;
   }
@@ -321,13 +516,23 @@ const LessonReader = (function() {
       <div id="frame-result" aria-live="polite">${frames(10)}</div></figure>`;
     if (d.id === "0/2") return `<figure class="memory-figure"><figcaption>How a 2D matrix sits in 1D memory</figcaption><div class="memory-block" aria-label="Two rows of three values"><div><small>Row 0</small><b>1</b><b>2</b><b>3</b></div><div><small>Row 1</small><b>4</b><b>5</b><b>6</b></div></div><div class="memory-flat">${[1, 2, 3, 4, 5, 6].map((n, i) => `<div><b>${n}</b><small>${i}</small></div>`).join("")}</div><p>Row 0 comes first, then Row 1 right after it. The small numbers underneath are the flat 0-based array indices.</p></figure>`;
     if (d.id === "2/0") return `<figure class="digit-figure"><figcaption>Inspect a real handwritten 7 (8 &times; 8)</figcaption><p>Click any row to see its 8 ink intensities (0–16) and flat array positions.</p><div class="digit-patch">${Array.from({length: 8}, (_, row) => `<button type="button" aria-label="Inspect row ${row}" aria-pressed="${row === 3}" data-digitrow="${row}">${rowValues(row).map(ink => `<i style="opacity:${ink / 16}"></i>`).join("")}</button>`).join("")}</div><p id="digit-row" aria-live="polite">${digitReadout(3)}</p><small>Query 6 · <a href="labs/compute/data/SOURCES.html">UCI handwritten digits dataset</a></small></figure>`;
+    const svgVisual = {
+      "1/4": {svg: "transpose-stride", caption: "How row stride changes when transposing a 2 × 4 matrix to 4 × 2"},
+      "2/3": {svg: "roofline-chart", caption: "The Roofline model: memory-bandwidth ceiling vs. compute ceiling"},
+      "4/1": {svg: "capsule-clamp", caption: "Point-to-capsule distance: clamping projection parameter t to [0, 1]"},
+      "7/0": {svg: "roofline-chart", caption: "Reading a Roofline chart: bandwidth ceiling, compute peak, and ridge point"},
+      "7/3": {svg: "pipeline-overlap", caption: "Double-buffered 3-stage pipeline overlapping Upload, GPU Compute, and Download"}
+    }[d.id];
+    if (svgVisual) return renderDiagram(svgVisual);
     const preview = {
+      "1/2": ["labs/render/swarm-preview.jpg", "Preview of the Abyssal Swarm GPU renderer", "This is the worm-swarm scene (`labs/render/swarm.py`) you will time today — both in headless benchmark mode (no window) and in the live interactive viewer.", "#swarm"],
       "4/0": ["labs/render/swarm-preview.jpg", "A rendered worm swarm", "Each curved worm is made of short capsule segments. Today you'll measure how segment tests drive frame time.", "#swarm"],
+      "5/0": ["labs/flow/ink-preview.jpg", "Preview of the Ink Tunnel fluid simulator", "This is Ink Tunnel (`labs/flow/flow.py`), where a 2D Jacobi pressure solver corrects fluid velocities before carrying colored dye forward.", "#flow"],
       "5/3": ["labs/flow/ink-preview.jpg", "Dye moving through the simulated flow", "Colored dye shows where the velocity field moves; the divergence metric tells you how well pressure projection fixed it.", "#flow"],
       "6/0": ["labs/knit/cloth-preview.png", "A simulated knit swatch", "Every pair of neighboring vertices shares a distance constraint that the solver works to restore.", "#knit"]
     }[d.id];
     if (!preview) return "";
-    return `<figure class="scene-figure"><a href="${preview[3]}"><img src="${preview[0]}" alt="${preview[1]}"></a><figcaption>${preview[2]}</figcaption></figure>`;
+    return `<figure class="scene-figure"><a href="${preview[3]}"><img src="${preview[0]}" alt="${preview[1]}"></a><figcaption>${inline(preview[2])}</figcaption></figure>`;
   }
 
   function turnsExample() {

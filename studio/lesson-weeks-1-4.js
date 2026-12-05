@@ -185,15 +185,11 @@
     },
     "1/2": {
       workbench: "The render worksheet covers the full worm-swarm lab. Read item 4 in its baseline section to confirm what the GPU kernel timer and host timer each include, then return here to run the five 320 × 180 batches. You will edit the renderer itself in Week 4.",
-      intro: "A fast GPU kernel does not automatically mean a smooth game — the CPU, transfers, and display can still keep the player waiting. Today you will time the same worm-swarm scene three different ways and see which clock actually answers a player’s question.",
+      intro: "This course includes a bundled GPU renderer (`labs/render/swarm.py`) that draws an animated swarm of worms frame by frame. A fast GPU kernel alone does not guarantee a smooth animation — CPU prep, memory transfers, and display can still keep the player waiting. Today you will time that worm-swarm renderer three different ways and see which clock actually answers a player’s question.",
       sections: [
         diagramSection("Follow one frame from CPU prep to screen", {
-          caption: "One frame timeline: GPU kernel timer vs. full host call",
-          lines: [
-            "prepare → upload → [ render ] → wait → read back → display",
-            "                   └── GPU ─┘",
-            "└──────────── host rendering call ─────────────┘"
-          ]
+          caption: "One frame timeline: GPU kernel timer vs. headless host call vs. live viewer",
+          svg: "frame-timeline"
         }, "For every frame of the worm-swarm scene, the CPU packs worm geometry and uploads it to the GPU, the GPU kernel renders pixel colors, and the CPU waits for completion and copies the pixels back. The interactive viewer then also updates animation and displays the image on screen, whereas the headless swarm benchmark stops once the pixels arrive back on the host.", "In the headless swarm benchmark, two CUDA events wrapped around the kernel launch measure pure GPU render time (reported as `kernel_p50_ms`). A CPU wall clock around the full host render call (reported as `host_p50_ms`) includes packing, upload, kernel execution, synchronization, readback, and allocating or filling the host output buffer (after warm-up, device buffers are reused). Meanwhile, the live window’s FPS counter includes animation updates and screen presentation as well."),
         section("Know what a speedup number actually covers", "Suppose a serial frame takes 6 ms total: 2 ms in the GPU kernel and 4 ms in CPU and transfer overhead. Cutting the kernel time in half (from 2 ms to 1 ms) brings the total frame down to 5 ms — a 2× kernel speedup, but only a 6 / 5 = 1.2× end-to-end frame speedup.", "Across a sequence of frames, throughput equals total frames divided by total elapsed seconds, while median frame time (`p50`) shows a typical frame. When a few frames stutter, those two numbers tell very different stories.")
       ],
@@ -212,14 +208,8 @@
       intro: "Adding up an entire array one element at a time forces every addition to wait on the one before it. Today you will pair elements into a parallel reduction tree so many additions happen at once — and see how changing addition order affects floating-point rounding.",
       sections: [
         diagramSection("Total additions vs. parallel depth", {
-          caption: "Balanced reduction tree: 3 total additions in 2 parallel layers",
-          lines: [
-            "inputs:    2     5        3     6",
-            "            \\   /          \\   /",
-            "pairs:        7              9",
-            "               \\            /",
-            "total:               16"
-          ]
+          caption: "Balanced reduction tree: 3 total additions in 2 parallel rounds",
+          svg: "reduction-tree"
         }, "To sum `[2, 5, 3, 6]`, one pair computes `2 + 5 = 7` at the same time another pair computes `3 + 6 = 9`, and one final addition produces 16. That is still 3 additions total, just like a serial loop, but arranged in only 2 sequential layers instead of 3.", "If a tree level has an odd number of elements, carry the unpaired last element straight up to the next level. Inside a fixed-size CUDA block, any out-of-bounds thread can load `0` as its contribution and still join every block barrier while active partial sums combine."),
         section("Why addition order matters for floats, not integers", "Exact integer sums agree no matter how you group additions, as long as the accumulator does not overflow. Floating-point addition rounds after every step, so adding a tiny value to a huge one can wipe out the tiny value completely. The C++ study runs both serial and balanced trees in 32-bit `float` and 64-bit `double` so you can watch rounding differences appear directly.")
       ],
@@ -390,11 +380,8 @@
       intro: "A bright destination sign hanging above the train platform appears reflected in a wet puddle below. To skip unreachable station bays without erasing that reflection, you have to apply bounding-box tests along the actual multi-bounce path light takes.",
       sections: [
         diagramSection("Primary and reflected rays visit different bays", {
-          caption: "Two-bounce reflection path through the station",
-          lines: [
-            "camera ──▶ wet paving      (primary-ray hit)",
-            "               └──▶ sign   (reflected-ray hit)"
-          ]
+          caption: "Two-bounce reflection path through separate station bays",
+          svg: "two-bounce-ray"
         }, "Start at one pixel inside the puddle. The primary ray from the camera hits the wet paving tile, and that surface’s normal sends a second, reflected ray upward toward the illuminated sign. Each station bay wraps several objects inside one bounding box: missing that box safely skips the entire bay *for that ray*, while the reflected ray starts from a new origin in a new direction and needs its own independent box test."),
         section("Compare a box’s entry distance against `closest`", "Suppose a ray enters a bay’s bounding box at distance `3` and exits at `9`. If you have already found a surface hit at distance `2`, nothing inside that bay can be closer — you can skip it. If your closest hit so far is at `6`, objects inside the `[3, 6]` portion of the box could still win, so you must test the bay. Intersecting the ray’s entry-to-exit intervals across x, y, and z gives you that `[entry, exit]` span.", "Keep in mind that the `Work` view counts bay visits for *primary* camera rays only, while the `Beauty` render also traces shadow and reflection rays. Always verify `Beauty` pixel agreement first, then compare GPU medians with camera angle and visual effects held fixed.")
       ],
