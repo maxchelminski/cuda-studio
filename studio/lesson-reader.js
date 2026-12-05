@@ -638,7 +638,174 @@ const LessonReader = (function() {
       `</ul></div>`;
   }
 
-  const VIEWER_CONTROLS = {
+  // Sticky side quick-reference cards for Guided Exercise (viewer hotkeys, formulas, shapes, or contract checklists) so you never have to scroll back up while working through steps.
+  const PRACTICE_CARDS = {
+    "0/0": {title: "Session 1 quick reference", rows: [
+      ["FPS", "1000 / frame_ms  (or seconds_to_ms(1.0f) / ms)"],
+      ["Float literal", "Write 40.0f (not 40) for float values"],
+      ["Run test", "powershell -ExecutionPolicy Bypass -File .\\labs\\primer\\run.ps1 -Exercise 1"],
+      ["Errors", "file:line:col — missing `;` often flags the next line"]
+    ]},
+    "0/1": {title: "Session 2 quick reference", rows: [
+      ["Range-for", "for (int sample : samples) { ... }"],
+      ["Strict over", "sample > budget (exact ties do NOT count)"],
+      ["Empty list", "Loop body runs 0 times → returns 0"],
+      ["Exit code", "return a && b && c && d ? 0 : 1;"]
+    ]},
+    "0/2": {title: "Session 3 quick reference", rows: [
+      ["Flat index", "row * width + col  (0-based)"],
+      ["width", "Number of columns in the matrix being indexed"],
+      ["A stride", "k steps across row of A → stride 1"],
+      ["B stride", "k steps down col of B → stride = cols of B"]
+    ]},
+    "0/3": {title: "Session 4 quick reference", rows: [
+      ["Raw pointer", "float* output — no automatic bounds check"],
+      ["Valid slots", "0 .. n − 1  (for (int i = 0; i < n; ++i))"],
+      ["Guard value", "Known sentinel at slot n catches off-by-one writes"],
+      ["n == 0", "Loop runs 0 times; leaves output[0] untouched"]
+    ]},
+    "0/4": {title: "Session 5 quick reference", rows: [
+      ["Global index", "block * block_size + lane"],
+      ["Blocks", "(n + block_size - 1) / block_size  (round up)"],
+      ["Bounds guard", "Skip if index >= n (do not write out of bounds)"],
+      ["CUDA names", "blockIdx.x · blockDim.x · threadIdx.x"]
+    ]},
+    "1/0": {title: "CUDA 2D grid & index formulas", rows: [
+      ["Global x", "blockIdx.x * blockDim.x + threadIdx.x"],
+      ["Global y", "blockIdx.y * blockDim.y + threadIdx.y"],
+      ["Flat 1D idx", "y * width + x  (row-major)"],
+      ["Blocks", "(n + block_size - 1) / block_size  (ceiling)"],
+      ["Guard", "if (x >= width || y >= height) return;"],
+      ["1D kernel", "idx = blockIdx.x * blockDim.x + threadIdx.x; if (idx >= n) return;"]
+    ]},
+    "1/1": {title: "Warp & 32-byte sector rules", rows: [
+      ["Warp size", "32 lanes (0 .. 31); threadIdx.x varies fastest"],
+      ["Float size", "4 bytes → 8 floats fill one 32-byte sector"],
+      ["Sector #", "floor(float_index / 8)  (aligned base)"],
+      ["Useful bytes", "32 lanes × 4 bytes = 128 bytes per warp load"],
+      ["Sector bytes", "distinct_sectors × 32 bytes (max 32 sectors)"],
+      ["GEMM reads", "A[row * K + t]  and  B[t * N + col]"]
+    ]},
+    "1/3": {title: "Reduction tree & float rules", rows: [
+      ["Total adds", "N − 1 additions (same work as serial)"],
+      ["Tree depth", "ceil(log₂ N) parallel rounds"],
+      ["Multi-pass", "ceil(N / 256) partial sums per pass"],
+      ["OOB lanes", "Pad missing lanes with 0 so barriers stay safe"],
+      ["Float order", "binary32 rounds every add (1e8 + 1 == 1e8)"]
+    ]},
+    "1/4": {title: "Transpose index rules", rows: [
+      ["Input shape", "rows × cols  (row stride = cols)"],
+      ["Source idx", "y * cols + x"],
+      ["Output shape", "cols × rows  (row stride = rows)"],
+      ["Dest idx", "x * rows + y  (use output width!)"],
+      ["Sanitizer", "memcheck (bounds) · racecheck (shared) · synccheck (barriers)"]
+    ]},
+    "2/0": {title: "Digit retrieval shapes & metrics", rows: [
+      ["Split", "360 queries · 1,437 gallery · 64 pixels (8×8)"],
+      ["Matrices", "A (360×64) × B (64×1437) = C (360×1437)"],
+      ["Raw dot", "sum(A[row*K + k] * B[k*N + col])"],
+      ["Cosine", "dot(u, v) / (||u|| · ||v||)  (scale-invariant)"],
+      ["Ink range", "Integers 0 .. 16 per cell"]
+    ]},
+    "2/1": {title: "Matrix-chain cost formulas", rows: [
+      ["Join cost", "p[i] × p[k+1] × p[j+1] scalar multiplies"],
+      ["Temp bytes", "temp_rows × temp_cols × 4 bytes (FP32)"],
+      ["GEMM FLOPs", "2 × M × N × K  (2 FLOPs per multiply-add)"],
+      ["CLI shapes", "compute_lab chain <images> <hidden> <out> (K = 64)"]
+    ]},
+    "2/2": {title: "Tiled GEMM checklist (16×16)", rows: [
+      ["Tile loads", "2 × T² floats loaded per K-slice (512 at T=16)"],
+      ["Tile FMAs", "T³ multiply-adds per K-slice (4,096 at T=16)"],
+      ["Barrier 1", "__syncthreads() after loading As & Bs"],
+      ["Barrier 2", "__syncthreads() after dot loop, before next tile"],
+      ["Edge tiles", "Load 0.0f if OOB; guard final C store only"]
+    ]},
+    "2/3": {title: "2-output GEMM & Roofline", rows: [
+      ["Thread owns", "2 columns spaced 16 apart: col0 and col0 + 16"],
+      ["Block span", "16 rows × 32 cols → gridX = ceil(N / 32)"],
+      ["Edge guard", "Check col0 < N and col1 < N separately"],
+      ["BW roof", "bandwidth (GB/s) × intensity (FLOPs/B)"],
+      ["Ceiling", "min(compute_peak, BW_roof)  (1000 GFLOP/s = 1 TFLOP/s)"]
+    ]},
+    "2/4": {title: "cuBLAS layout & GFLOP/s rules", rows: [
+      ["Free transpose", "Row-major M×N bytes == Col-major N×M"],
+      ["cuBLAS trick", "Compute Cᵀ = Bᵀ · Aᵀ (no memory copy)"],
+      ["GFLOP/s", "(2 × M × N × K) / (ms × 1e6)"],
+      ["Strict FP32", "CUBLAS_COMPUTE_32F_PEDANTIC"],
+      ["TF32 mode", "CUBLAS_COMPUTE_32F_FAST_TF32 (track separately)"]
+    ]},
+    "3/0": {title: "CSR format & graph sizes", rows: [
+      ["Row r slice", "positions offsets[r] .. offsets[r+1] − 1"],
+      ["Row length", "offsets[r+1] − offsets[r]  (0 if empty)"],
+      ["Karate .mtx", "34 nodes · 78 undirected edges (1-based in file)"],
+      ["Expanded CSR", "156 nonzeros (both directions) · 35 offsets"],
+      ["Dense vs CSR", "N²×4 B dense vs. (2·nnz + N + 1)×4 B CSR"]
+    ]},
+    "3/1": {title: "Scalar vs. Warp SpMV", rows: [
+      ["Scalar CSR", "1 thread walks 1 whole row"],
+      ["Warp CSR", "32 lanes stride-32 across 1 row + warp shuffle"],
+      ["Subwarp (8)", "4 groups/warp · 16 groups/128-thread block"],
+      ["bcsstk14", "1,806 rows · 32,630 stored → 63,454 CSR nonzeros"],
+      ["Error ratio", "worst row error / local allowance (must be ≤ 1.0)"]
+    ]},
+    "3/2": {title: "Exclusive scan & compaction", rows: [
+      ["Exclusive", "Sum of keep flags strictly BEFORE index i"],
+      ["First slot", "exclusive[0] = 0  (push running BEFORE adding flag)"],
+      ["Total kept", "exclusive[last] + flag[last]"],
+      ["Multi-block", "global_slot = block_offset + local_slot"],
+      ["Blelloch", "Up-sweep + down-sweep: 2(N − 1) adds, 2 log₂N depth"]
+    ]},
+    "3/3": {title: "Ink reduction sizes & bounds", rows: [
+      ["1 pass N", "1,797 digits × 64 pixels = 115,008 pixels"],
+      ["Exact sum", "561,718  (max possible = 16 × N)"],
+      ["Block size", "256 threads → 450 blocks (449 full + 64 tail)"],
+      ["Atomics", "Naive: 115,008 global · Block-tree: 450 global"]
+    ]},
+    "3/4": {title: "Setup break-even & SpMV model", rows: [
+      ["Total time", "P (parse+CSR) + U (upload) + R × t_kernel"],
+      ["Break-even", "Solve S₁ + R·t₁ = S₂ + R·t₂ for call count R"],
+      ["Shared setup", "When P and U match, faster per-call kernel always wins"],
+      ["Compare", "Match matrix, RHS count, and passing error ratio"]
+    ]},
+    "7/0": {title: "RTX 5070 Roofline formulas", rows: [
+      ["GPU target", "RTX 5070 · compute_cap 12.0 (-arch=sm_120)"],
+      ["Vec add bytes", "12 useful B/elem (read A, read B, write C)"],
+      ["Useful GB/s", "(bytes_per_elem × n) / (ms × 1e6)"],
+      ["GEMM GFLOP/s", "(2 × M × N × K) / (ms × 1e6)"],
+      ["Ridge point", "FP32 GFLOP/s ÷ useful bandwidth GB/s"]
+    ]},
+    "7/1": {title: "Precision & winner-margin rules", rows: [
+      ["TF32 grid", "10 mantissa bits → step 2⁻¹⁰ near 1.0"],
+      ["Safe bound", "Winner cannot flip if 2 × max_err < score_gap"],
+      ["Log format", "METHOD query=ROW image=ID label=DIGIT gap=GAP"],
+      ["Track both", "Gallery image IDs vs. digit class labels (0–9)"]
+    ]},
+    "7/2": {title: "NVFP4 & CUTLASS 79b reference", rows: [
+      ["FP4 levels", "0, ±0.5, ±1, ±1.5, ±2, ±3, ±4, ±6"],
+      ["Group scale", "max(|x|) / 6  (guard max == 0 → all zeros)"],
+      ["Byte cost", "16 values = 8 B payload + 1 B scale = 9 B"],
+      ["79b types", "SM120 · E2M1 A/B/D · FP32 accum · UE8M0 scales"]
+    ]},
+    "7/3": {title: "Double-buffered pipeline rules", rows: [
+      ["3 stages", "Upload (H2D) → GPU Compute → Download (D2H)"],
+      ["Slot bytes", "chunk × (64 B + 1,437 × 4 B) on host & device"],
+      ["Gallery", "1,437 × 64 = 91,968 bytes resident on device"],
+      ["Scheduler", "chunk_index % num_slots  (works for num_slots=1)"],
+      ["Safety rule", "Wait on slot's done_event before refilling"]
+    ]},
+    "7/4": {title: "Pareto & policy-approval rules", rows: [
+      ["Filter first", "Reject any candidate breaking a hard error/flip cap"],
+      ["Dominated", "Another passing row has ≤ error AND < runtime"],
+      ["Frontier", "Non-dominated rows trading speed for accuracy"],
+      ["API names", "CUBLAS_COMPUTE_32F_PEDANTIC vs. _FAST_TF32"]
+    ]},
+    "capstone": {title: "Capstone contract checklist", rows: [
+      ["4 inputs", "Typical · boundary · adversarial · held-out (Day 4)"],
+      ["Oracle", "Independent ref + deliberate planted-bug failure"],
+      ["Mechanism", "Counted work metric separate from clean timing"],
+      ["Paired runs", "≥5 back-to-back baseline/candidate pairs (median + range)"],
+      ["Reproduce", "Fresh PowerShell run from repo root"]
+    ]},
     swarm: {
       title: "Abyssal Swarm viewer controls",
       rows: [
@@ -700,14 +867,16 @@ const LessonReader = (function() {
     } catch {}
   }
 
-  function viewerControls(d) {
+  function practiceRail(d) {
     const key = d.scene ? "nightshift"
       : ["1/2", "4/0", "4/1", "4/2", "4/3", "4/4"].includes(d.id) ? "swarm"
       : ["5/0", "5/1", "5/2", "5/3", "5/4"].includes(d.id) ? "flow"
       : ["6/0", "6/1", "6/2", "6/3", "6/4"].includes(d.id) ? "knit"
+      : d.id.startsWith("8/") ? "capstone"
+      : PRACTICE_CARDS[d.id] ? d.id
       : null;
     if (!key) return "";
-    const spec = VIEWER_CONTROLS[key];
+    const spec = PRACTICE_CARDS[key];
     const items = spec.rows.map(([k, a]) =>
       `<div class="hotkey-item"><kbd>${escape(k)}</kbd><span>${escape(a)}</span></div>`
     ).join("");
@@ -748,7 +917,7 @@ const LessonReader = (function() {
         <button type="button" class="sub" data-go="notes">Jump to lesson notes</button>
       </div>
     </div>`;
-    const controlsRail = viewerControls(d);
+    const controlsRail = practiceRail(d);
     const shellHelp = `<div class="shell-setup-wrap" data-shell-help ${hideHelp ? "hidden" : ""}>
       <button type="button" class="text-action shell-hide-btn" data-hide-shell-help>Hide permanently</button>
       <details class="shell-help shell-setup-help"><summary>PowerShell &amp; editor help</summary>

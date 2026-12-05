@@ -215,7 +215,7 @@
 
 .reader .practice-with-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: clamp(1.5rem, 3vw, 2.5rem);
   align-items: start;
 }
