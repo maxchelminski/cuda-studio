@@ -2,29 +2,35 @@
 
 A self-paced, 49-session interactive CUDA & C++ course (~155 hours): a 5-session C++ on-ramp, 40 core CUDA engineering days, and 4 real-time **Night Shift** graphics studios. Every session follows three tabs — **1. Learn**, **2. Guided Exercise**, and **3. Check & Save** — with interactive prediction checks, step-level guided notepads, hands-on C++/CUDA coding labs, and a dynamic spaced-repetition review queue.
 
-## Quick start (clone & take the course)
+## Quick start (hosted site or local copy)
 
-1. **Clone the repository**
+You can take this course using **either** the hosted site (**[maxchelminski.github.io/cuda-studio](https://maxchelminski.github.io/cuda-studio/)**) **or** your own local `index.html` after cloning.
+
+- **Reading, interactive explorers, and checks** work directly in your browser on the hosted site — no install required.
+- **Hands-on C++, CUDA, Nsight, and real-time GPU viewer labs** require a local clone of this repository on a Windows machine with an NVIDIA CUDA GPU.
+- **Your progress is private to your browser:** completed lessons, quiz answers, step notepads, and spaced reviews are saved locally in *your* browser (`localStorage`) — nothing is shared with anyone else. Stick to either the hosted URL *or* your local `index.html` in the same browser so your progress stays in one place (or transfer anytime via **Notebook → Export / Import**).
+
+### Set up the local lab files (4 steps)
+
+1. **Install prerequisites** *(Windows + NVIDIA CUDA GPU)*
+   - [Git for Windows](https://git-scm.com/downloads), [NVIDIA CUDA Toolkit](https://developer.nvidia.com/cuda-downloads), [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (Desktop development with C++), and [Python 3](https://www.python.org/downloads/).
+2. **Create a folder and clone the repository** in PowerShell:
    ```powershell
+   mkdir C:\cuda-course; cd C:\cuda-course
    git clone https://github.com/maxchelminski/cuda-studio.git
    cd cuda-studio
    ```
-2. **Check prerequisites** *(Windows + NVIDIA CUDA GPU)*
-   - Install the [NVIDIA CUDA Toolkit](https://developer.nvidia.com/cuda-downloads), [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (Desktop development with C++), and [Python 3](https://www.python.org/downloads/).
-   - Double-click **`Course PowerShell.cmd`** inside the cloned folder and verify your workstation:
+   *(Tip: run `git checkout -b my-progress` if you want to commit your own solutions locally without conflicting with future course updates.)*
+3. **Verify your workstation**
+   - Double-click **`Course PowerShell.cmd`** inside `cuda-studio` and run:
      ```powershell
      powershell -ExecutionPolicy Bypass -File .\Check-Setup.ps1 -VerifyLabs
      ```
-   - *(Tip: create a personal branch like `git checkout -b my-progress` if you want to commit your own solutions locally without conflicting with future course updates.)*
-3. **Open the course in your browser**
-   - Double-click **`index.html`** (or **`Start Course.cmd`**) and click **Start the C++ on-ramp**.
-   - All lessons, diagrams, interactive explorers, and datasets work offline, and your progress + notes auto-save in your browser.
-4. **Work through each session**
-   - Read **1. Learn** and answer the quick checks.
-   - Switch to **2. Guided Exercise**, run commands in **`Course PowerShell.cmd`**, edit files with `.\Edit-CourseFile.ps1 <file>` (VS Code by default, or run `$env:CUDA_COURSE_EDITOR = 'Notepad++'`), and use each step's **Open notepad** button to save structured measurements and answers.
-   - Finish on **3. Check & Save** to review your assembled notes and click **Mark session complete**.
+4. **Open the course & work through sessions**
+   - Open **[maxchelminski.github.io/cuda-studio](https://maxchelminski.github.io/cuda-studio/)** *or* double-click your local **`index.html`** (**`Start Course.cmd`**) and click **Start the C++ on-ramp**.
+   - Read **1. Learn**, run coding labs in **`Course PowerShell.cmd`** on **2. Guided Exercise** (`.\Edit-CourseFile.ps1 <file>` opens VS Code by default, or set `$env:CUDA_COURSE_EDITOR = 'Notepad++'`), save structured measurements with each step's **Open notepad** button, and mark sessions complete on **3. Check & Save**.
 
-> Keep opening `index.html` from the same folder and browser to preserve your progress, and use **Notebook → Export notebook** periodically to save a local JSON backup (backups are gitignored).
+> Use **Notebook → Export notebook** periodically to save a local JSON backup (backups are gitignored).
 
 ---
 

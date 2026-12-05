@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102824"><title>Fieldwork · CUDA studio</title>
+<link rel="icon" type="image/svg+xml" href="studio/favicon.svg">
 <link rel="stylesheet" href="studio/style.css">
 <link rel="stylesheet" href="studio/lesson.css">
 <link rel="stylesheet" href="studio/prediction-check.css">
@@ -21,7 +22,37 @@
 <nav aria-label="Main"><a href="#studio">Studio</a><a href="#course">Course map</a><a href="#labs">Lab shelf</a><a href="#notes">Notebook</a><a href="#setup">Setup &amp; reading</a></nav></header>
 <div id="storage-warning" class="storage-warning" role="alert" hidden>Browser storage is unavailable. Export your current work from the <a href="#notes">notebook</a> before closing this tab.</div>
 <main id="main" tabindex="-1"></main>
-<footer><span>Fieldwork &nbsp;/&nbsp; GPU computing</span><a href="#setup">Local workspace ↗</a></footer>
+<footer><span>Fieldwork &nbsp;/&nbsp; GPU computing</span><span class="footer-actions"><button type="button" class="footer-link" id="open-welcome">Local lab setup</button><a href="#setup">Setup &amp; reading ↗</a></span></footer>
+<dialog id="welcome-modal" class="welcome-dialog" aria-labelledby="welcome-title">
+  <div class="welcome-surface">
+    <div class="welcome-header">
+      <div>
+        <p class="welcome-kicker">Welcome to Fieldwork · CUDA Studio</p>
+        <h2 id="welcome-title">How to take this course &amp; get the local lab files</h2>
+      </div>
+      <button type="button" class="welcome-close" data-welcome-close aria-label="Close welcome guide">&times;</button>
+    </div>
+    <div class="welcome-callout">
+      <strong>Your progress saves privately in your own browser</strong>
+      <p>Completed lessons, quick checks, step notepads, and spaced reviews are stored locally in <em>your</em> browser (<code>localStorage</code>) — nothing is shared with other visitors. Use <strong>Notebook &rarr; Export notebook</strong> anytime to back up or move your progress.</p>
+    </div>
+    <p class="welcome-lead">You can read every lesson and use the interactive browser explorers right here on the hosted site. To compile and run the hands-on <strong>C++, CUDA, Nsight, and GPU viewer labs</strong>, clone the course files locally on a Windows PC with an NVIDIA GPU:</p>
+    <ol class="welcome-steps">
+      <li><strong>Install prerequisites:</strong> <a href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer">Git for Windows ↗</a>, the <a href="https://developer.nvidia.com/cuda-downloads" target="_blank" rel="noopener noreferrer">NVIDIA CUDA Toolkit ↗</a>, <a href="https://visualstudio.microsoft.com/visual-cpp-build-tools/" target="_blank" rel="noopener noreferrer">Visual Studio C++ Build Tools ↗</a> (Desktop development with C++), and <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer">Python 3 ↗</a>.</li>
+      <li><strong>Create a folder &amp; clone the repo</strong> in PowerShell:
+        <div class="welcome-code"><pre><code>mkdir C:\cuda-course; cd C:\cuda-course
+git clone https://github.com/maxchelminski/cuda-studio.git
+cd cuda-studio</code></pre><button type="button" class="welcome-copy" data-welcome-copy>Copy</button></div>
+      </li>
+      <li><strong>Verify your setup:</strong> Double-click <code>Course PowerShell.cmd</code> inside <code>cuda-studio</code> and run <code>powershell -ExecutionPolicy Bypass -File .\Check-Setup.ps1 -VerifyLabs</code>.</li>
+      <li><strong>Read here or locally:</strong> You can keep reading lessons on this hosted site while running commands in your local <code>Course PowerShell.cmd</code>, <em>or</em> open your local <code>index.html</code> directly. Just stick to the same URL and browser so your saved progress stays together.</li>
+    </ol>
+    <div class="welcome-footer">
+      <button type="button" class="sub" data-welcome-close>Close for now</button>
+      <button type="button" id="welcome-dismiss">Got it — don’t show again</button>
+    </div>
+  </div>
+</dialog>
 <div id="notice" role="status" aria-live="polite"></div>
 <noscript>Enable JavaScript in your browser to run the lessons and interactive experiments.</noscript>
 </body></html>

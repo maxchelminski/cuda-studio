@@ -549,4 +549,50 @@ function render() {
 document.querySelector(".skip").onclick = e => { e.preventDefault(); root.focus(); root.scrollIntoView(); };
 window.addEventListener("hashchange", render);
 render();
+
+// Hosted welcome / local lab setup popup (auto-opens once on http/https unless dismissed)
+(function bindWelcomeModal() {
+  const modal = document.getElementById("welcome-modal");
+  const openBtn = document.getElementById("open-welcome");
+  const dismissBtn = document.getElementById("welcome-dismiss");
+  if (!modal) return;
+  const WELCOME_KEY = "fieldwork.hideWelcome";
+  const isHidden = () => { try { return localStorage.getItem(WELCOME_KEY) === "1"; } catch { return false; } };
+  const setHidden = () => { try { localStorage.setItem(WELCOME_KEY, "1"); } catch {} };
+  const openModal = () => {
+    if (typeof modal.showModal === "function") { if (!modal.open) modal.showModal(); }
+    else modal.setAttribute("open", "");
+  };
+  const closeModal = () => {
+    if (typeof modal.close === "function") { if (modal.open) modal.close(); }
+    else modal.removeAttribute("open");
+  };
+  if (openBtn) openBtn.onclick = openModal;
+  for (const btn of modal.querySelectorAll("[data-welcome-close]")) btn.onclick = closeModal;
+  if (dismissBtn) {
+    dismissBtn.onclick = () => {
+      setHidden();
+      closeModal();
+      notice("Setup guide hidden. Reopen anytime from “Local lab setup” in the footer.");
+    };
+  }
+  modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+  for (const btn of modal.querySelectorAll("[data-welcome-copy]")) {
+    btn.onclick = async () => {
+      const code = btn.closest(".welcome-code")?.querySelector("code")?.textContent || "";
+      try {
+        await navigator.clipboard.writeText(code);
+        const prev = btn.textContent;
+        btn.textContent = "Copied ✓";
+        setTimeout(() => { btn.textContent = prev; }, 1600);
+        notice("Copied clone commands to clipboard.");
+      } catch {
+        notice("Select and copy the commands from the box.");
+      }
+    };
+  }
+  if ((location.protocol === "http:" || location.protocol === "https:") && !isHidden()) {
+    openModal();
+  }
+})();
 })();
