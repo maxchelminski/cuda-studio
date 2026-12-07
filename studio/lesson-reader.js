@@ -1340,7 +1340,7 @@ const LessonReader = (function() {
         return;
       }
       if (focusTab) tab.focus({preventScroll: true});
-      root.querySelector(".reader-tabs").scrollIntoView({block: "start", behavior: "instant"});
+      window.scrollTo({top: 0, left: 0, behavior: "instant"});
     }
 
     tabs.forEach((tab, i) => {
