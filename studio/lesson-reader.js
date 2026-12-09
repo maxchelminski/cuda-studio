@@ -993,7 +993,7 @@ const LessonReader = (function() {
   // Cross-lesson note shortcuts: any step that references a saved timing, path, or test case
   // from an earlier lesson renders a one-click popup button right inside the step so you never have to leave the page.
   const STEP_PRIOR_NOTES = {
-    "1/4": {3: [{id: "1/2", step: 2, label: "Week 1 · Day 3 · Step 2 notes (swarm timings)"}]},
+    "1/4": {4: [{id: "1/2", step: 2, label: "Week 1 · Day 3 · Step 2 notes (swarm timings)"}]},
     "2/3": {
       1: [{id: "2/2", step: 4, label: "Week 2 · Day 3 · Step 4 notes (1-output GEMM timings)"}],
       2: [{id: "2/2", step: 4, label: "Week 2 · Day 3 · Step 4 notes (1-output GEMM timings)"}]

@@ -279,10 +279,8 @@
           "Save and run `run.ps1 -Study transpose` to confirm your new `3x2` test prints `TRY`."
         ]},
         step("Fix the destination stride and verify all five tests", "Edit `destination_index` in `study_transpose.cpp` so it multiplies by the destination matrix’s width instead of the source width. Save and rerun the command below. Check the output line for your new 3 × 2 test: `got 1, expected 1` means all six transposed values matched your hand answer (`0` means a mismatch, while earlier `target … is outside` lines caught out-of-bounds addresses before any write happened).", study("transpose"), "All four built-in shapes plus your new 3 × 2 shape should print PASS."),
-        {...step("Document what the square test missed (and log one Week 1 timing baseline)", "Wrap up Week 1 with two notes:"), list: [
-          "Choose a rectangular matrix from `study_transpose.cpp` that failed earlier, check one failing `(x, y)` coordinate using both the buggy and corrected formulas, and explain why a square test passed despite the bug.",
-          "**Week 1 wrap-up (separate from transpose):** Click **View Week 1 · Day 3 · Step 2 notes (swarm timings)** below and copy one `baseline` timing (such as `kernel_p50_ms` or `host_p50_ms`, keeping its `ms` unit and what that clock covered) into your Step 4 note, then write one performance question that the timing alone cannot answer."
-        ]}
+        step("Document what the square test missed", "Choose a rectangular matrix from `study_transpose.cpp` that failed earlier, check one failing `(x, y)` coordinate using both the buggy and corrected formulas, and explain why a square test passed despite the bug."),
+        step("Week 1 wrap-up: log one Day 3 timing baseline", "Click **View Week 1 · Day 3 · Step 2 notes (swarm timings)** below and copy one `baseline` timing (such as `kernel_p50_ms` or `host_p50_ms`, keeping its `ms` unit and what that clock covered) into your Step 5 note, then write one performance question that the timing alone cannot answer.")
       ]
     },
     "3/0": {
