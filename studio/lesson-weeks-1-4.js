@@ -279,9 +279,9 @@
           "Save and run `run.ps1 -Study transpose` to confirm your new `3x2` test prints `TRY`."
         ]},
         step("Fix the destination stride and verify all five tests", "Edit `destination_index` in `study_transpose.cpp` so it multiplies by the destination matrix’s width instead of the source width. Save and rerun the command below. Check the output line for your new 3 × 2 test: `got 1, expected 1` means all six transposed values matched your hand answer (`0` means a mismatch, while earlier `target … is outside` lines caught out-of-bounds addresses before any write happened).", study("transpose"), "All four built-in shapes plus your new 3 × 2 shape should print PASS."),
-        {...step("Document what the square test missed (and log one Week 1 timing baseline)", "Wrap up Week 1 with two concrete notes — one from today’s `study_transpose.cpp` bug (checked right below) and one Week 1 timing baseline pulled from your Day 3 notes:"), list: [
-          "**Rectangular bug trace (matches the Quick check below):** Pick one failing element from `study_transpose.cpp` — for example, `(x = 2, y = 0)` on the `2 × 3` matrix — and record its input shape, `(x, y)`, wrong flat address (`x * cols + y`), corrected flat address (`x * rows + y`), and why the `2 × 2` test hid the bug (`rows == cols`).",
-          "**Week 1 baseline recap:** Click **View Week 1 · Day 3 notes (swarm timings)** below to open your saved Day 3 notes in a popup. Copy one `baseline` timing (for example, `kernel_p50_ms` or `host_p50_ms` with its `ms` unit, resolution/worm settings, and what the timer covered) into your Step 4 notepad, then write one performance question that single number alone cannot answer (e.g., how much of `host_p50_ms` was CPU prep vs. upload vs. readback)."
+        {...step("Document what the square test missed (and log one Week 1 timing baseline)", "Wrap up Week 1 with two notes:"), list: [
+          "Choose a rectangular matrix from `study_transpose.cpp` that failed earlier, check one failing `(x, y)` coordinate using both the buggy and corrected formulas, and explain why a square test passed despite the bug.",
+          "Click **View Week 1 · Day 3 notes (swarm timings)** below and copy one `baseline` timing (keeping its `ms` unit, resolution/worm settings, and what the timer covered) into your Step 4 note, then write one performance question that single number alone cannot answer."
         ]}
       ]
     },

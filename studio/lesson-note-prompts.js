@@ -166,9 +166,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "Repaired 5-test output:\n"
     },
     3: {
-      prompt: "Document one failing element from `study_transpose.cpp` plus one Day 3 `baseline` timing and open question.",
-      guidance: "Record one failing rectangular element (shape, `(x, y)`, wrong vs. fixed flat index, and why `2 × 2` hid it), then click **View Week 1 · Day 3 notes** to copy one `baseline` timing (with unit and clock scope) plus one performance question that number alone cannot answer.",
-      template: "Rectangular bug trace:\n- Input shape: 2x3 | (x, y): (2, 0)\n- Wrong index (x*cols + y):  | Fixed index (x*rows + y): \n- Why 2x2 hid it: \nWeek 1 Day 3 baseline timing (value, unit, settings, what clock covered):\n\nOne performance question that timing alone cannot answer:\n"
+      prompt: "Document one failing rectangular element from `study_transpose.cpp` plus one Day 3 `baseline` timing and open question.",
+      guidance: "Pick one rectangular test that failed, compare the failing `(x, y)` coordinate under both formulas, and explain why a square test passed. Then use **View Week 1 · Day 3 notes** to copy one `baseline` timing (with unit and clock scope) plus one performance question that timing alone cannot answer.",
+      template: "Rectangular bug trace:\n- Input shape & failing (x, y): \n- Buggy formula index vs. corrected index: \n- Why a square test passed: \nWeek 1 Day 3 baseline timing (value, unit, settings, what clock covered):\n\nOne performance question that timing alone cannot answer:\n"
     }
   },
   "2/0": {
