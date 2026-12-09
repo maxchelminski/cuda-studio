@@ -993,16 +993,16 @@ const LessonReader = (function() {
   // Cross-lesson note shortcuts: any step that references a saved timing, path, or test case
   // from an earlier lesson renders a one-click popup button right inside the step so you never have to leave the page.
   const STEP_PRIOR_NOTES = {
-    "1/4": {3: [{id: "1/2", label: "Week 1 · Day 3 notes (swarm timings)"}]},
+    "1/4": {3: [{id: "1/2", step: 2, label: "Week 1 · Day 3 · Step 2 notes (swarm timings)"}]},
     "2/3": {
-      1: [{id: "2/2", label: "Week 2 · Day 3 notes (1-output GEMM timings)"}],
-      2: [{id: "2/2", label: "Week 2 · Day 3 notes (1-output GEMM timings)"}]
+      1: [{id: "2/2", step: 4, label: "Week 2 · Day 3 · Step 4 notes (1-output GEMM timings)"}],
+      2: [{id: "2/2", step: 4, label: "Week 2 · Day 3 · Step 4 notes (1-output GEMM timings)"}]
     },
-    "3/4": {1: [{id: "3/1", label: "Week 3 · Day 2 notes (SpMV runs)"}]},
-    "4/4": {3: [{id: "1/2", label: "Week 1 · Day 3 notes (early swarm timings)"}]},
-    "7/4": {1: [{id: "7/1", label: "Week 7 · Day 2 notes (rankings log path)"}]},
-    "8/2": {2: [{id: "8/1", label: "Week 8 · Day 2 notes (test suite & tiny case)"}]},
-    "8/3": {2: [{id: "8/0", label: "Week 8 · Day 1 notes (frozen held-out input)"}]},
+    "3/4": {1: [{id: "3/1", step: 3, label: "Week 3 · Day 2 · Step 3 notes (SpMV runs)"}]},
+    "4/4": {3: [{id: "1/2", step: 2, label: "Week 1 · Day 3 · Step 2 notes (early swarm timings)"}]},
+    "7/4": {1: [{id: "7/1", step: 3, label: "Week 7 · Day 2 · Step 3 notes (rankings log path)"}]},
+    "8/2": {2: [{id: "8/1", step: 2, label: "Week 8 · Day 2 · Step 2 notes (tiny test case)"}]},
+    "8/3": {2: [{id: "8/0", step: 3, label: "Week 8 · Day 1 · Step 3 notes (frozen held-out input)"}]},
     "8/4": {0: [
       {id: "8/0", label: "Day 1 proposal"},
       {id: "8/1", label: "Day 2 tests"},
@@ -1015,37 +1015,42 @@ const LessonReader = (function() {
     const refs = STEP_PRIOR_NOTES[dayId]?.[stepIdx];
     if (!refs?.length) return "";
     const btns = refs.map(ref =>
-      `<button type="button" class="prior-note-btn" data-open-prior-note="${escape(ref.id)}">View ${escape(ref.label)}</button>`
+      `<button type="button" class="prior-note-btn" data-open-prior-note="${escape(ref.id)}"${ref.step ? ` data-prior-step="${ref.step}"` : ""}>View ${escape(ref.label)}</button>`
     ).join("");
     return `<div class="prior-note-bar"><span class="prior-note-kicker">Saved notes from earlier</span><div class="prior-note-actions">${btns}</div></div>`;
   }
 
-  function renderStructuredPriorNote(raw) {
+  function renderPriorCard(heading, rawBody, highlight = false) {
+    let body = rawBody;
+    let promptHtml = "";
+    const pm = body.match(/^>\s*Prompt:\s*([^\n]+)(?:\n|$)/);
+    if (pm) {
+      promptHtml = `<p class="prior-note-prompt">${escape(pm[1].trim())}</p>`;
+      body = body.slice(pm[0].length).replace(/^\n+/, "");
+    }
+    return `<div class="prior-note-card${highlight ? " is-target" : ""}"><h4>${escape(heading)}</h4>${promptHtml}${body ? `<pre class="prior-note-pre">${escape(body)}</pre>` : ""}</div>`;
+  }
+
+  function renderStructuredPriorNote(raw, targetStep = 0) {
     const text = String(raw || "").replace(/\r\n/g, "\n").trim();
-    if (!text) return `<p class="dim">You haven’t saved any notes for that lesson yet. You can open it directly using the link below, or record your baseline now.</p>`;
-    if (!/^### /m.test(text)) return `<pre class="prior-note-pre" tabindex="0">${escape(text)}</pre>`;
-    const headingRe = /^### (.+)$/gm;
-    const matches = [];
-    let m;
-    while ((m = headingRe.exec(text)) !== null) {
-      matches.push({index: m.index, end: m.index + m[0].length, heading: m[1].trim()});
+    if (!text) return {html: `<p class="dim">You haven’t saved any notes for that lesson yet. You can open it directly using the link below, or record your baseline now.</p>`, copyText: ""};
+    if (!/^### /m.test(text)) return {html: `<pre class="prior-note-pre" tabindex="0">${escape(text)}</pre>`, copyText: text};
+    const blocks = parseNoteBlocks(text);
+    const targetBlock = targetStep ? blocks.find(b => b.type === "step" && b.num === targetStep) : null;
+    if (targetBlock) {
+      const targetHtml = renderPriorCard(targetBlock.header.replace(/^### /, ""), targetBlock.body, true);
+      const others = blocks.filter(b => b !== targetBlock).map(b =>
+        b.type === "preamble" ? `<pre class="prior-note-pre">${escape(b.text)}</pre>` : renderPriorCard(b.header.replace(/^### /, ""), b.body)
+      );
+      const restHtml = others.length
+        ? `<details class="notepad-all"><summary>Show other saved notes from this lesson (${others.length})</summary><div class="prior-note-list" style="margin-top:0.6rem">${others.join("")}</div></details>`
+        : "";
+      return {html: targetHtml + restHtml, copyText: `${targetBlock.header}\n${targetBlock.body}`};
     }
-    const parts = [];
-    const pre = text.slice(0, matches[0].index).trim();
-    if (pre) parts.push(`<pre class="prior-note-pre">${escape(pre)}</pre>`);
-    for (let i = 0; i < matches.length; i++) {
-      const cur = matches[i];
-      const nextIdx = i + 1 < matches.length ? matches[i + 1].index : text.length;
-      let body = text.slice(cur.end, nextIdx).replace(/^\n+/, "").replace(/\n+$/, "");
-      let promptHtml = "";
-      const pm = body.match(/^>\s*Prompt:\s*([^\n]+)(?:\n|$)/);
-      if (pm) {
-        promptHtml = `<p class="prior-note-prompt">${escape(pm[1].trim())}</p>`;
-        body = body.slice(pm[0].length).replace(/^\n+/, "");
-      }
-      parts.push(`<div class="prior-note-card"><h4>${escape(cur.heading)}</h4>${promptHtml}${body ? `<pre class="prior-note-pre">${escape(body)}</pre>` : ""}</div>`);
-    }
-    return `<div class="prior-note-list">${parts.join("")}</div>`;
+    const allHtml = blocks.map(b =>
+      b.type === "preamble" ? `<pre class="prior-note-pre">${escape(b.text)}</pre>` : renderPriorCard(b.header.replace(/^### /, ""), b.body)
+    ).join("");
+    return {html: `<div class="prior-note-list">${allHtml}</div>`, copyText: text};
   }
 
   function renderPriorNoteDialog() {
@@ -1424,11 +1429,14 @@ const LessonReader = (function() {
           const info = lookupPriorNote(btn.dataset.openPriorNote);
           if (!info) return;
           priorTrigger = btn;
-          activeRaw = info.note || "";
-          pKicker.textContent = info.label + " · Saved notes";
+          const targetStep = Number(btn.dataset.priorStep) || 0;
+          const rendered = renderStructuredPriorNote(info.note || "", targetStep);
+          activeRaw = rendered.copyText;
+          pKicker.textContent = info.label + (targetStep ? ` · Step ${targetStep} saved note` : " · Saved notes");
           pTitle.textContent = info.title;
-          pBody.innerHTML = renderStructuredPriorNote(activeRaw);
+          pBody.innerHTML = rendered.html;
           pLink.href = info.route;
+          pCopy.textContent = targetStep && activeRaw ? `Copy Step ${targetStep} note` : "Copy all";
           pCopy.hidden = !activeRaw.trim();
           if (typeof priorDialog.showModal === "function") { if (!priorDialog.open) priorDialog.showModal(); }
           else priorDialog.setAttribute("open", "");
