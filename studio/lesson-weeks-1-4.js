@@ -276,7 +276,7 @@
           "Draw the 3-row × 2-column input `[[1, 2], [3, 4], [5, 6]]`, transpose it to `2 × 3`, and read your transposed drawing row by row to get its 6 expected output numbers.",
           "Right below `bool d = test_shape(...);`, add `bool e = test_shape(3, 2, { ... });` using your 6 transposed output numbers inside `{ ... }`.",
           "Update the final `return` line to include `&& e`: `return a && b && c && d && e ? 0 : 1;`.",
-          "Save (`Ctrl+S`) and run `run.ps1 -Study transpose` to confirm your new `3x2` test prints `TRY`."
+          "Save and run `run.ps1 -Study transpose` to confirm your new `3x2` test prints `TRY`."
         ]},
         step("Fix the destination stride and verify all five tests", "Edit `destination_index` in `study_transpose.cpp` so it multiplies by the destination matrix’s width instead of the source width. Save and rerun the command below. Check the output line for your new 3 × 2 test: `got 1, expected 1` means all six transposed values matched your hand answer (`0` means a mismatch, while earlier `target … is outside` lines caught out-of-bounds addresses before any write happened).", study("transpose"), "All four built-in shapes plus your new 3 × 2 shape should print PASS."),
         step("Document what the square test missed", "Pick one failing element from a rectangular test and record: the input shape, its `(x, y)` coordinate, the wrong flat address computed by the starter code, and the corrected flat address. Use input width vs. output width to explain why the 2 × 2 test hid the bug. Finally, bring forward one timing number from Day 3 (with its unit and what the timer covered) and write down one performance question that measurement alone cannot answer.")

@@ -177,7 +177,7 @@
           command: edit("02_loop.cpp"),
           actions: [{
             title: "Save and rerun Exercise 2",
-            body: ["Save with `Ctrl+S` and rerun in PowerShell. All three checks should now say `PASS`. Notice that `exact tie` and `empty trace` already said `PASS` on the broken placeholder `return 0;` — only `strictly over 16` caught that the function wasn't implemented yet!"],
+            body: ["Save and rerun in PowerShell. All three checks should now say `PASS`. Notice that `exact tie` and `empty trace` already said `PASS` on the broken placeholder `return 0;` — only `strictly over 16` caught that the function wasn't implemented yet!"],
             command: run(2)
           }]
         },
@@ -258,7 +258,7 @@
           actions: [
             {
               title: "Fix index_of() in 03_matrix.cpp",
-              body: ["Open `03_matrix.cpp` and replace the return expression in `index_of(int row, int col, int width)` using `row`, `width`, and `col`. Save with `Ctrl+S`."],
+              body: ["Open `03_matrix.cpp` and replace the return expression in `index_of(int row, int col, int width)` using `row`, `width`, and `col`, then save."],
               command: edit("03_matrix.cpp")
             },
             {
