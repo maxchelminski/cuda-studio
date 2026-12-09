@@ -46,7 +46,7 @@ window.LESSON_CHALLENGES = {
     "check": "Without zero padding, round 1 produces `−4, −2, −5`, round 2 produces `−2, −5`, and round 3 returns `−2`. Padding with `0` breaks the max reduction and returns a wrong answer of `0`."
   },
   "1/4": {
-    "prompt": "Find a non-square shape where the starter’s buggy transpose writes every output inside the allocated buffer yet still corrupts the result. Trace the buggy index formula on a 3-row, 2-column input `[1, 2, 3, 4, 5, 6]` and tally how many writes hit each destination index `0..5`.",
+    "prompt": "Some non-square shapes stay completely inside the buffer under the starter’s buggy formula yet still corrupt the result. Trace `target = x * cols + y` on the 3-row, 2-column input `[1, 2, 3, 4, 5, 6]` and tally how many writes hit each destination index `0..5`.",
     "hint": "Step through the 6 source entries in row-major order and evaluate the starter’s destination formula for each. Watch for one index getting written twice while another stays untouched.",
     "check": "The buggy destinations are `0, 2, 1, 3, 2, 4`: index `2` is written twice and index `5` is never written at all. A bounds-only checker (`memcheck`) misses this completely. The true transpose is `[1, 3, 5, 2, 4, 6]`."
   },
