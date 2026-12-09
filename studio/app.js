@@ -221,6 +221,10 @@ function dayView(d) {
   LessonReader.bind(root, notice, d, (i, value) => {
     readChanges();
     change(d, {drills: {...rec(d).drills, [i]: value}});
+  }, id => {
+    readChanges();
+    const target = byId.get(id);
+    return target ? {id, label: title(target), title: target.title, route: route(target), note: rec(target).note || ""} : null;
   });
 
   for (const box of root.querySelectorAll("[data-step]")) {

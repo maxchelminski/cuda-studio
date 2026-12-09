@@ -990,6 +990,86 @@ const LessonReader = (function() {
     </div>`;
   }
 
+  // Cross-lesson note shortcuts: any step that references a saved timing, path, or test case
+  // from an earlier lesson renders a one-click popup button right inside the step so you never have to leave the page.
+  const STEP_PRIOR_NOTES = {
+    "1/4": {3: [{id: "1/2", label: "Week 1 · Day 3 notes (swarm timings)"}]},
+    "2/3": {
+      1: [{id: "2/2", label: "Week 2 · Day 3 notes (1-output GEMM timings)"}],
+      2: [{id: "2/2", label: "Week 2 · Day 3 notes (1-output GEMM timings)"}]
+    },
+    "3/4": {1: [{id: "3/1", label: "Week 3 · Day 2 notes (SpMV runs)"}]},
+    "4/4": {3: [{id: "1/2", label: "Week 1 · Day 3 notes (early swarm timings)"}]},
+    "7/4": {1: [{id: "7/1", label: "Week 7 · Day 2 notes (rankings log path)"}]},
+    "8/2": {2: [{id: "8/1", label: "Week 8 · Day 2 notes (test suite & tiny case)"}]},
+    "8/3": {2: [{id: "8/0", label: "Week 8 · Day 1 notes (frozen held-out input)"}]},
+    "8/4": {0: [
+      {id: "8/0", label: "Day 1 proposal"},
+      {id: "8/1", label: "Day 2 tests"},
+      {id: "8/2", label: "Day 3 change"},
+      {id: "8/3", label: "Day 4 pairs"}
+    ]}
+  };
+
+  function renderPriorNoteRefs(dayId, stepIdx) {
+    const refs = STEP_PRIOR_NOTES[dayId]?.[stepIdx];
+    if (!refs?.length) return "";
+    const btns = refs.map(ref =>
+      `<button type="button" class="prior-note-btn" data-open-prior-note="${escape(ref.id)}">View ${escape(ref.label)}</button>`
+    ).join("");
+    return `<div class="prior-note-bar"><span class="prior-note-kicker">Saved notes from earlier</span><div class="prior-note-actions">${btns}</div></div>`;
+  }
+
+  function renderStructuredPriorNote(raw) {
+    const text = String(raw || "").replace(/\r\n/g, "\n").trim();
+    if (!text) return `<p class="dim">You haven’t saved any notes for that lesson yet. You can open it directly using the link below, or record your baseline now.</p>`;
+    if (!/^### /m.test(text)) return `<pre class="prior-note-pre" tabindex="0">${escape(text)}</pre>`;
+    const headingRe = /^### (.+)$/gm;
+    const matches = [];
+    let m;
+    while ((m = headingRe.exec(text)) !== null) {
+      matches.push({index: m.index, end: m.index + m[0].length, heading: m[1].trim()});
+    }
+    const parts = [];
+    const pre = text.slice(0, matches[0].index).trim();
+    if (pre) parts.push(`<pre class="prior-note-pre">${escape(pre)}</pre>`);
+    for (let i = 0; i < matches.length; i++) {
+      const cur = matches[i];
+      const nextIdx = i + 1 < matches.length ? matches[i + 1].index : text.length;
+      let body = text.slice(cur.end, nextIdx).replace(/^\n+/, "").replace(/\n+$/, "");
+      let promptHtml = "";
+      const pm = body.match(/^>\s*Prompt:\s*([^\n]+)(?:\n|$)/);
+      if (pm) {
+        promptHtml = `<p class="prior-note-prompt">${escape(pm[1].trim())}</p>`;
+        body = body.slice(pm[0].length).replace(/^\n+/, "");
+      }
+      parts.push(`<div class="prior-note-card"><h4>${escape(cur.heading)}</h4>${promptHtml}${body ? `<pre class="prior-note-pre">${escape(body)}</pre>` : ""}</div>`);
+    }
+    return `<div class="prior-note-list">${parts.join("")}</div>`;
+  }
+
+  function renderPriorNoteDialog() {
+    return `<dialog class="notepad-dialog" id="prior-note-modal" aria-labelledby="prior-note-title">
+      <div class="notepad-surface">
+        <div class="notepad-header">
+          <div>
+            <p class="notepad-kicker" id="prior-note-kicker">Saved notes</p>
+            <h2 id="prior-note-title">Earlier lesson notes</h2>
+          </div>
+          <button type="button" class="notepad-close" data-close-prior-note aria-label="Close earlier notes">&times;</button>
+        </div>
+        <div id="prior-note-body" class="prior-note-body"></div>
+        <div class="notepad-footer">
+          <a id="prior-note-link" class="text-action" href="#notes" target="_blank" rel="noopener noreferrer">Open full lesson in new tab ↗</a>
+          <div class="prior-note-footer-btns">
+            <button type="button" class="sub" id="prior-note-copy">Copy all</button>
+            <button type="button" data-close-prior-note>Close</button>
+          </div>
+        </div>
+      </div>
+    </dialog>`;
+  }
+
   function renderNotepadDialog(d) {
     return `<dialog class="notepad-dialog" id="step-notepad" aria-labelledby="notepad-title">
       <div class="notepad-surface">
@@ -1055,10 +1135,11 @@ const LessonReader = (function() {
       const stepSolution = help.solution === i && d.solution
         ? `<details class="lesson-reveal"><summary>Worked answer for step ${i + 1} · open after trying</summary><p>${inline(d.solution)}</p></details>`
         : "";
+      const priorNotes = renderPriorNoteRefs(d.id, i);
       const stepNote = renderStepNoteBar(d.id, i, r.note);
       return `<li class="practice-item"><div class="task-heading"><span class="step-number" aria-hidden="true">${i + 1}</span><h3>${inline(part.title)}</h3></div>
         ${instructionLead(part, part.actions?.length ? (part.visual === "worker-trace" ? predictions(d, "trace") : "") : predictions(d, "practice." + i), d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, "", d)}</div>`).join("")}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${instructionTail(part)}${part.actions?.length ? predictions(d, "practice." + i) : ""}
-        ${stepLinks}${stepHint}${stepCode}${stepSolution}${stepNote}
+        ${stepLinks}${stepHint}${stepCode}${stepSolution}${priorNotes}${stepNote}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
     const hideHelp = isShellHelpHidden();
@@ -1180,10 +1261,11 @@ const LessonReader = (function() {
         </div>
       </section>
       ${renderNotepadDialog(d)}
+      ${renderPriorNoteDialog()}
       ${ui.sequence}`;
   }
 
-  function bind(root, notice, d, persist) {
+  function bind(root, notice, d, persist, lookupPriorNote = null) {
     LessonPractice.bind(root, d, persist, inline);
     if (d.id === "0/0") LessonDiagnostic.bind(root);
     const shellBox = root.querySelector("[data-shell-help]");
@@ -1318,6 +1400,54 @@ const LessonReader = (function() {
         textEl.focus();
       };
       noteEl.addEventListener("input", refreshSavedIndicators);
+    }
+
+    // Prior-lesson saved note viewer popup (never navigates away from current lesson)
+    const priorDialog = root.querySelector("#prior-note-modal");
+    if (priorDialog && typeof lookupPriorNote === "function") {
+      const pKicker = priorDialog.querySelector("#prior-note-kicker");
+      const pTitle = priorDialog.querySelector("#prior-note-title");
+      const pBody = priorDialog.querySelector("#prior-note-body");
+      const pLink = priorDialog.querySelector("#prior-note-link");
+      const pCopy = priorDialog.querySelector("#prior-note-copy");
+      let activeRaw = "";
+      let priorTrigger = null;
+
+      function closePrior() {
+        if (typeof priorDialog.close === "function") { if (priorDialog.open) priorDialog.close(); }
+        else priorDialog.removeAttribute("open");
+        if (priorTrigger && typeof priorTrigger.focus === "function") priorTrigger.focus();
+      }
+
+      for (const btn of root.querySelectorAll("[data-open-prior-note]")) {
+        btn.onclick = () => {
+          const info = lookupPriorNote(btn.dataset.openPriorNote);
+          if (!info) return;
+          priorTrigger = btn;
+          activeRaw = info.note || "";
+          pKicker.textContent = info.label + " · Saved notes";
+          pTitle.textContent = info.title;
+          pBody.innerHTML = renderStructuredPriorNote(activeRaw);
+          pLink.href = info.route;
+          pCopy.hidden = !activeRaw.trim();
+          if (typeof priorDialog.showModal === "function") { if (!priorDialog.open) priorDialog.showModal(); }
+          else priorDialog.setAttribute("open", "");
+        };
+      }
+      for (const btn of priorDialog.querySelectorAll("[data-close-prior-note]")) btn.onclick = closePrior;
+      priorDialog.addEventListener("click", e => { if (e.target === priorDialog) closePrior(); });
+      pCopy.onclick = async () => {
+        if (!activeRaw.trim()) return;
+        try {
+          await navigator.clipboard.writeText(activeRaw);
+          const prev = pCopy.textContent;
+          pCopy.textContent = "Copied ✓";
+          setTimeout(() => { pCopy.textContent = prev; }, 1600);
+          notice("Copied earlier lesson notes to clipboard.");
+        } catch {
+          notice("Select and copy the text from the popup.");
+        }
+      };
     }
 
     const tabs = Array.from(root.querySelectorAll("[data-stage]"));
