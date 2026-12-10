@@ -569,7 +569,7 @@ const LessonReader = (function() {
       <p>${count} frames fit in a 100 ms window when each frame takes ${ms} ms.</p>`;
   }
 
-  const seven = "001eggf100be8db000f60e3000515d10000dgg90002gf910000b9000003g2000";
+  const seven = "001agg10009gdg1000005b000003cc50007gga40003bd000000b5000000f0000";
   const rowValues = row => Array.from(seven.slice(row * 8, row * 8 + 8), ch => parseInt(ch, 17));
   function digitReadout(row) {
     return `Row ${row} · flat indices ${8 * row}–${8 * row + 7}<br><b>${rowValues(row).join("  ")}</b>`;
@@ -580,7 +580,7 @@ const LessonReader = (function() {
       <div class="frame-switch" role="group" aria-label="Choose a frame time">${[10, 50].map(ms => `<button type="button" data-frame="${ms}" aria-pressed="${ms === 10}">${ms} ms</button>`).join("")}</div>
       <div id="frame-result" aria-live="polite">${frames(10)}</div></figure>`;
     if (d.id === "0/2") return `<figure class="memory-figure"><figcaption>How a 2D matrix sits in 1D memory</figcaption><div class="memory-block" aria-label="Two rows of three values"><div><small>Row 0</small><b>1</b><b>2</b><b>3</b></div><div><small>Row 1</small><b>4</b><b>5</b><b>6</b></div></div><div class="memory-flat">${[1, 2, 3, 4, 5, 6].map((n, i) => `<div><b>${n}</b><small>${i}</small></div>`).join("")}</div><p>Row 0 comes first, then Row 1 right after it. The small numbers underneath are the flat 0-based array indices.</p></figure>`;
-    if (d.id === "2/0") return `<figure class="digit-figure"><figcaption>Inspect a real handwritten 7 (8 &times; 8)</figcaption><p>Click any row to see its 8 ink intensities (0–16) and flat array positions.</p><div class="digit-patch">${Array.from({length: 8}, (_, row) => `<button type="button" aria-label="Inspect row ${row}" aria-pressed="${row === 3}" data-digitrow="${row}">${rowValues(row).map(ink => `<i style="opacity:${ink / 16}"></i>`).join("")}</button>`).join("")}</div><p id="digit-row" aria-live="polite">${digitReadout(3)}</p><small>Query 6 · <a href="labs/compute/data/SOURCES.html">UCI handwritten digits dataset</a></small></figure>`;
+    if (d.id === "2/0") return `<figure class="digit-figure"><figcaption>Inspect a real handwritten 7 (8 &times; 8)</figcaption><p>Click any row to see its 8 ink intensities (0–16) and flat array positions.</p><div class="digit-patch">${Array.from({length: 8}, (_, row) => `<button type="button" aria-label="Inspect row ${row}" aria-pressed="${row === 3}" data-digitrow="${row}">${rowValues(row).map(ink => `<i style="opacity:${ink / 16}"></i>`).join("")}</button>`).join("")}</div><p id="digit-row" aria-live="polite">${digitReadout(3)}</p><small>Query 325 (crossed 7) · <a href="labs/compute/data/SOURCES.html">UCI handwritten digits dataset</a></small></figure>`;
     const svgVisual = {
       "1/4": {svg: "transpose-stride", caption: "How row stride changes when transposing a 2 × 4 matrix to 4 × 2"},
       "2/3": {svg: "roofline-chart", caption: "The Roofline model: memory-bandwidth ceiling vs. compute ceiling"},
