@@ -362,14 +362,11 @@ const LessonReader = (function() {
     </svg>`
   };
 
-  function gemmReadout(mat, r, c) {
-    if (mat === "C") {
-      return `<b>C[${r}, ${c}]</b> = similarity score for <b>Query ${r}</b> (row ${r} of A) × <b>Gallery ${c}</b> (col ${c} of B). Scanning across row ${r} of C finds Query ${r}’s highest-scoring gallery match.`;
+  function gemmReadout(q, g, p) {
+    if (p === null) {
+      return `<b>C[${q}, ${g}]</b> = dot product of <b>Query ${q}</b> (row ${q} of A) × <b>Gallery ${g}</b> (col ${g} of B) across pixels <b>p0..p3</b>. Click a pixel in A or B to watch matching pixels pair up.`;
     }
-    if (mat === "A") {
-      return `<b>A[${r}, ${c}]</b> = pixel <b>p${c}</b> of <b>Query ${r}</b>. It pairs with matching pixel <b>p${c}</b> across row ${c} of B to help compute every score in row ${r} of C.`;
-    }
-    return `<b>B[${r}, ${c}]</b> = pixel <b>p${r}</b> of <b>Gallery ${c}</b>. It pairs with matching pixel <b>p${r}</b> down col ${r} of A to help compute every score in col ${c} of C.`;
+    return `<b>A[${q}, ${p}] × B[${p}, ${g}]</b> = matching pixel <b>p${p}</b> of <b>Query ${q}</b> and <b>Gallery ${g}</b> — one term summed into <b>C[${q}, ${g}]</b>.`;
   }
 
   function renderGemmWidget() {
@@ -385,7 +382,7 @@ const LessonReader = (function() {
     };
     return `<figure class="gemm-figure" data-gemm-widget>
       <figcaption>Interactive: click any cell in A, B, or C</figcaption>
-      <p>Click a query pixel in A, a gallery pixel in B, or a score in C to see how they line up.</p>
+      <p>Click a score in C to pick a query–gallery pair, or click a pixel in A or B to see the matching pixel it multiplies.</p>
       <div class="gemm-stage">
         ${grid("A", "A · Queries", "360 × 64", 3, 4, "q", "p")}
         <span class="gemm-op" aria-hidden="true">&times;</span>
@@ -393,30 +390,27 @@ const LessonReader = (function() {
         <span class="gemm-op" aria-hidden="true">=</span>
         ${grid("C", "C · Scores", "360 × 1,437", 3, 5, "q", "g")}
       </div>
-      <p class="gemm-readout" aria-live="polite">${gemmReadout("C", 1, 2)}</p>
+      <p class="gemm-readout" aria-live="polite">${gemmReadout(1, 2, null)}</p>
     </figure>`;
   }
 
-  function updateGemmWidget(fig, mat, r, c) {
+  function updateGemmWidget(fig, q, g, p) {
+    fig.dataset.q = String(q);
+    fig.dataset.g = String(g);
     for (const cell of fig.querySelectorAll(".gemm-cell")) {
       const m = cell.dataset.gemm, cr = Number(cell.dataset.r), cc = Number(cell.dataset.c);
-      const picked = m === mat && cr === r && cc === c;
-      let linked = false, hint = false;
-      if (mat === "C") {
-        linked = (m === "A" && cr === r) || (m === "B" && cc === c);
-        hint = m === "C" && cr === r && !picked;
-      } else if (mat === "A") {
-        linked = (m === "A" && cr === r && !picked) || (m === "B" && cr === c) || (m === "C" && cr === r);
-      } else {
-        linked = (m === "B" && cc === c && !picked) || (m === "A" && cc === r) || (m === "C" && cc === c);
-      }
+      const isC = m === "C" && cr === q && cc === g;
+      const isPair = p !== null && ((m === "A" && cr === q && cc === p) || (m === "B" && cr === p && cc === g));
+      const picked = p === null ? isC : isPair;
+      const linked = (!picked && m === "A" && cr === q) || (!picked && m === "B" && cc === g) || (p !== null && isC);
+      const hint = m === "C" && cr === q && !isC;
       cell.classList.toggle("is-picked", picked);
       cell.classList.toggle("is-linked", linked);
       cell.classList.toggle("is-hint", hint);
-      cell.setAttribute("aria-pressed", String(picked));
+      cell.setAttribute("aria-pressed", String(picked || isC));
     }
     const readout = fig.querySelector(".gemm-readout");
-    if (readout) readout.innerHTML = gemmReadout(mat, r, c);
+    if (readout) readout.innerHTML = gemmReadout(q, g, p);
   }
 
   function renderDiagram(spec) {
@@ -1577,9 +1571,13 @@ const LessonReader = (function() {
     };
 
     for (const fig of root.querySelectorAll("[data-gemm-widget]")) {
-      updateGemmWidget(fig, "C", 1, 2);
+      updateGemmWidget(fig, 1, 2, null);
       for (const cell of fig.querySelectorAll(".gemm-cell")) cell.onclick = () => {
-        updateGemmWidget(fig, cell.dataset.gemm, Number(cell.dataset.r), Number(cell.dataset.c));
+        const m = cell.dataset.gemm, r = Number(cell.dataset.r), c = Number(cell.dataset.c);
+        const curQ = Number(fig.dataset.q || 1), curG = Number(fig.dataset.g || 2);
+        if (m === "C") updateGemmWidget(fig, r, c, null);
+        else if (m === "A") updateGemmWidget(fig, r, curG, c);
+        else updateGemmWidget(fig, curQ, c, r);
       };
     }
 
