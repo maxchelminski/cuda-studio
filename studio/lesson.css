@@ -1268,7 +1268,7 @@
 }
 
 /* Interactive Figures (Frames, Memory, Worker Trace, Digit Patch, Scene Preview) */
-.frame-figure, .memory-figure, .digit-figure, .gemm-figure {
+.frame-figure, .memory-figure, .digit-figure, .gemm-figure, .cosine-figure {
   margin: 0;
   padding: 1.15rem 1.3rem;
   border-radius: var(--radius-md);
@@ -1277,11 +1277,11 @@
   box-shadow: var(--shadow-sm);
 }
 
-.gemm-figure {
+.gemm-figure, .cosine-figure {
   margin: 0.9rem 0 1.15rem;
 }
 
-.frame-figure figcaption, .memory-figure figcaption, .digit-figure figcaption, .gemm-figure figcaption {
+.frame-figure figcaption, .memory-figure figcaption, .digit-figure figcaption, .gemm-figure figcaption, .cosine-figure figcaption {
   font-weight: 700;
   font-size: 1rem;
   line-height: 1.3;
@@ -1544,6 +1544,109 @@
 .gemm-readout {
   padding-top: 0.55rem;
   border-top: 1px solid rgba(215, 235, 176, 0.16);
+}
+
+.cosine-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 1.15rem;
+  align-items: center;
+  margin-top: 0.85rem;
+}
+
+.cosine-svg {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  display: block;
+}
+
+.cosine-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.cosine-label {
+  display: block;
+  font-size: 0.84rem;
+  color: #cbe0d0;
+  margin-bottom: 0.4rem;
+}
+
+.cosine-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.cosine-btn {
+  padding: 0.34rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid #355a4c;
+  background: #18362c;
+  color: #dbe8de;
+  font: 600 0.8rem/1.3 var(--mono);
+  cursor: pointer;
+}
+
+.cosine-btn[aria-pressed="true"] {
+  background: #f3bc6c;
+  border-color: #fff3d6;
+  color: #10241d;
+}
+
+.cosine-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.84rem;
+  color: #cbe0d0;
+}
+
+.cosine-slider input[type="range"] {
+  width: 100%;
+  accent-color: #f3bc6c;
+}
+
+.cosine-math {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(215, 235, 176, 0.16);
+  font-size: 0.85rem;
+}
+
+.cosine-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  color: #dbe8de;
+}
+
+.cosine-row code {
+  background: rgba(255, 255, 255, 0.08);
+  color: #d7ebb0;
+  padding: 0.06rem 0.32rem;
+  border-radius: 4px;
+}
+
+.cosine-row b {
+  font-family: var(--mono);
+  color: #ffffff;
+}
+
+.cosine-row.is-accent b {
+  color: #f3bc6c;
+}
+
+@media (max-width: 640px) {
+  .cosine-body {
+    grid-template-columns: 1fr;
+  }
 }
 
 .worker-trace {

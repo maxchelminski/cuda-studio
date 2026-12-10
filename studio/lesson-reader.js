@@ -413,6 +413,93 @@ const LessonReader = (function() {
     if (readout) readout.innerHTML = gemmReadout(q, g, p);
   }
 
+  const COSINE_PRESETS = [
+    {label: "[2, 2] · 45°", x: 2, y: 2},
+    {label: "[1, 0] · 0°", x: 1, y: 0},
+    {label: "[0, 2] · 90°", x: 0, y: 2}
+  ];
+
+  function renderCosineWidget() {
+    const btns = COSINE_PRESETS.map((p, i) =>
+      `<button type="button" class="cosine-btn" data-cosine-preset="${i}" aria-pressed="${i === 0}">${escape(p.label)}</button>`
+    ).join("");
+    const grid = [1, 2, 3, 4].map(n => {
+      const gx = 32 + n * 36, gy = 172 - n * 36;
+      return `<line x1="${gx}" y1="20" x2="${gx}" y2="172" stroke="rgba(215,235,176,0.1)"/><line x1="32" y1="${gy}" x2="196" y2="${gy}" stroke="rgba(215,235,176,0.1)"/><text x="${gx}" y="186" font-size="10" text-anchor="middle" fill="#89aa9a">${n}</text><text x="22" y="${gy + 3}" font-size="10" text-anchor="end" fill="#89aa9a">${n}</text>`;
+    }).join("");
+    return `<figure class="cosine-figure" data-cosine-widget>
+      <figcaption>Cosine similarity vs. raw dot product</figcaption>
+      <div class="cosine-body">
+        <svg class="cosine-svg" viewBox="0 0 216 196" role="img" aria-label="2D vector diagram comparing query [1, 0] against a candidate vector and its unit-length normalized direction">
+          <defs>
+            <marker id="cos-q" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L8 5L0 9Z" fill="#ffffff"/></marker>
+            <marker id="cos-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L8 5L0 9Z" fill="#f3bc6c"/></marker>
+          </defs>
+          ${grid}
+          <line x1="32" y1="172" x2="198" y2="172" stroke="#5a8070" stroke-width="1.5"/>
+          <line x1="32" y1="172" x2="32" y2="18" stroke="#5a8070" stroke-width="1.5"/>
+          <path d="M 68 172 A 36 36 0 0 0 32 136" fill="none" stroke="#7aa891" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="58" y="132" font-size="9.5" fill="#9ec0ae">‖v‖ = 1</text>
+          <path data-cos-arc fill="none" stroke="#d7ebb0" stroke-width="1.5"/>
+          <line x1="32" y1="172" x2="68" y2="172" stroke="#ffffff" stroke-width="2.5" marker-end="url(#cos-q)"/>
+          <text x="52" y="164" font-size="10.5" font-weight="700" fill="#ffffff">q</text>
+          <line data-cos-vec x1="32" y1="172" x2="104" y2="100" stroke="#f3bc6c" stroke-width="2.5" marker-end="url(#cos-b)"/>
+          <circle data-cos-unit cx="57.5" cy="146.5" r="4.5" fill="#d7ebb0" stroke="#10241d" stroke-width="1.5"/>
+          <text data-cos-blabel x="110" y="96" font-size="10.5" font-weight="700" fill="#f3bc6c">b</text>
+        </svg>
+        <div class="cosine-panel">
+          <div class="cosine-controls">
+            <span class="cosine-label">Candidate vector <b>b</b> (vs. query <b>q = [1, 0]</b>)</span>
+            <div class="cosine-presets" role="group" aria-label="Candidate vector">${btns}</div>
+          </div>
+          <label class="cosine-slider">
+            <span>Brightness scale: <b data-cos-scale-val>1.0×</b></span>
+            <input type="range" min="0.5" max="2" step="0.5" value="1" data-cos-scale>
+          </label>
+          <div class="cosine-math" aria-live="polite" data-cos-readout></div>
+        </div>
+      </div>
+    </figure>`;
+  }
+
+  function updateCosineWidget(fig, presetIdx, scale) {
+    const p = COSINE_PRESETS[presetIdx] || COSINE_PRESETS[0];
+    const bx = p.x * scale, by = p.y * scale;
+    const norm = Math.hypot(bx, by);
+    const ux = bx / norm, uy = by / norm;
+    const dot = 1 * bx + 0 * by;
+    const cos = dot / norm;
+    const deg = Math.round(Math.acos(Math.min(1, Math.max(-1, cos))) * 180 / Math.PI);
+    const ox = 32, oy = 172, s = 36;
+    const vx = ox + bx * s, vy = oy - by * s;
+    const vec = fig.querySelector("[data-cos-vec]");
+    if (vec) { vec.setAttribute("x2", vx.toFixed(1)); vec.setAttribute("y2", vy.toFixed(1)); }
+    const unit = fig.querySelector("[data-cos-unit]");
+    if (unit) { unit.setAttribute("cx", (ox + ux * s).toFixed(1)); unit.setAttribute("cy", (oy - uy * s).toFixed(1)); }
+    const lbl = fig.querySelector("[data-cos-blabel]");
+    if (lbl) {
+      lbl.setAttribute("x", Math.min(182, vx + 8).toFixed(1));
+      lbl.setAttribute("y", Math.max(24, vy - 6).toFixed(1));
+      lbl.textContent = `b [${bx % 1 ? bx.toFixed(1) : bx}, ${by % 1 ? by.toFixed(1) : by}]`;
+    }
+    const arc = fig.querySelector("[data-cos-arc]");
+    if (arc) {
+      const r = 20;
+      arc.setAttribute("d", deg > 0 ? `M ${(ox + r).toFixed(1)} ${oy} A ${r} ${r} 0 0 0 ${(ox + ux * r).toFixed(1)} ${(oy - uy * r).toFixed(1)}` : "");
+    }
+    const scaleOut = fig.querySelector("[data-cos-scale-val]");
+    if (scaleOut) scaleOut.textContent = `${scale.toFixed(1)}×`;
+    fig.querySelectorAll("[data-cosine-preset]").forEach((btn, i) => btn.setAttribute("aria-pressed", String(i === presetIdx)));
+    const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
+    const readout = fig.querySelector("[data-cos-readout]");
+    if (readout) {
+      readout.innerHTML =
+        `<div class="cosine-row"><span>Raw dot <code>q · b</code></span><b>1×${fmt(bx)} + 0×${fmt(by)} = ${dot.toFixed(2)}</b></div>` +
+        `<div class="cosine-row"><span>Length <code>‖b‖</code></span><b>√(${fmt(bx)}² + ${fmt(by)}²) = ${norm.toFixed(2)}</b></div>` +
+        `<div class="cosine-row is-accent"><span>Cosine <code>(q·b) / (‖q‖·‖b‖)</code></span><b>${dot.toFixed(2)} / ${norm.toFixed(2)} = ${cos.toFixed(3)} (${deg}°)</b></div>`;
+    }
+  }
+
   function renderDiagram(spec) {
     if (!spec) return "";
     if (spec.widget === "gemm-shapes") return renderGemmWidget();
@@ -1244,7 +1331,8 @@ const LessonReader = (function() {
       const openFiles = fileOpenSnippets(d, [...(section.body || []), ...(section.after || [])]);
       const vis = renderVisuals(section);
       const afterBodyVis = Boolean(section.diagram && section.diagram.afterBody);
-      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${afterBodyVis ? "" : vis}${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${afterBodyVis ? vis : ""}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}${paragraphs(section.after)}</section>`;
+      const afterWidget = section.afterWidget === "cosine-sim" ? renderCosineWidget() : "";
+      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${afterBodyVis ? "" : vis}${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${afterBodyVis ? vis : ""}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}${paragraphs(section.after)}${afterWidget}</section>`;
     });
 
     const readingDrawer = LessonPractice.after(d, inline, escape);
@@ -1563,6 +1651,18 @@ const LessonReader = (function() {
       root.querySelector("#digit-row").innerHTML = digitReadout(Number(btn.dataset.digitrow));
       root.querySelectorAll("[data-digitrow]").forEach(other => other.setAttribute("aria-pressed", String(other === btn)));
     };
+
+    for (const fig of root.querySelectorAll("[data-cosine-widget]")) {
+      let presetIdx = 0;
+      const slider = fig.querySelector("[data-cos-scale]");
+      const refresh = () => updateCosineWidget(fig, presetIdx, Number(slider?.value || 1));
+      refresh();
+      for (const btn of fig.querySelectorAll("[data-cosine-preset]")) btn.onclick = () => {
+        presetIdx = Number(btn.dataset.cosinePreset);
+        refresh();
+      };
+      if (slider) slider.oninput = refresh;
+    }
 
     for (const fig of root.querySelectorAll("[data-gemm-widget]")) {
       updateGemmWidget(fig, 1, 2, null);
