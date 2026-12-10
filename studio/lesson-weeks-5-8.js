@@ -452,9 +452,12 @@
     "8/1": guide(
       "You only trust a verification test after watching it catch a real mistake. Today you will construct a tiny input whose answer you can compute by hand, break a scratch copy of your candidate on purpose to prove your checker fails, and save that minimal test case.",
       [
-        section("Use independent references and input-transformation checks",
-          "Multiply the matrix `[[1, 2], [3, 4]]` by `[2, −1]ᵀ`: the exact answer is `[0, 2]ᵀ`. A buggy store that swaps rows returns `[2, 0]ᵀ`, which still has the exact same sum (`2`)! Checking outputs element by element catches bugs that summary checksums hide.",
-          "Combine two styles of checks: an **independent oracle** (computing expected values separately from your GPU code) and **metamorphic / transformation checks** (changing the input in a way whose effect on the output is known—for instance, scaling a linear Poisson source by 2 must double the pressure solution)."),
+        {...section("Use independent references and input-transformation checks",
+          "Try multiplying the matrix `[[1, 2], [3, 4]]` by the column vector `[2, −1]ᵀ` first."),
+          after: [
+            "The exact answer is `[0, 2]ᵀ`. A buggy store that swaps rows returns `[2, 0]ᵀ`, which still has the exact same sum (`2`)! Checking outputs element by element catches bugs that summary checksums hide.",
+            "Combine two styles of checks: an **independent oracle** (computing expected values separately from your GPU code) and **metamorphic / transformation checks** (changing the input in a way whose effect on the output is known—for instance, scaling a linear Poisson source by 2 must double the pressure solution)."
+          ]},
         section("Plant a bug your small test will actually catch",
           "An off-by-one guard that drops the last row can vanish inside a giant averaged error metric. A tiny rectangular case with a nonzero expected last row exposes that omission immediately. Log the exact first differing coordinate and value (or the equivalent pixel/hit coordinate for graphics).")
       ], [
@@ -466,9 +469,12 @@
     "8/2": guide(
       "With a trusted baseline and a proven checker in place, make one clean optimization whose effect you can count before you time it. Your goal is to explain *why* runtime moved—or why it barely budged.",
       [
-        section("Predict a countable work metric before timing",
-          "Suppose 4 rays each test 12 shapes (48 shape tests). You add bounding-box culling: each ray now runs 12 box checks, leaving only 3 surviving shapes per ray. Before timing a single millisecond, you can count exactly what changed: detailed shape tests drop from 48 to 12, at the cost of 48 new box tests.",
-          "Pick the matching countable mechanism for your own capstone: intermediate matrix elements and FLOPs in a matrix chain, active edge lookups per cloth sweep, or idle warp lanes across sparse rows."),
+        {...section("Predict a countable work metric before timing",
+          "Suppose 4 rays each test 12 shapes. Now add bounding-box culling so each ray checks 12 bounding boxes first, leaving only 3 surviving shapes per ray. Before timing a single millisecond, count exactly what changed."),
+          after: [
+            "Detailed shape tests drop from 48 to 12, at the cost of 48 new box tests.",
+            "Pick the matching countable mechanism for your own capstone: intermediate matrix elements and FLOPs in a matrix chain, active edge lookups per cloth sweep, or idle warp lanes across sparse rows."
+          ]},
         section("Never time an instrumented kernel",
           "Incrementing a shared diagnostic counter inside a hot kernel adds extra memory traffic and atomic contention—and can distort warp scheduling. Always collect work counts on one run and measure production runtimes on a separate, uninstrumented run with the exact same inputs and settings for both variants.")
       ], [

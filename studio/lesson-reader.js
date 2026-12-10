@@ -1195,8 +1195,8 @@ const LessonReader = (function() {
 
     const sections = guide.sections.map((section, i) => {
       const terms = section.terms ? `<dl class="code-terms">${section.terms.map(({term, meaning}) => `<div><dt><code>${escape(term)}</code></dt><dd>${inline(meaning)}</dd></div>`).join("")}</dl>` : "";
-      const openFiles = fileOpenSnippets(d, section.body);
-      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${renderVisuals(section)}${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}</section>`;
+      const openFiles = fileOpenSnippets(d, [...(section.body || []), ...(section.after || [])]);
+      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${renderVisuals(section)}${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}${paragraphs(section.after)}</section>`;
     });
 
     const readingDrawer = LessonPractice.after(d, inline, escape);
