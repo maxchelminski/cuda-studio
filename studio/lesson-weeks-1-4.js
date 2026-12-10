@@ -38,7 +38,6 @@
 
   window.LESSON_GUIDES_EARLY = {
     "2/0": {
-      workbench: "Use the handwritten-digit explorer in the Workbench for steps 2 and 3. Once you have compared one query’s two winning labels, come back here for the small GEMM check. The accompanying worksheet explains which output entries that check covers.",
       intro: "This week’s running problem is handwritten-digit recognition: given 360 unknown test images (**queries**), predict which digit (**0–9**) each one shows by finding its closest match in a reference **gallery** of 1,437 already-labeled handwritten digits. Turn each 8 × 8 image into a 64-number vector, stack them into matrices, and one matrix multiplication scores every query against every gallery image at once.",
       sections: [
         {...section("How a dot product scores similarity", "Each 8 × 8 digit image becomes a 64-number vector of ink levels, one number per pixel. To compare two images, multiply their matching pixels and add all 64 products. When both images put ink in the same spots, the sum is large. In the output score matrix, each entry holds the similarity score for one query–gallery pair.", "Try a tiny two-pixel example: compare query [1, 0] against gallery vectors [2, 2] and [1, 0]."), after: ["Their raw dot-product scores are 2 and 1, so the brighter [2, 2] wins even though [1, 0] is an exact match. If you first normalize every vector to length 1, the scores become roughly 0.707 and 1 — that is cosine similarity, which measures direction alignment without letting overall brightness dominate."]},
@@ -65,7 +64,6 @@
       ]
     },
     "2/1": {
-      workbench: "Use the matrix-chain explorer in the Workbench to test your split predictions. When you reach “Measure the same choice on your GPU,” come back here to run the two native commands — both runs are part of this single experiment.",
       intro: "Multiplying the exact same three matrices in a different parenthesization can change the total math by orders of magnitude. Today you will pick which pair to multiply first, fix the C++ cost model, and see whether the cheaper arithmetic order actually runs faster on your GPU.",
       sections: [
         tableSection("Check the intermediate matrix shape first", {
@@ -91,7 +89,6 @@
       ]
     },
     "2/2": {
-      workbench: "In the matrix tile explorer, open “Week 2, Day 3 · Input loads and edge tiles” to verify your reuse counts. Then come back here to build and test your shared-memory kernel using the two edge shapes and three timing sizes below (the larger squares on the worksheet are optional).",
       intro: "Yesterday you cut down the number of multiplications by changing matrix order. Today the multiplication count is fixed — instead, you will speed up the kernel by having a thread block load small tiles of A and B into fast shared memory once so many threads can reuse them.",
       sections: [
         tableSection("Watch one loaded value serve multiple outputs", {
@@ -126,7 +123,6 @@
       ]
     },
     "2/3": {
-      workbench: "In the matrix tile explorer, keep the default tile and phase, then switch Trace cell from (0, 0) to (0, 1) to see which elements of A stay highlighted for both outputs. Come back here for step 1 — in your CUDA kernel, each thread will own two columns spaced 16 apart.",
       intro: "So far, each CUDA thread has computed just one element of C. Today you will give each thread two output columns so it can reuse every value it reads from A immediately — and you will measure the trade-off between fewer loads and higher register usage.",
       sections: [
         section("Hold two running sums in registers", "Suppose row A is [2, 4] and two columns of B are [3, 5] and [7, 1]. On the first inner step, a single thread reads 2 from A once and adds 2 × 3 = 6 and 2 × 7 = 14 into two separate accumulators. On the next step it reads 4 once and adds 20 and 4, finishing with 26 and 18.", "Keeping both accumulators live at once uses extra registers per thread. Because each Streaming Multiprocessor (SM) has a fixed register file, using more registers per thread can reduce how many blocks can sit on an SM simultaneously. Fewer loads and lower occupancy pull frame time in opposite directions — which is why you have to measure."),
@@ -145,7 +141,6 @@
       ]
     },
     "2/4": {
-      workbench: "Use the cuBLAS comparison page in the Workbench to double-check which rows in your table use standard FP32, and read “The measurement contract” to verify what the CUDA event timers include. Keep your passing kernel ready for the three runs in step 2.",
       intro: "A speedup only means something when both versions compute the same answer under clearly stated rules. Today you will benchmark your custom GEMM alongside two NVIDIA cuBLAS modes on both synthetic squares and the real handwriting dataset, producing a table another engineer could independently audit.",
       sections: [
         section("How cuBLAS reads row-major bytes without copying", "Store a 2 × 3 row-major matrix with rows [a, b, c] and [d, e, f]: in memory, the bytes sit in the order a, b, c, d, e, f. Now interpret those exact same bytes as a 3 × 2 column-major matrix — its columns are [a, b, c] and [d, e, f]. That gives you the transpose for free, with zero memory copy.", "Because C/C++ arrays are row-major and cuBLAS expects column-major matrices, the harness asks cuBLAS to compute Cᵀ = BᵀAᵀ. Pay close attention to the order of pointers, dimensions, and leading dimensions (the stride in elements between the starts of consecutive columns). A transposed-dimension mistake can accidentally look fine on a square matrix and fail only on rectangles."),
@@ -159,8 +154,7 @@
       ]
     },
     "1/0": {
-      workbench: "The launch worksheet walks through how the CPU host launches a GPU kernel. Today, follow this lesson’s `add_student` edit and the ownership tests at indices 255 and 256. Once your restored kernel passes all five vector lengths, finish with the paper prediction (the sanitizer run on the worksheet is optional).",
-      intro: "In C++ On-Ramp Session 5 (Turn a loop into a grid), you mapped simulated workers onto array indices. Today you run that same rule on your RTX 5070: you will predict exactly which CUDA thread writes a given element, then prove your prediction on live GPU hardware.",
+      intro: "In C++ On-Ramp Session 5 (Turn a loop into a grid), you mapped simulated workers onto array indices. Today you run that same rule on your NVIDIA GPU: you will predict exactly which CUDA thread writes a given element, then prove your prediction on live GPU hardware.",
       sections: [
         section("How the CPU launches a GPU kernel", "In CUDA, the CPU runs the controlling program (called the host) and the GPU executes parallel work (called the device). Inside `first_kernel.cu`, `__global__ void add_student(...)` defines a kernel — a function whose body runs once for every launched GPU thread, writing its result through the output pointer.", "Look at `add_student<<<(n + 255) / 256, 256>>>(da, db, dc, n)` in the host code. The triple angle brackets set the launch configuration: first the number of thread blocks, then the number of threads per block. For any positive `n`, `(n + 255) / 256` rounds the needed block count up using integer division. Inside the parentheses are the GPU pointers to the two input arrays and the output array, followed by the length `n`. When `n = 257`, the host launches 2 blocks of 256 threads (512 threads total), while valid output indices run from 0 through 256."),
         tableSection("How 2D thread blocks tile across an image", {
@@ -204,7 +198,6 @@
       ]
     },
     "1/1": {
-      workbench: "Edit the C++ sector counter here first. When step 3 opens the GPU matrix kernel, you are only reading it to trace which memory addresses one warp touches — you will edit the matrix kernel in Week 2.",
       intro: "A warp of 32 threads can request 32 floats in a single memory instruction, yet the actual memory traffic depends heavily on how those floats are laid out. Today you will calculate element addresses to predict how many 32-byte memory sectors one load instruction touches.",
       sections: [
         tableSection("See where 32-byte sectors begin and end", sectorTable, "A warp is a group of 32 threads executing together, and a lane (0 through 31) is one thread’s position inside that warp. Take a 32-byte-aligned array of 4-byte `float` values: sector 0 holds elements 0–7, sector 1 holds elements 8–15, and so on. Element 13 starts at byte 52, which places it in sector 1.", "For a small 4-lane example, reading elements 6, 7, 8, and 9 crosses a boundary and touches 2 sectors. Shifting those four reads to elements 8, 9, 10, and 11 fits all four inside 1 sector — same math, same 16 bytes requested, half as many sectors touched."),
@@ -218,7 +211,6 @@
       ]
     },
     "1/2": {
-      workbench: "The render worksheet covers the full worm-swarm lab. Read item 4 in its baseline section to confirm what the GPU kernel timer and host timer each include, then return here to run the five 320 × 180 batches. You will edit the renderer itself in Week 4.",
       intro: "This course includes a bundled GPU renderer (`labs/render/swarm.py`) that draws an animated swarm of worms frame by frame. A fast GPU kernel alone does not guarantee a smooth animation — CPU prep, memory transfers, and display can still keep the player waiting. Today you will time that worm-swarm renderer three different ways and see which clock actually answers a player’s question.",
       sections: [
         diagramSection("Follow one frame from CPU prep to screen", {
@@ -245,7 +237,6 @@
       ]
     },
     "1/3": {
-      workbench: "Use `solutions.cuh` to trace how one CUDA block runs `reduce_tree`. Your code edit today is in the C++ balanced tree (`study_tree.cpp`). Once the native 65,537-element check passes, record the exact sum — you will come back to the ink reduction kernels in Week 3, Day 4.",
       intro: "Adding up an entire array one element at a time forces every addition to wait on the one before it. Today you will pair elements into a parallel reduction tree so many additions happen at once — and see how changing addition order affects floating-point rounding.",
       sections: [
         diagramSection("Total additions vs. parallel depth", {
@@ -266,7 +257,6 @@
       ]
     },
     "1/4": {
-      workbench: "Your code edit today is in `study_transpose.cpp`. The CUDA kernel link is just an optional look back at Day 1’s bounds guard. Wrap up with all five transpose tests passing and a paper sketch of the fixed destination layout.",
       intro: "Matrix transpose swaps rows and columns — and a classic indexing bug (using the input width instead of the output width) passes every square-matrix test unnoticed. Today you will design a tiny rectangular test that exposes the exact first wrong address.",
       sections: [
         section("Track the row stride when width and height swap", "Take a 2-row by 4-column input matrix. Element `(row = 1, col = 2)` sits at flat input index `1 × 4 + 2 = 6`. After transposing, the output matrix has 4 rows and 2 columns, and that value moves to `(row = 2, col = 1)` — flat output index `2 × 2 + 1 = 5`.", "Both arrays hold 8 elements, but the row stride (how many elements you jump to reach the next row) changed from 4 to 2. Label input width and output width separately on your sketch so you never mix them up."),
@@ -287,7 +277,6 @@
       ]
     },
     "3/0": {
-      workbench: "In the sparse worksheet, follow item 1 with the karate-club matrix and one input vector, and check the data file notes to see why each undirected friendship shows up in two rows. Then come back here for the independent degree count — the roof stiffness matrix comes tomorrow.",
       intro: "In a social network, each person is connected to only a handful of others. Storing a dense matrix wastes space on millions of zeros for pairs who never met. Today you will pack only the nonzero friendships into CSR format and verify every person’s degree from that compact representation.",
       sections: [
         tablesSection("Locate any row with two CSR offsets", [
@@ -315,7 +304,6 @@
       ]
     },
     "3/1": {
-      workbench: "Use the sparse worksheet’s row-length summaries and RHS counts to interpret your timing table. If you try the optional kernel edit below, follow this lesson’s 8-lane subwarp grouping (the worksheet describes a separate 4-lane variation).",
       intro: "Assigning one thread per matrix row works smoothly until a few very long rows leave every other thread sitting idle. Today you will compare one-thread-per-row against one-warp-per-row on both a small friendship graph and an engineering stiffness matrix.",
       sections: [
         section("Split a long row across all 32 lanes of a warp", "Picture a row with 35 nonzeros assigned to a full 32-lane warp. On pass 1, lanes 0–31 each multiply and accumulate one entry; on pass 2, lanes 0, 1, and 2 handle the remaining 3 entries. Afterward, the lanes combine their partial sums across the warp so lane 0 can write the row’s final result.", "On a short 2-entry row, that same warp mapping leaves 30 lanes idle with no matrix entry to touch, whereas scalar one-thread-per-row lets those 30 lanes process 30 different rows in parallel. Which mapping wins depends on how long the rows are and how unevenly those lengths are distributed."),
@@ -332,7 +320,6 @@
       ]
     },
     "3/2": {
-      workbench: "In `study_compact.cpp`, pay close attention to the order between `prefix.push_back` and updating `running`. Run the study command to check your output against the serial filter, then return to the two-block paper trace in step 3.",
       intro: "Suppose you want to filter a list in parallel — for example, keeping only matrix edges above the diagonal. Every GPU thread can decide on its own whether to keep its item, and an exclusive prefix sum hands every survivor a unique output index without scrambling the original order.",
       sections: [
         tableSection("Count how many survivors came before you", {
@@ -355,7 +342,6 @@
       ]
     },
     "3/3": {
-      workbench: "Use the ink reduction worksheet to verify the full-gallery total and the number of global updates per block. The CUDA edit in step 2 is optional, and the worksheet’s warp-shuffle and byte-storage experiments are separate follow-on explorations.",
       intro: "To sum every pixel’s ink value across the handwriting gallery, the simplest kernel lets every thread `atomicAdd` straight into one global counter — creating a massive traffic jam. Today you will see how reducing inside each thread block first cuts 115,008 global atomic updates down to just 450.",
       sections: [
         section("Cut contention on a shared global counter", "An `atomicAdd` reads, adds, and writes back a memory address as one indivisible step so concurrent threads never overwrite each other’s updates. Even though the answer stays exact, firing tens of thousands of atomic updates at the exact same address forces threads to wait in line.", "In this lab, each block has 256 threads. For 513 inputs (3 blocks), the naive baseline executes 513 global `atomicAdd` operations. A block-tree reduction instead sums within `__shared__` memory using barriers and performs only 1 global `atomicAdd` per block — 3 total instead of 513 — while still producing the exact same integer sum."),
@@ -372,7 +358,6 @@
       ]
     },
     "3/4": {
-      workbench: "Keep the sparse worksheet handy as a reference for the two matrices (`karate.mtx` and `bcsstk14.mtx`) and both SpMV mappings. If you already saved all six matrix/RHS timings from Day 2, you can reuse them and jump straight to measuring setup cost in step 3.",
       intro: "A faster GPU kernel can still lose on a one-shot run if it takes longer to prepare its data structure. Today you will separate one-time setup cost from per-call kernel time and check when reusing a matrix pays back the setup — versus when changing the matrix or RHS count changes which kernel wins.",
       sections: [
         section("Calculate when repeated calls pay back setup cost", "Suppose Method A takes 0.5 ms to set up and 0.4 ms per call, while Method B takes 2.0 ms to set up and 0.1 ms per call. At 5 calls both take 2.5 ms; by call 6, Method B pulls ahead because each call saves 0.3 ms against a 1.5 ms setup gap.", "Notice the contrast: when two kernels share the *exact same* setup cost and have fixed per-call times, repeating identical calls only widens the gap — it can never flip the winner. Changing the RHS count inside a call is a different experiment because it changes the per-call kernel times themselves."),
@@ -386,7 +371,6 @@
       ]
     },
     "4/0": {
-      workbench: "Use the baseline render worksheet for the heatmap hotkeys and the tie-breaking rule for overlapping segments. Come back here to run the four timing workloads — you will edit the culling kernel on Day 3.",
       intro: "Launch an animated worm colony and trace how much work goes into shading a single pixel. The brute-force baseline tests every segment against every pixel, even in empty background water — today you will measure how fast that `pixels × segments` cost grows.",
       sections: [
         section("How a pixel picks its winning segment", "Each worm in this 2D scene is built from 24 thick line segments with rounded caps (capsules). Each GPU thread evaluates the center of one pixel, checks candidate segments, keeps the covering segment with the highest original segment ID, and shades that winner (uncovered pixels get the background color).", "Even a tiny 40 × 30 image with just 2 worms has 1,200 pixels and 48 segments — so the brute-force loop runs 57,600 pixel–segment tests per frame. Keep in mind that a test count measures work performed, not milliseconds directly."),
@@ -405,7 +389,6 @@
       ]
     },
     "4/1": {
-      workbench: "Your code edit today is the closest-point projection inside `capsule_oracle.py`. In the culling worksheet, read “Bounding box rejection” to preview how a cheap box test screens capsules before running this exact distance check. Come back here for the overlap test — you will edit `student.cuh` on Day 3.",
       intro: "Every curving worm is built from overlapping capsules. Before accelerating the renderer, you need an exact point-in-capsule test that handles the straight sides, the rounded endcaps, and overlapping front-to-back order cleanly.",
       sections: [
         section("Clamp the projection to the segment endpoints", "Consider a centerline segment from `(1, 1)` to `(4, 1)` with radius 1. For pixel sample `(3, 2)`, dropping a perpendicular onto the segment lands at `(3, 1)` (two-thirds of the way along), giving a squared distance of `1` — right on the rim, so it counts as a hit.", "Now test sample `(5, 1)` past the right end: projecting onto the *infinite* line gives a parameter `t > 1`. Clamping `t` to `[0, 1]` snaps the closest point back to endpoint `(4, 1)`, again giving squared distance `1`. Without that clamp, points far past either tip would falsely test against the infinite line and register as hits."),
@@ -425,7 +408,6 @@
       ]
     },
     "4/2": {
-      workbench: "Read “Share work across a tile” in the culling worksheet for a diagram of the 16 × 16 pixel tile and 128-segment batches. Follow this lesson’s save, live-reload (`R`), and pixel-check (`V`) loop after each change, then finish with the two odd-sized timing runs.",
       intro: "All 256 pixels inside a 16 × 16 tile almost always reject the exact same faraway worms. Today you will have the block test segment bounding boxes once per tile, build a shared survivor list, and run exact capsule math only on segments that actually reach the tile.",
       sections: [
         section("Bound every capsule conservatively", "Take a capsule from `(1, 2)` to `(4, 2)` with radius `1`. Expanding its endpoints by the radius gives an axis-aligned bounding box spanning `x = 0 .. 5` and `y = 1 .. 3`. A tile whose leftmost pixel center sits at `x = 8.5` lies completely outside that box, so every pixel in the tile can skip the capsule safely. Any tile whose bounds touch or overlap that box must still run the exact distance check.", "A bounding box is allowed to include empty corners (false positives only cost extra work), but it must never clip off a real rounded tip (a false negative deletes a valid hit and visibly bites chunks out of the silhouette)."),
@@ -444,7 +426,6 @@
       ]
     },
     "4/lighting": {
-      workbench: "In the Night Shift gallery, preview the station platform scene to spot the reflected destination lettering. Then come back to step 1 to trace its two ray segments in the live viewer. After both camera-angle checks and the final benchmark, import the CSV printed by PowerShell into your Notebook.",
       intro: "A bright destination sign hanging above the train platform appears reflected in a wet puddle below. To skip unreachable station bays without erasing that reflection, you have to apply bounding-box tests along the actual multi-bounce path light takes.",
       sections: [
         diagramSection("Primary and reflected rays visit different bays", {
@@ -472,7 +453,6 @@
       ]
     },
     "4/3": {
-      workbench: "The worst-case culling worksheet suggests extra renderer experiments you can try later. For today, sketch one worst-case scene on paper and measure the two fixed worm populations (`8` and `48` worms) in the guided exercise below — building a new spatial index is an optional extension.",
       intro: "Tile culling shines when every tile throws away almost all of the scene’s geometry. Crowd the screen with overlapping worms, and that advantage starts to shrink. Today you will measure exactly where building a tile list stops paying off.",
       sections: [
         section("Weigh the list-building overhead against saved tests", "Consider a 64-pixel tile and a scene with 20 segments. Brute-force search runs `64 × 20 = 1,280` exact pixel–segment tests. If tile culling keeps only 2 segments, it pays for 20 bounding-box tests plus `64 × 2 = 128` exact tests. If all 20 segments overlap that tile, however, you still run all 1,280 exact tests *plus* the overhead of testing boxes and writing the shared list.", "Because a bounding-box check and an exact capsule distance test have very different costs, always log `box_tests` and `pixel_candidates` in separate columns rather than lumping them into one count."),
@@ -494,7 +474,6 @@
       ]
     },
     "4/creature": {
-      workbench: "In the Night Shift gallery, inspect the Sluice 09 preview to spot both an exposed outer strand and a dense central tangle. Come back here for the two gate settings, exact-hit geometry checks, and timing runs, and import the printed CSV for each gate opening.",
       intro: "In Sluice 09 (a 3D ray-traced Night Shift scene shown below), animated worms move in 3D with 20 rounded links per worm. Wrapping every 5 consecutive links in a tighter group bounding box lets a ray skip 5 exact link tests at once — as long as those moving boxes stay updated every frame as the sluice shutter compresses the colony.",
       sections: [
         tableSection("Skip five links at a time with group boxes", {
@@ -521,7 +500,6 @@
       ]
     },
     "4/4": {
-      workbench: "Use the baseline worksheet to double-check what the kernel and host timers measure, and the worst-case worksheet to explain why culling helps less in dense scenes. Collect your fresh 101-frame datasets using the two runs below.",
       intro: "Wrap up Week 4 by assembling a rendering performance report another engineer can verify: pixel-identical output across two colony densities, plus enough frame samples (101 per mode) to separate an occasional slow spike from consistent frame time.",
       sections: [
         section("Read p95 tail latency alongside average throughput", "Sort all `N` frame durations from fastest to slowest. The nearest-rank 95th percentile (`p95`) is the `ceil(0.95 × N)`-th sorted sample (zero-based index `ceil(0.95 × N) − 1`). For 20 samples, `ceil(0.95 × 20) = 19`, so `p95` is the 19th sorted time: with eighteen 8 ms frames plus one 12 ms and one 20 ms frame, `p95` is 12 ms while overall throughput is `20 / 0.176 s ≈ 114 FPS`.", "Remember that the headless benchmark holds one frozen pose, discards warm-up frames, and stops its host timer once the pixel buffer returns to the CPU. Keep interactive live-window FPS labeled separately because it adds animation updates and display presentation."),

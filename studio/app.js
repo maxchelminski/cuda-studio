@@ -151,7 +151,7 @@ function courseRow(d) {
 
 function overview() {
   const d = next(), count = done(), dueCount = dueList().length;
-  root.innerHTML = `<div class="hero"><div><p class="kicker">Interactive CUDA course</p><h1>Algorithms <br><em>in motion.</em></h1><p class="lede">Turn matrix math, swarms, fluids, and tearable fabric into real GPU programs. Edit the CUDA kernel, inspect the live frame, and measure what your optimization actually bought.</p><div class="row"><a class="btn" href="${route(d)}">${count === days.length ? "Revisit the capstone" : count || Object.keys(state.records).length ? "Resume learning" : "Start the C++ on-ramp"} &rarr;</a><a class="btn sub" href="#course">Course map</a></div><p class="meta">5 C++ on-ramp sessions &nbsp;·&nbsp; 40 CUDA days &nbsp;·&nbsp; 4 Night Shift graphics studios &nbsp;·&nbsp; Verified on RTX 5070</p></div><figure class="hero-figure" style="margin:0"><a href="labs/nightshift/index.html"><span class="figtop">NIGHT SHIFT · CUDA RAY TRACING</span><img src="labs/nightshift/media/lighting-beauty.jpg" style="width:100%;display:block;aspect-ratio:1.72;object-fit:cover" alt="A late train and illuminated platform signs reflected in wet paving"><span class="figbar"><b>Night Shift</b><span>Explore four live CUDA scenes ↗</span></span></a></figure></div>
+  root.innerHTML = `<div class="hero"><div><p class="kicker">Interactive CUDA course</p><h1>Algorithms <br><em>in motion.</em></h1><p class="lede">Turn matrix math, swarms, fluids, and tearable fabric into real GPU programs. Edit the CUDA kernel, inspect the live frame, and measure what your optimization actually bought.</p><div class="row"><a class="btn" href="${route(d)}">${count === days.length ? "Revisit the capstone" : count || Object.keys(state.records).length ? "Resume learning" : "Start the C++ on-ramp"} &rarr;</a><a class="btn sub" href="#course">Course map</a></div><p class="meta">5 C++ on-ramp sessions &nbsp;·&nbsp; 40 CUDA days &nbsp;·&nbsp; 4 Night Shift graphics studios &nbsp;·&nbsp; Local NVIDIA GPU labs</p></div><figure class="hero-figure" style="margin:0"><a href="labs/nightshift/index.html"><span class="figtop">NIGHT SHIFT · CUDA RAY TRACING</span><img src="labs/nightshift/media/lighting-beauty.jpg" style="width:100%;display:block;aspect-ratio:1.72;object-fit:cover" alt="A late train and illuminated platform signs reflected in wet paving"><span class="figbar"><b>Night Shift</b><span>Explore four live CUDA scenes ↗</span></span></a></figure></div>
   <section class="section"><div class="section-head"><h2>Interactive labs</h2><a href="#labs">All labs &amp; explorers ↗</a></div><div class="grid">${card("#matrix", "Linear algebra", "Inside a matrix tile", "Step through a tiled matrix multiply and watch how threads reuse shared input values.", "Open explorer")}${card("#cloth", "Interactive physics", "Pull a knitted swatch", "Stretch or tear a mesh, then compare brute-force and spatial-grid search costs.", "Open experiment")}${card("#digits", "Real datasets", "Search handwritten digits", "Turn cosine similarity into a matrix product and inspect real retrieval accuracy.", "Inspect the gallery")}</div></section>
   <section class="section grid two"><div class="panel tint"><p class="kicker">Your progress</p><h3>${count} of ${days.length} sessions complete</h3><div class="progresstrack"><i style="width:${100 * count / days.length}%"></i></div><p class="small" style="margin:10px 0 0">${count === days.length ? "Course complete" : "Up next:"} &nbsp; ${link(route(d), title(d) + " · " + d.title)}</p></div><div class="panel"><p class="kicker">Dynamic review</p><h3>${dueCount ? `${dueCount} ${dueCount === 1 ? "review" : "reviews"} due today` : "Spaced review queue"}</h3><p class="small">${dueCount ? link("#notes", "Open your review queue →") : "Fresh parametric questions unlock the day after you finish a session, paced by how easy or hard they feel."}</p></div></section>`;
 }
@@ -178,7 +178,7 @@ function studioIntro(d) {
     const item = byId.get(id);
     return `<li>${link(route(item), title(item) + " · " + item.title)}${rec(item).done ? " <small>✓ Completed</small>" : ""}</li>`;
   }).join("");
-  return `<section class="panel studio-intro"><a href="${gallery}" aria-label="Inspect the ${esc(d.title)} scene"><img src="${base}media/${esc(d.scene)}-beauty.jpg" alt="" width="480" height="270"></a><div><h2>Scene preview</h2><p>Inspect the reference capture in the browser first, then launch the native CUDA viewer to edit the kernel and time your speedup.</p><div class="row">${link(gallery, "Open scene gallery ↗")}${link(base + "manual.html#" + d.scene, "Open scene manual ↗")}</div><h3>Builds on</h3><ul class="links">${prep}</ul></div></section>`;
+  return `<section class="panel studio-intro"><a href="${gallery}" aria-label="Inspect the ${esc(d.title)} scene"><img src="${base}media/${esc(d.scene)}-beauty.jpg" alt="" width="480" height="270"></a><div><h2>Scene preview</h2><p>Inspect the reference capture in the browser first, then launch the native CUDA viewer to edit the kernel and time your speedup.</p><div class="row">${link(gallery, "Open scene gallery ↗")}</div><h3>Builds on</h3><ul class="links">${prep}</ul></div></section>`;
 }
 
 function handoff(d) {
@@ -203,13 +203,10 @@ function weekRecall(d) {
 
 function dayView(d) {
   const r = rec(d), index = days.indexOf(d);
-  const links = d.scene
-    ? [["#notes", "Record or import benchmarks"], ["#setup", "Check CUDA workstation"], ["labs/nightshift/manual.html#measure", "Benchmarking guide"]]
-    : StudioGuides.related(d.wi, d.di);
   const sequence = `<nav class="section row lesson-nav" aria-label="Session navigation">${index ? `<a class="btn sub" href="${route(days[index - 1])}">&larr; ${esc(days[index - 1].title)}</a>` : ""}<span class="spacer"></span>${index + 1 < days.length ? `<a class="btn" href="${route(days[index + 1])}">Next: ${esc(days[index + 1].title)} &rarr;</a>` : `<a class="btn" href="#notes">Open notebook &rarr;</a>`}</nav>`;
   const body = LessonReader.view(d, r, {
     crumb: crumb("#course/" + d.wi, "Course map", title(d)),
-    storageFailed, link, links, resources,
+    storageFailed,
     studio: studioIntro(d),
     portfolio: Portfolio.checkpoint(d, {esc, link}),
     handoff: handoff(d),
@@ -377,28 +374,14 @@ function recallQueue() {
 function renderNotebookNote(raw) {
   const text = String(raw || "").replace(/\r\n/g, "\n").trim();
   if (!text) return "";
-  if (!/^### /m.test(text)) return `<p class="read">${esc(text)}</p>`;
-  const headingRe = /^### (.+)$/gm;
-  const matches = [];
-  let m;
-  while ((m = headingRe.exec(text)) !== null) {
-    matches.push({index: m.index, end: m.index + m[0].length, heading: m[1].trim()});
-  }
-  const parts = [];
-  const pre = text.slice(0, matches[0].index).trim();
-  if (pre) parts.push(`<p class="read">${esc(pre)}</p>`);
-  for (let i = 0; i < matches.length; i++) {
-    const cur = matches[i];
-    const nextIdx = i + 1 < matches.length ? matches[i + 1].index : text.length;
-    let body = text.slice(cur.end, nextIdx).replace(/^\n+/, "").replace(/\n+$/, "");
-    let promptHtml = "";
-    const pm = body.match(/^>\s*Prompt:\s*([^\n]+)(?:\n|$)/);
-    if (pm) {
-      promptHtml = `<p class="note-prompt-line">${esc(pm[1].trim())}</p>`;
-      body = body.slice(pm[0].length).replace(/^\n+/, "");
-    }
-    parts.push(`<div class="note-section"><h4>${esc(cur.heading)}</h4>${promptHtml}${body ? `<p class="read">${esc(body)}</p>` : ""}</div>`);
-  }
+  const blocks = LessonReader._stepNoteHelpers.parseNoteBlocks(text);
+  if (!blocks.some(b => b.type !== "preamble")) return `<p class="read">${esc(text)}</p>`;
+  const parts = blocks.map(b => {
+    if (b.type === "preamble") return `<p class="read">${esc(b.text.trim())}</p>`;
+    const heading = b.header.replace(/^###\s+/, "");
+    const {prompt, body} = LessonReader._stepNoteHelpers.splitPromptLine(b.body);
+    return `<div class="note-section"><h4>${esc(heading)}</h4>${prompt ? `<p class="note-prompt-line">${esc(prompt)}</p>` : ""}${body ? `<p class="read">${esc(body)}</p>` : ""}</div>`;
+  });
   return `<div class="note-structured">${parts.join("")}</div>`;
 }
 
@@ -412,7 +395,7 @@ function notebook() {
   root.innerHTML = h("Learning record", "Lab notebook", "Track dynamic spaced reviews, saved measurements, and your lesson notes. Everything saves in this browser—export a JSON backup whenever you want a portable copy.") +
   `<div class="controls"><button type="button" id="export">Export notebook</button><label class="file">Import or merge notebook &nbsp;<input type="file" id="import" accept=".json,application/json"></label></div>${copies.length ? `<section class="panel"><h2>Notebook recovery</h2><p>${readFailed ? "Download the unreadable original for recovery. Import a valid notebook to resume saving here." : "These originals were preserved when a valid notebook was imported."}</p>${copies.map((_, i) => `<button type="button" class="sub" data-copy="${i}">Download backup ${i + 1}</button>`).join(" ")}</section>` : ""}
   ${recallQueue()}
-  <section class="section panel"><h2>Record a benchmark</h2><details class="bench-import"><summary>Import a native scene benchmark CSV</summary><p>Import a completed Night Shift, Swarm, Knit, or Flow benchmark CSV, or try the <a href="labs/nightshift/media/benchmark.csv" download>sample four-scene benchmark</a>.</p>${pre(["& {", "    $rows = @(python -B labs/nightshift/nightshift.py --scene lighting --bench --trials 9)", "    if ($LASTEXITCODE -ne 0) { throw 'Benchmark failed. Check the CUDA output above.' }", "    $out = 'lighting-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.csv'", "    $rows | Out-File -Encoding utf8 -NoClobber -ErrorAction Stop $out", "    Get-Item -LiteralPath $out", "}"].join("\n"))}<label>Benchmark CSV <input id="bench-file" type="file" accept=".csv,text/csv"></label></details><form id="runform"><div class="grid two">${[["lab", "Lab", "Swarm"], ["input", "Workload and hardware", "768×448, 56 worms, RTX 5070"], ["variant", "Kernel or variant", "Student · tile 16"], ["ms", "Median milliseconds", "0.42"], ["check", "Correctness and timing scope", "IDs match · CUDA events · 41 samples"]].map(([n, l, p]) => `<label>${l}<input required style="display:block;width:100%" name="${n}" ${n === "ms" ? 'type="number" min="0.000001" step="any"' : ""} placeholder="${p}"></label>`).join("")}</div><button style="margin-top:14px">Save measurement</button></form>
+  <section class="section panel"><h2>Record a benchmark</h2><details class="bench-import"><summary>Import a native scene benchmark CSV</summary><p>Import a completed Night Shift, Swarm, Knit, or Flow benchmark CSV, or try the <a href="labs/nightshift/media/benchmark.csv" download>sample four-scene benchmark</a>.</p>${pre(["& {", "    $rows = @(python -B labs/nightshift/nightshift.py --scene lighting --bench --trials 9)", "    if ($LASTEXITCODE -ne 0) { throw 'Benchmark failed. Check the CUDA output above.' }", "    $out = 'lighting-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.csv'", "    $rows | Out-File -Encoding utf8 -NoClobber -ErrorAction Stop $out", "    Get-Item -LiteralPath $out", "}"].join("\n"))}<label>Benchmark CSV <input id="bench-file" type="file" accept=".csv,text/csv"></label></details><form id="runform"><div class="grid two">${[["lab", "Lab", "Swarm"], ["input", "Workload and hardware", "768×448, 56 worms, NVIDIA GPU"], ["variant", "Kernel or variant", "Student · tile 16"], ["ms", "Median milliseconds", "0.42"], ["check", "Correctness and timing scope", "IDs match · CUDA events · 41 samples"]].map(([n, l, p]) => `<label>${l}<input required style="display:block;width:100%" name="${n}" ${n === "ms" ? 'type="number" min="0.000001" step="any"' : ""} placeholder="${p}"></label>`).join("")}</div><button style="margin-top:14px">Save measurement</button></form>
   ${state.runs.length ? `<div class="tablewrap"><table><thead><tr><th>Lab / workload</th><th>Variant</th><th>Median ms</th><th>Check</th></tr></thead><tbody>${state.runs.slice().reverse().map(v => `<tr><td><b>${esc(v.lab)}</b><br>${esc(v.input)}</td><td>${esc(v.variant)}</td><td>${esc(v.ms)}</td><td>${esc(v.check)}</td></tr>`).join("")}</tbody></table></div>` : ""}</section>
   ${Portfolio.listing({rec, byId, link, esc})}
   <section class="section"><h2>Lesson notes</h2><div class="stack">${entries.length ? entries.map(d => `<div class="panel"><span class="meta">${esc(title(d))}</span><h3>${link(route(d), d.title)}</h3>${rec(d).note ? renderNotebookNote(rec(d).note) : `<p class="read">${esc(rec(d).done ? "Completed (no written note yet)." : rec(d).steps?.length ? rec(d).steps.length + " practice steps checked off." : rec(d).choice != null ? "Knowledge check answered." : "")}</p>`}${LessonPractice.progress(d, rec(d))}</div>`).join("") : "<p class=\"dim\">Your lesson notes will show up here as you work through the course.</p>"}</div></section>`;

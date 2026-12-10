@@ -614,10 +614,6 @@ const LessonReader = (function() {
       </details>`;
   }
 
-  function sidebarToolItem([url, label]) {
-    return `<li><a href="${escape(url)}" target="_blank" rel="noopener">${escape(label)} ↗</a></li>`;
-  }
-
   // Exact 0-based step placement for lesson-level hints, reference listings, and code-edit worked answers so nothing sits orphaned out of order at the bottom.
   const STEP_HELP = {
     "0/0": {hint: 1, solution: 1},
@@ -684,8 +680,7 @@ const LessonReader = (function() {
     "5/4": {3: [{match: "openai"}]},
     "6/0": {1: [{url: "#cloth", label: "Browser cloth swatch"}]},
     "6/3": {1: [{url: "#cloth", label: "Fabric brush (browser swatch)"}]},
-    "7/2": {0: [{match: "79b"}, {url: "labs/blackwell/README.html#cutlass-79b", label: "Blackwell 79b worksheet"}]},
-    "7/3": {3: [{url: "labs/pipeline/README.html#timeline", label: "Pipeline timeline worksheet"}]}
+    "7/2": {0: [{match: "79b"}]}
   };
 
   function renderStepLinks(d, stepIndex) {
@@ -832,8 +827,8 @@ const LessonReader = (function() {
       ["Shared setup", "When P and U match, faster per-call kernel always wins"],
       ["Compare", "Match matrix, RHS count, and passing error ratio"]
     ]},
-    "7/0": {title: "RTX 5070 Roofline formulas", rows: [
-      ["GPU target", "RTX 5070 · compute_cap 12.0 (-arch=sm_120)"],
+    "7/0": {title: "GPU Roofline formulas", rows: [
+      ["GPU target", "Match your GPU’s compute_cap (e.g. 12.0 → -arch=sm_120)"],
       ["Vec add bytes", "12 useful B/elem (read A, read B, write C)"],
       ["Useful GB/s", "(bytes_per_elem × n) / (ms × 1e6)"],
       ["GEMM GFLOP/s", "(2 × M × N × K) / (ms × 1e6)"],
@@ -962,9 +957,15 @@ const LessonReader = (function() {
     return blocks;
   }
 
-  const PROMPT_LINE_RE = /^>\s*Prompt:\s*[^\n]*(?:\n|$)/;
+  const PROMPT_LINE_RE = /^>\s*Prompt:\s*([^\n]*)(?:\n|$)/;
+  function splitPromptLine(rawBody) {
+    const text = String(rawBody ?? "");
+    const pm = text.match(PROMPT_LINE_RE);
+    if (!pm) return {prompt: "", body: text};
+    return {prompt: pm[1].trim(), body: text.slice(pm[0].length).replace(/^\n+/, "")};
+  }
   function stripPromptLine(body) {
-    return String(body ?? "").replace(PROMPT_LINE_RE, "").replace(/^\n+/, "").trim();
+    return splitPromptLine(body).body.trim();
   }
 
   function extractStepNote(fullNote, stepNum) {
@@ -1073,13 +1074,8 @@ const LessonReader = (function() {
   }
 
   function renderPriorCard(heading, rawBody, highlight = false) {
-    let body = rawBody;
-    let promptHtml = "";
-    const pm = body.match(/^>\s*Prompt:\s*([^\n]+)(?:\n|$)/);
-    if (pm) {
-      promptHtml = `<p class="prior-note-prompt">${escape(pm[1].trim())}</p>`;
-      body = body.slice(pm[0].length).replace(/^\n+/, "");
-    }
+    const {prompt, body} = splitPromptLine(rawBody);
+    const promptHtml = prompt ? `<p class="prior-note-prompt">${escape(prompt)}</p>` : "";
     return `<div class="prior-note-card${highlight ? " is-target" : ""}"><h4>${escape(heading)}</h4>${promptHtml}${body ? `<pre class="prior-note-pre">${escape(body)}</pre>` : ""}</div>`;
   }
 
@@ -1215,7 +1211,7 @@ const LessonReader = (function() {
       <button type="button" class="text-action shell-hide-btn" data-hide-shell-help>Hide permanently</button>
       <details class="shell-help shell-setup-help"><summary>PowerShell &amp; editor help</summary>
         <div class="shell-help-grid">
-          ${!isPrimer ? `<div><h4>Where do I run these commands?</h4><p>Open <code>G:\\CUDA-Studio</code> in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></div>` : ""}
+          ${!isPrimer ? `<div><h4>Where do I run these commands?</h4><p>Open your cloned <code>cuda-studio</code> folder in File Explorer and double-click <code>Course PowerShell.cmd</code>. Wait for the prompt ending in <code>&gt;</code>, paste a command, and press Enter.</p></div>` : ""}
           <div><h4>Switch code editor</h4><p>Edit commands open VS Code by default. To use Notepad++ in this PowerShell window instead, run:</p>${snippet("$env:CUDA_COURSE_EDITOR = 'Notepad++'", "Course PowerShell", true)}</div>
         </div>
       </details>
@@ -1255,7 +1251,6 @@ const LessonReader = (function() {
 
     const readingDrawer = LessonPractice.after(d, inline, escape);
 
-    const oldExplanation = d.wi ? `<details class="lesson-reveal"><summary>Additional background notes</summary>${paragraphs(d.lesson.split(/\n\s*\n/))}</details>` : "";
     const reminder = d.id === "0/0" ? "" : `<details class="lesson-reveal"><summary>Quick warm-up recall question</summary><p>${inline(d.recall)}</p>${predictions(d, "recall", "reader")}<details><summary>Show answer</summary><p>${inline(LESSON_RECALL_ANSWERS[d.id])}</p></details></details>`;
     const followup = LessonPractice.followupChecks(d);
     const visualContent = visual(d) || ui.studio;
@@ -1272,7 +1267,6 @@ const LessonReader = (function() {
       sections.slice(1).join(""),
       LessonPractice.assignedReading(d, inline, escape),
       followup,
-      oldExplanation,
       reminder,
       readingDrawer,
       nextExercise
@@ -1617,5 +1611,5 @@ const LessonReader = (function() {
     };
   }
 
-  return {view, bind, optionalChallenge, _stepNoteHelpers: {extractStepNote, upsertStepNote, hasStepNote}};
+  return {view, bind, optionalChallenge, _stepNoteHelpers: {parseNoteBlocks, splitPromptLine, extractStepNote, upsertStepNote, hasStepNote}};
 })();

@@ -119,7 +119,7 @@ window.LESSON_NOTE_PROMPTS = {
     1: {
       prompt: "Save your GPU, scene settings, 5 timing batches, and live FPS (on its own line).",
       guidance: "Keep `kernel_p50_ms`, `host_p50_ms`, and live viewport FPS strictly separated so you never compare mismatched clocks.",
-      template: "GPU & settings: RTX 5070, 320x180, 16 worms\n5 headless batches (kernel_p50_ms / host_p50_ms):\n1: \n2: \n3: \n4: \n5: \nLive interactive viewer FPS (separate): "
+      template: "GPU & settings: <your GPU>, 320x180, 16 worms\n5 headless batches (kernel_p50_ms / host_p50_ms):\n1: \n2: \n3: \n4: \n5: \nLive interactive viewer FPS (separate): "
     },
     2: {
       prompt: "Save your median, mean, throughput, and average-FPS answers for `[8, 8, 9, 9, 16]` ms.",
@@ -994,7 +994,7 @@ window.LESSON_NOTE_PROMPTS = {
     3: {
       prompt: "Log your fresh-window reproduction run from the repo root.",
       guidance: "Record the exact input, command(s), correctness output, and fresh timing side by side with your earlier range.",
-      template: "Fresh PowerShell run from G:\\CUDA-Studio:\n- Input & command: \n- Correctness output: \n- Fresh timing vs. prior range: "
+      template: "Fresh PowerShell run from the course folder:\n- Input & command: \n- Correctness output: \n- Fresh timing vs. prior range: "
     }
   },
   "8/4": {

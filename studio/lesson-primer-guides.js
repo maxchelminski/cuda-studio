@@ -61,7 +61,7 @@
           actions: [
             {
               title: "Open Course PowerShell",
-              body: ["Press `Win + E` to open File Explorer, go to `G:\\CUDA-Studio`, and double-click `Course PowerShell.cmd` (if Windows hides file extensions, it appears as `Course PowerShell`).", "Wait until you see a prompt like `PS G:\\CUDA-Studio>` — that's where you'll paste commands."]
+              body: ["Press `Win + E` to open File Explorer, go to your cloned `cuda-studio` folder, and double-click `Course PowerShell.cmd` (if Windows hides file extensions, it appears as `Course PowerShell`).", "Wait until you see a PowerShell prompt inside your course folder ending in `>` — that's where you'll paste commands."]
             },
             {
               title: "Compile and run Exercise 1",

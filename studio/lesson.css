@@ -327,12 +327,6 @@
   color: var(--ink-soft);
 }
 
-.reader .reading-drawer .drawer-group + .drawer-group {
-  margin-top: 0.9rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--rule);
-}
-
 .reader .reading-drawer h4 {
   font: 700 0.76rem/1.3 var(--mono);
   text-transform: uppercase;
@@ -493,12 +487,6 @@
   color: var(--ink-soft);
 }
 
-.reader .other-reading {
-  margin-top: 0.85rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--rule);
-}
-
 /* Concept sections & inline visuals */
 .reader .concept-section {
   min-width: 0;
@@ -533,81 +521,6 @@
   white-space: pre-wrap;
   color: var(--ink-soft);
   font-size: 0.92rem;
-}
-
-/* Sidebar cards */
-.reader .reader-tools,
-.exercise-progress {
-  padding: 1rem 1.15rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  overflow-wrap: anywhere;
-  box-shadow: var(--shadow-sm);
-}
-
-.reader-tools h3, .exercise-progress h3 {
-  font-size: 0.98rem;
-  margin: 0 0 0.5rem;
-  color: var(--ink);
-}
-
-.reader-tools h4 {
-  margin-top: 0.9rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--rule);
-  font: 700 0.78rem/1.3 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-
-.reader-tools .workbench-help {
-  margin: 0 0 0.6rem;
-  font-size: 0.84rem;
-  line-height: 1.48;
-  color: var(--muted);
-}
-
-.reader-tools .links {
-  margin: 0;
-  padding-left: 1.1rem;
-}
-
-.reader-tools .links li {
-  margin: 0.45rem 0;
-}
-
-.reader-tools .wb-copy {
-  display: inline-flex;
-  margin-left: 0.35rem;
-  padding: 0.14rem 0.45rem;
-  font: 600 0.72rem/1.3 var(--mono);
-  background: var(--surface-soft);
-  border: 1px solid var(--line-strong);
-  color: var(--ink-soft);
-  border-radius: 4px;
-  vertical-align: middle;
-}
-
-.reader-tools .wb-copy:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.exercise-progress p, .reader-tools a {
-  font-size: 0.9rem;
-}
-
-.exercise-progress .progresstrack {
-  margin: 0.45rem 0 0.75rem;
-}
-
-.exercise-progress button {
-  font-size: 0.86rem;
-  padding: 0.45rem 0.75rem;
-  width: 100%;
 }
 
 /* Practice brief & step cards */
@@ -932,17 +845,6 @@
 
 .reader .lesson-table .rdiv {
   border-top: 2px solid #8aa693;
-}
-
-.reader .lesson-table-card.controls-table td {
-  white-space: normal;
-  text-align: left;
-  font-family: inherit;
-}
-
-.reader .lesson-table-card.controls-table th[scope="row"] {
-  font-family: var(--mono);
-  white-space: nowrap;
 }
 
 .reader .lesson-table-card.matrix-table,
@@ -1720,13 +1622,6 @@
 
 /* Responsive */
 @media (max-width: 860px) {
-  .reading-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.4rem;
-  }
-  .reader .lesson-aside {
-    position: static;
-  }
   .reader .practice-brief {
     grid-template-columns: 1fr;
   }

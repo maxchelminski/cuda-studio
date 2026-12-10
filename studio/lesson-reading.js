@@ -5,10 +5,6 @@
   const assigned = (index, focus, label) => ({index, focus, ...(label ? {label} : {})});
   const reading = (url, label, focus) => ({url, label, focus});
   const plan = (first, followup) => ({before: [first], after: followup ? [followup] : []});
-  const numerical = (anchor, label, focus) => reading("labs/compute/README.html#" + anchor, label, focus);
-  const knit = (anchor, label, focus) => reading("labs/knit/README.html#" + anchor, label, focus);
-  const flow = (anchor, label, focus) => reading("labs/flow/README.html#" + anchor, label, focus);
-  const swarm = (anchor, label, focus) => reading("labs/render/README.html#" + anchor, label, focus);
   const best = (anchor, label, focus) => reading("https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#" + anchor, label, focus);
 
   window.LESSON_READING = {
@@ -108,7 +104,6 @@
       assigned(1, "Ctrl+F `Roofline` in the Nsight Compute Profiling Guide. Read the short overview of how the Roofline chart plots a kernel against memory-bandwidth and compute ceilings, then stop.")
     ),
     "2/4": plan(
-      numerical("timing", "Numeric workbench · The measurement contract", "Jumps straight to `#timing`. Read the 1-paragraph timing contract showing exactly what sits between the start and stop CUDA events."),
       assigned(0, "Ctrl+F `cublasGemmEx` in the cuBLAS docs. Skim just the `computeType` parameter table (comparing `CUBLAS_COMPUTE_32F` vs. `CUBLAS_COMPUTE_32F_FAST_TF32`), then stop.")
     ),
 
@@ -124,20 +119,16 @@
       assigned(0, "Ctrl+F `39.1 Introduction` to read the 2-paragraph definition of inclusive vs. exclusive scan, then Ctrl+F `39.3.1 Stream Compaction` and read just the 4-row compaction diagram. Stop there—skip the bank-conflict code for now.")
     ),
     "3/3": plan(
-      numerical("ink-reduction", "Numeric workbench · Count real ink", "Jumps straight to `#ink-reduction`. Read how the naive atomic baseline works and why combining partial sums inside each block cuts global atomics."),
       assigned(1, "Open the PDF to slides 8–12 (`Reduction #1` and `Reduction #2`) to see how threads combine partial sums in shared memory before writing one result per block, then stop.")
     ),
     "3/4": plan(
-      numerical("sparse-matrix", "Numeric workbench · Sparse workloads", "Jumps straight to `#sparse-matrix`. Review the two sparse datasets and note which costs happen once (format conversion) vs. on every multiply."),
       assigned(2, "Open the PDF and Ctrl+F `CSR` in the Results/Discussion section (Section 4) to see one real example of how row-length skew affects scalar vs. vector CSR.")
     ),
 
     "4/0": plan(
-      swarm("baseline", "Swarm manual · Establish a baseline", "Jumps straight to `#baseline`. Read the short walkthrough showing why brute-force testing multiplies `pixels × segments`."),
       assigned(1, "Ctrl+F `32.1` or `broad-phase` at the top of GPU Gems Chapter 32. Read only the first 3 paragraphs explaining broad-phase (cheap rejection) vs. narrow-phase (exact hit test), then stop.")
     ),
     "4/1": plan(
-      swarm("conservative-cull", "Swarm manual · A safe bounding box", "Jumps straight to `#conservative-cull`. Read the short capsule AABB explanation and check how radius pads both ends of a segment."),
       assigned(1, "Ctrl+F `2.2. Operations and Accuracy` and read the 2 paragraphs on rounding error—enough to see why a pixel sitting right on a capsule edge can flip if two formulas round differently.")
     ),
     "4/2": plan(
@@ -154,7 +145,6 @@
       assigned(0, "Look at Figure 7.2 at the top of `7.3 Bounding Volume Hierarchies` and note the invariant: every parent bounding box must completely enclose all geometry inside its children. Stop there.")
     ),
     "4/4": plan(
-      numerical("timing", "Numeric workbench · Draw a timing boundary", "Jumps straight to `#timing`. Read the short timing-scope checklist so you separate GPU kernel time from end-to-end host frame time."),
       assigned(0, "Ctrl+F `CUDA` or `Timeline` in the Nsight Systems User Guide TOC and skim the brief overview of how CPU API calls, H2D/D2H copies, and GPU kernels line up on one timeline.")
     ),
 
@@ -162,7 +152,6 @@
       assigned(0, "Ctrl+F `38.3.5 Solution of Poisson Equations` in GPU Gems Chapter 38. Read just the Jacobi iteration formula (updating each cell from its 4 neighbors + source) and stop before Section 38.3.6.")
     ),
     "5/1": plan(
-      flow("fused-sweeps", "Ink Tunnel · Reuse a stencil across sweeps", "Jumps straight to `#fused-sweeps`. Read how fusing two sweeps expands the required halo from 1 cell to 2 cells around the tile."),
       assigned(1, "Ctrl+F `Memory Workload Analysis` in the Nsight Compute Profiling Guide to see which memory counters separate global DRAM reads from on-chip shared memory.")
     ),
     "5/2": plan(
@@ -171,10 +160,9 @@
     "5/3": plan(
       assigned(0, "Ctrl+F `38.3.8 Putting It All Together` (or `Projection` in 38.2.4) in GPU Gems Chapter 38. Read the 3-step projection summary: compute divergence, solve Poisson for pressure, subtract pressure gradient. Stop there.")
     ),
-    "5/4": {before: [
-      flow("vortex-refinement", "Ink Tunnel · Vortex refinement", "Jumps straight to `#vortex-refinement`. Read how coarse and fine grids are compared against the analytic Taylor–Green vortex decay at equal physical time."),
+    "5/4": plan(
       assigned(1, "Ctrl+F `The result` on the OpenAI post and read just the first paragraph to note the spatial dimension (3D) and external forcing term—contrasting it with our 2D unforced vortex.")
-    ], after: []},
+    ),
 
     "6/0": plan(
       assigned(0, "Open the PDF to page 3, `Figure 2` (Distance constraint projection) and the 1 paragraph right beside it showing how two vertices move toward/away from each other weighted by inverse mass. Stop there.")
@@ -184,19 +172,15 @@
       assigned(1, "Ctrl+F `Racecheck Tool` in the Compute Sanitizer docs and read the first paragraph noting that `racecheck` detects shared-memory hazards (not global-memory races). Stop there.")
     ),
     "6/2": plan(
-      knit("local-gather", "Knit manual · Gather from incident edges", "Jumps straight to `#local-gather`. Read how switching from edge-scatter to vertex-gather eliminates write races."),
       assigned(1, "Optional callback: compare the 8-slot neighbor list per vertex with the CSR row-slice idea from Week 3.")
     ),
     "6/3": plan(
-      knit("tear-strain", "Knit manual · The tensile tear rule", "Jumps straight to `#tear-strain`. Read the exact fractional strain formula `(d - L) / L` and notice why compression (`d < L`) gives negative strain and never triggers a tensile tear."),
       assigned(0, "Revisit `Figure 2` (page 3) to see what stops happening once an edge’s active flag flips to `0`.")
     ),
     "6/textile": plan(
-      reading("labs/nightshift/manual.html#textile", "Selvedge field manual · Pull and rotate", "Jumps straight to `#textile`. Read the 3-step pull, orbit, and reset instructions before launching the live viewer."),
       assigned(0, "Read only the 1-paragraph Abstract on the Eurographics page to separate yarn-level visual shading from our interactive tearing state.")
     ),
     "6/4": plan(
-      knit("physical-error", "Knit manual · Speed and physical error", "Jumps straight to `#physical-error`. Review the strain and position-delta checks used to make sure a faster solver didn’t turn stiff knit into rubber."),
       assigned(0, "Ctrl+F `stiffness` in Section 3.3 of the Position Based Dynamics PDF (2 short paragraphs) explaining why fewer solver iterations make cloth look artificially stretchier. Stop there.")
     ),
 
@@ -209,15 +193,12 @@
       assigned(2, "Optional book reference: Chapter 9, reduced-precision section (FP16 / BF16 / TF32 tradeoffs). Connect it to the smallest top-1 vs. runner-up margin in your digit dataset.", "Fregly · Chapter 9, reduced precision")
     ),
     "7/2": plan(
-      reading("https://raw.githubusercontent.com/NVIDIA/cutlass/v4.2.1/examples/79_blackwell_geforce_gemm/79b_blackwell_geforce_nvfp4_nvfp4_gemm.cu", "NVIDIA CUTLASS 79b · Read the example source", "Read the top header comment, then Ctrl+F `using ElementA` and `using ElementAccumulator`. Note the FP4 input types, block scale-factor type, and FP32 accumulator, then stop—skip the template boilerplate."),
-      reading("labs/blackwell/README.html#reconstruction", "Blackwell lab · Reconstruction error", "Jumps straight to `#reconstruction`. Read how per-16-element block scale factors limit quantization error on real digit vectors.")
+      reading("https://raw.githubusercontent.com/NVIDIA/cutlass/v4.2.1/examples/79_blackwell_geforce_gemm/79b_blackwell_geforce_nvfp4_nvfp4_gemm.cu", "NVIDIA CUTLASS 79b · Read the example source", "Read the top header comment, then Ctrl+F `using ElementA` and `using ElementAccumulator`. Note the FP4 input types, block scale-factor type, and FP32 accumulator, then stop—skip the template boilerplate.")
     ),
     "7/3": plan(
-      reading("labs/pipeline/README.html#slot-lifetime", "Pipeline manual · Follow one buffer slot", "Jumps straight to `#slot-lifetime`. Trace the 3-stage lifecycle (H2D copy → kernel → D2H copy) for one pinned buffer slot to see why reusing it early corrupts data."),
       assigned(1, "Ctrl+F `CUDA` in the Nsight Systems User Guide and skim the timeline screenshot showing overlapping `memcpy` and kernel rows across two streams.")
     ),
     "7/4": plan(
-      numerical("digit-retrieval", "Numeric workbench · Compare two precision policies", "Jumps straight to `#digit-retrieval`. Review the exact numeric error and top-1 label agreement metrics reported for FP32 vs. TF32."),
       assigned(1, "Ctrl+F `cublasGemmEx` in the cuBLAS docs and check the `computeType` flag names so your recommendation cites the exact API mode.")
     ),
 
@@ -242,7 +223,6 @@
       assigned(1, "Revisit the single Nsight Compute counter you chose on Day 3 and predict which direction it moves on your adversarial stress input.")
     ),
     "8/4": plan(
-      numerical("benchmark-diary", "Numeric workbench · Benchmark diary", "Jumps straight to `#benchmark-diary`. Use the reporting checklist there to structure your final 2-page report or 5-minute walkthrough."),
       assigned(0, "Look at one `README.md` in the companion repo to model how to write a one-command reproduction block for an outside reader.")
     )
   };
