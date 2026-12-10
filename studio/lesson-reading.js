@@ -94,12 +94,10 @@
     ),
 
     "2/0": plan(
-      assigned(0, "Read only the `Dataset Information` / `Additional Information` blurb (~2 short paragraphs) explaining how 32×32 bitmaps were downsampled into 8×8 grids of integers `0..16`. Stop there—no need to download anything, the dataset is already bundled."),
-      numerical("digit-retrieval", "Numeric workbench · Digit retrieval", "Jumps straight to `#digit-retrieval`. Read the short section on how the lab picks top-1 matches vs. checking individual dot-product scores.")
+      assigned(0, "Read only the `Dataset Information` / `Additional Information` blurb (~2 short paragraphs) explaining how 32×32 bitmaps were downsampled into 8×8 grids of integers `0..16`. Stop there—no need to download anything, the dataset is already bundled.")
     ),
     "2/1": plan(
-      reading("https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/3484e876d81aba07911a1109f5b5e81e_MIT6_006F11_lec21.pdf#page=2", "MIT 6.006 · Parenthesization, page 2", "Opens directly to page 2. Read only the 3-matrix example (`A·B·C`) comparing `(AB)C` vs. `A(BC)` scalar multiplication counts, then stop at the bottom of page 2."),
-      numerical("matrix-chain", "Numeric workbench · Two matrix-chain shapes", "Jumps straight to `#matrix-chain`. Compare the table’s temporary buffer sizes with your own hand math.")
+      reading("https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/3484e876d81aba07911a1109f5b5e81e_MIT6_006F11_lec21.pdf#page=2", "MIT 6.006 · Parenthesization, page 2", "Opens directly to page 2. Read only the 3-matrix example (`A·B·C`) comparing `(AB)C` vs. `A(BC)` scalar multiplication counts, then stop at the bottom of page 2.")
     ),
     "2/2": plan(
       assigned(0, "This link jumps directly to `Shared Memory in Matrix Multiplication (C = AB)`. Read the tiled `MatMulKernel` code and the 2-tile diagram right beside it—trace how many threads reuse a single loaded value of `A` before `__syncthreads()` swaps tiles. Stop at the end of that subsection."),
@@ -143,16 +141,14 @@
       assigned(1, "Ctrl+F `2.2. Operations and Accuracy` and read the 2 paragraphs on rounding error—enough to see why a pixel sitting right on a capsule edge can flip if two formulas round differently.")
     ),
     "4/2": plan(
-      assigned(0, "Ctrl+F `32.2` (Spatial Subdivision) in Chapter 32. Read just the opening 2 paragraphs on binning objects into grid cells/tiles and why a conservative (slightly loose) bound is safe while a too-tight bound drops real hits. Stop there."),
-      swarm("shared-tile", "Swarm manual · Shared candidates", "Jumps straight to `#shared-tile`. Trace the two `__syncthreads()` barriers around the tile’s shared candidate array.")
+      assigned(0, "Ctrl+F `32.2` (Spatial Subdivision) in Chapter 32. Read just the opening 2 paragraphs on binning objects into grid cells/tiles and why a conservative (slightly loose) bound is safe while a too-tight bound drops real hits. Stop there.")
     ),
     "4/lighting": plan(
       assigned(0, "Ctrl+F `7.3 Bounding Volume Hierarchies` and look at the opening BVH tree diagram (Figure 7.2) plus the 2 paragraphs beside it showing how missing a parent box skips its entire subtree. Stop before the build algorithm."),
       assigned(1, "Skim only the opening 2 paragraphs on how microfacet roughness spreads reflections from mirror-sharp to blurry—skip the distribution equations.")
     ),
     "4/3": plan(
-      assigned(0, "Ctrl+F `32.2` in Chapter 32 and skim the short note on spatial-grid limitations when many objects cluster into the exact same cell. Stop once you see why dense overlap defeats culling."),
-      swarm("worst-case", "Swarm manual · An unfavorable scene", "Jumps straight to `#worst-case`. Compare the hostile scene parameters listed there with your own test.")
+      assigned(0, "Ctrl+F `32.2` in Chapter 32 and skim the short note on spatial-grid limitations when many objects cluster into the exact same cell. Stop once you see why dense overlap defeats culling.")
     ),
     "4/creature": plan(
       assigned(0, "Look at Figure 7.2 at the top of `7.3 Bounding Volume Hierarchies` and note the invariant: every parent bounding box must completely enclose all geometry inside its children. Stop there.")
@@ -163,16 +159,14 @@
     ),
 
     "5/0": plan(
-      assigned(0, "Ctrl+F `38.3.5 Solution of Poisson Equations` in GPU Gems Chapter 38. Read just the Jacobi iteration formula (updating each cell from its 4 neighbors + source) and stop before Section 38.3.6."),
-      flow("stencil-trace", "Ink Tunnel · Trace the stencil by hand", "Jumps straight to `#stencil-trace`. Walk through the tiny 5×5 stencil table showing how pressure spreads 1 cell per sweep.")
+      assigned(0, "Ctrl+F `38.3.5 Solution of Poisson Equations` in GPU Gems Chapter 38. Read just the Jacobi iteration formula (updating each cell from its 4 neighbors + source) and stop before Section 38.3.6.")
     ),
     "5/1": plan(
       flow("fused-sweeps", "Ink Tunnel · Reuse a stencil across sweeps", "Jumps straight to `#fused-sweeps`. Read how fusing two sweeps expands the required halo from 1 cell to 2 cells around the tile."),
       assigned(1, "Ctrl+F `Memory Workload Analysis` in the Nsight Compute Profiling Guide to see which memory counters separate global DRAM reads from on-chip shared memory.")
     ),
     "5/2": plan(
-      assigned(0, "Open the PDF and Ctrl+F `residual` in Section 4 (Method of Steepest Descent, around page 6). Read the 2-paragraph definition of `r = b - Ax` vs. error `e = x - x*`, then stop—no need to read the proofs."),
-      numerical("pressure-target", "Numeric workbench · Stop at a physical target", "Jumps straight to `#pressure-target`. Review how to compare two solvers at the exact same relative residual.")
+      assigned(0, "Open the PDF and Ctrl+F `residual` in Section 4 (Method of Steepest Descent, around page 6). Read the 2-paragraph definition of `r = b - Ax` vs. error `e = x - x*`, then stop—no need to read the proofs.")
     ),
     "5/3": plan(
       assigned(0, "Ctrl+F `38.3.8 Putting It All Together` (or `Projection` in 38.2.4) in GPU Gems Chapter 38. Read the 3-step projection summary: compute divergence, solve Poisson for pressure, subtract pressure gradient. Stop there.")
