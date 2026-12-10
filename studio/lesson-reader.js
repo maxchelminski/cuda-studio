@@ -359,6 +359,39 @@ const LessonReader = (function() {
       <circle cx="424" cy="68" r="4.5" fill="#77887e"/><text x="424" y="24" font-size="12" font-weight="700" text-anchor="middle" fill="#5c6f64">entry = 9</text>
       <text x="274" y="122" font-size="12.5" font-weight="700" text-anchor="middle" fill="#164b25">Near box (visited first → closest = 7)</text>
       <text x="522" y="122" font-size="12.5" font-weight="700" text-anchor="middle" fill="#8a2c17">Far box (entry 9 &gt; 7 → skipped!)</text>
+    </svg>`,
+
+    "gemm-shapes": `<svg viewBox="0 0 740 232" role="img" aria-label="Matrix A (360 by 64 queries) times Matrix B (64 by 1437 gallery) equals Matrix C (360 by 1437 similarity scores)" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
+      <text x="94" y="20" font-size="13" font-weight="700" text-anchor="middle" fill="#173025">A · Queries</text>
+      <text x="94" y="38" font-size="12" text-anchor="middle" fill="#5c6f64">360 × <tspan fill="#1d4575" font-weight="700">64</tspan></text>
+      <rect x="24" y="48" width="140" height="96" rx="5" fill="#f6f9f5" stroke="#b6cab7" stroke-width="1.5"/>
+      <rect x="24" y="84" width="140" height="24" fill="#e4f3e7" stroke="#1e5b45" stroke-width="2"/>
+      <text x="94" y="100" font-size="11.5" font-weight="700" text-anchor="middle" fill="#164b25">row q (64 pixels →)</text>
+
+      <text x="188" y="103" font-size="22" font-weight="700" text-anchor="middle" fill="#364a40">×</text>
+
+      <text x="302" y="20" font-size="13" font-weight="700" text-anchor="middle" fill="#173025">B · Gallery</text>
+      <text x="302" y="38" font-size="12" text-anchor="middle" fill="#5c6f64"><tspan fill="#1d4575" font-weight="700">64</tspan> × 1,437</text>
+      <rect x="212" y="48" width="180" height="96" rx="5" fill="#f6f9f5" stroke="#b6cab7" stroke-width="1.5"/>
+      <rect x="280" y="48" width="44" height="96" fill="#e8f0fb" stroke="#1d4575" stroke-width="2"/>
+      <text x="302" y="84" font-size="11.5" font-weight="700" text-anchor="middle" fill="#1d4575">col g</text>
+      <text x="302" y="102" font-size="11" font-weight="600" text-anchor="middle" fill="#1d4575">64 px</text>
+      <text x="302" y="120" font-size="12" font-weight="700" text-anchor="middle" fill="#1d4575">↓</text>
+
+      <text x="416" y="103" font-size="22" font-weight="700" text-anchor="middle" fill="#364a40">=</text>
+
+      <text x="578" y="20" font-size="13" font-weight="700" text-anchor="middle" fill="#173025">C · Similarity scores</text>
+      <text x="578" y="38" font-size="12" text-anchor="middle" fill="#5c6f64">360 × 1,437</text>
+      <rect x="440" y="48" width="276" height="96" rx="5" fill="#f6f9f5" stroke="#b6cab7" stroke-width="1.5"/>
+      <rect x="440" y="84" width="276" height="24" fill="#edf5ef" stroke="#94b59e" stroke-dasharray="4 3"/>
+      <text x="495" y="100" font-size="11" text-anchor="middle" fill="#5c6f64">1,437 scores</text>
+      <rect x="550" y="84" width="56" height="24" fill="#1e5b45" stroke="#154534" stroke-width="1.5"/>
+      <text x="578" y="100" font-size="11.5" font-weight="700" font-family="ui-monospace,Consolas,monospace" text-anchor="middle" fill="#ffffff">C[q, g]</text>
+      <text x="661" y="100" font-size="11" font-weight="600" text-anchor="middle" fill="#1e5b45">max → label</text>
+
+      <rect x="24" y="162" width="692" height="58" rx="8" fill="#f6f9f5" stroke="#d0dcd0"/>
+      <text x="40" y="185" font-size="12" fill="#173025"><tspan font-weight="700" fill="#1d4575">Matching inner size (64):</tspan> dot-producting row q of A with col g of B multiplies matching pixel positions 0..63 into C[q, g].</text>
+      <text x="40" y="207" font-size="12" fill="#173025"><tspan font-weight="700" fill="#1e5b45">Predicting query q’s digit:</tspan> scan across row q of C — the highest score picks the closest gallery image and its label.</text>
     </svg>`
   };
 
