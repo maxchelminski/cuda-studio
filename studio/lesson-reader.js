@@ -364,7 +364,7 @@ const LessonReader = (function() {
 
   function gemmReadout(q, g, p) {
     if (p === null) {
-      return `<b>C[${q}, ${g}]</b> = dot product of <b>Query ${q}</b> (row ${q} of A) × <b>Gallery ${g}</b> (col ${g} of B) across pixels <b>p0..p3</b>. Click a pixel in A or B to watch matching pixels pair up.`;
+      return `<b>C[${q}, ${g}]</b> = dot product of <b>Query ${q}</b> (row ${q} of A) × <b>Gallery ${g}</b> (col ${g} of B) across pixels <b>p0..p2</b>.`;
     }
     return `<b>A[${q}, ${p}] × B[${p}, ${g}]</b> = matching pixel <b>p${p}</b> of <b>Query ${q}</b> and <b>Gallery ${g}</b> — one term summed into <b>C[${q}, ${g}]</b>.`;
   }
@@ -381,14 +381,14 @@ const LessonReader = (function() {
       return `<div class="gemm-mat"><div class="gemm-mat-head"><strong>${title}</strong><small>${scale}</small></div><div class="gemm-grid" style="--cols:${cols}">${head}${cells}</div></div>`;
     };
     return `<figure class="gemm-figure" data-gemm-widget>
-      <figcaption>Interactive: click any cell in A, B, or C</figcaption>
-      <p>Click a score in C to pick a query–gallery pair, or click a pixel in A or B to see the matching pixel it multiplies.</p>
+      <figcaption>Matrix multiplication: A &times; B = C</figcaption>
+      <p>Click any cell in A, B, or C to see how rows, columns, and matching pixels line up.</p>
       <div class="gemm-stage">
-        ${grid("A", "A · Queries", "360 × 64", 3, 4, "q", "p")}
+        ${grid("A", "A · Queries", "360 × 64", 5, 3, "q", "p")}
         <span class="gemm-op" aria-hidden="true">&times;</span>
-        ${grid("B", "B · Gallery", "64 × 1,437", 4, 5, "p", "g")}
+        ${grid("B", "B · Gallery", "64 × 1,437", 3, 6, "p", "g")}
         <span class="gemm-op" aria-hidden="true">=</span>
-        ${grid("C", "C · Scores", "360 × 1,437", 3, 5, "q", "g")}
+        ${grid("C", "C · Scores", "360 × 1,437", 5, 6, "q", "g")}
       </div>
       <p class="gemm-readout" aria-live="polite">${gemmReadout(1, 2, null)}</p>
     </figure>`;
@@ -1248,7 +1248,9 @@ const LessonReader = (function() {
     const sections = guide.sections.map((section, i) => {
       const terms = section.terms ? `<dl class="code-terms">${section.terms.map(({term, meaning}) => `<div><dt><code>${escape(term)}</code></dt><dd>${inline(meaning)}</dd></div>`).join("")}</dl>` : "";
       const openFiles = fileOpenSnippets(d, [...(section.body || []), ...(section.after || [])]);
-      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${renderVisuals(section)}${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}${paragraphs(section.after)}</section>`;
+      const vis = renderVisuals(section);
+      const afterBodyVis = Boolean(section.diagram && section.diagram.afterBody);
+      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${afterBodyVis ? "" : vis}${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${afterBodyVis ? vis : ""}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}${paragraphs(section.after)}</section>`;
     });
 
     const readingDrawer = LessonPractice.after(d, inline, escape);
