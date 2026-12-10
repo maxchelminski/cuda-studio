@@ -621,14 +621,14 @@ const LessonReader = (function() {
     "0/2": {hint: 1, solution: 1},
     "0/3": {hint: 1, solution: 1},
     "0/4": {hint: 0, solution: 0},
-    "1/0": {hint: 1, code: 2},
-    "1/1": {hint: 0, code: 1},
+    "1/0": {hint: 1, code: {step: 2, kind: "preview", label: "2D kernel example to mirror (CUDA C++)"}},
+    "1/1": {hint: 0, code: {step: 1, kind: "reference", label: "Worked sector-counting loop (C++)"}},
     "1/2": {hint: 2},
     "1/3": {hint: 3},
-    "1/4": {hint: 2, code: 0},
-    "2/0": {hint: 0, code: 0},
-    "2/1": {hint: 1, code: 1},
-    "2/2": {code: 1},
+    "1/4": {hint: 2, code: {step: 0, kind: "preview", label: "Peek at the buggy loop in study_transpose.cpp (C++)"}},
+    "2/0": {hint: 0, code: {step: 0, kind: "preview", label: "How this dot product looks in CUDA C++ (read-only preview)"}},
+    "2/1": {hint: 1, code: {step: 1, kind: "reference", label: "Matrix-chain recurrence pseudocode"}},
+    "2/2": {code: {step: 1, kind: "reference", label: "Tiled shared-memory block pseudocode"}},
     "2/3": {},
     "2/4": {hint: 2},
     "3/0": {hint: 0},
@@ -640,15 +640,15 @@ const LessonReader = (function() {
     "4/1": {hint: 1},
     "4/2": {hint: 0},
     "4/lighting": {hint: 2, solution: 2},
-    "4/3": {hint: 3, code: 2},
+    "4/3": {hint: 3, code: {step: 2, kind: "preview", label: "How partial edge tiles are counted (Python preview)"}},
     "4/creature": {hint: 2, solution: 2},
     "4/4": {hint: 1},
-    "5/0": {hint: 0, code: 2},
+    "5/0": {hint: 0, code: {step: 2, kind: "preview", label: "How one Jacobi cell update looks in C++ (read-only preview)"}},
     "5/1": {hint: 0},
     "5/2": {hint: 0},
     "5/3": {hint: 1},
-    "5/4": {hint: 1, code: 1},
-    "6/0": {hint: 0, code: 3},
+    "5/4": {hint: 1, code: {step: 1, kind: "preview", label: "How one periodic stencil cell looks in Python (read-only preview)"}},
+    "6/0": {hint: 0, code: {step: 3, kind: "preview", label: "How one edge constraint update looks in pseudocode (read-only preview)"}},
     "6/1": {hint: 0},
     "6/2": {hint: 3},
     "6/3": {hint: 0},
@@ -656,7 +656,7 @@ const LessonReader = (function() {
     "6/4": {hint: 2},
     "7/0": {hint: 3},
     "7/1": {hint: 1},
-    "7/2": {hint: 3, code: 1},
+    "7/2": {hint: 3, code: {step: 1, kind: "preview", label: "How this block quantizer looks in Python (read-only preview)"}},
     "7/3": {hint: 0},
     "7/4": {hint: 2},
     "8/soundstage": {hint: 2, solution: 2},
@@ -1182,8 +1182,8 @@ const LessonReader = (function() {
       const stepHint = help.hint === i && d.hint && !part.hint
         ? `<details class="lesson-reveal"><summary>Hint for step ${i + 1}</summary><p>${inline(d.hint)}</p></details>`
         : "";
-      const stepCode = help.code === i && d.code && !isPrimer && !examples.includes(d.code.text)
-        ? `<details class="ref-listing"><summary>Reference code for step ${i + 1} (${escape(d.code.language)}) · open after trying</summary>${snippet(d.code.text, d.code.language, true)}</details>`
+      const stepCode = help.code && help.code.step === i && d.code && !isPrimer && !examples.includes(d.code.text)
+        ? `<details class="ref-listing"><summary>${escape(help.code.label)}${help.code.kind === "reference" ? " · open after trying" : ""}</summary>${snippet(d.code.text, d.code.language, help.code.kind === "reference")}</details>`
         : "";
       const stepSolution = help.solution === i && d.solution
         ? `<details class="lesson-reveal"><summary>Worked answer for step ${i + 1} · open after trying</summary><p>${inline(d.solution)}</p></details>`
