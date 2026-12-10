@@ -178,6 +178,17 @@ for (const d of allDays) {
   if (/>\s*undefined\s*</i.test(html) || /\bundefined\b/.test(html.replace(/undefined behavior/gi, ""))) {
     fail(`Rendered HTML for ${d.id} contains "undefined"`);
   }
+  // Ensure every Guided Exercise step places instructions, commands, explorer links, and prior notes BEFORE its Quick check
+  for (const [, stepHtml] of html.matchAll(/<li class="practice-item">([\s\S]*?)<\/li>/g)) {
+    const checkPos = stepHtml.lastIndexOf('class="prediction-group"');
+    if (checkPos === -1) continue;
+    for (const marker of ['class="step-links"', 'class="prior-note-bar"', 'class="step-sublist"']) {
+      const mPos = stepHtml.indexOf(marker);
+      if (mPos !== -1 && mPos > checkPos) {
+        fail(`${d.id} places ${marker} AFTER Quick check instead of before it`);
+      }
+    }
+  }
 }
 
 // 4. Unit test 2-way step note sync helpers

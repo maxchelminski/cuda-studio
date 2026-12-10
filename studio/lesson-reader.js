@@ -463,15 +463,14 @@ const LessonReader = (function() {
     ? `<ol class="step-sublist">${items.map(item => `<li>${inline(item)}</li>`).join("")}</ol>`
     : "";
 
-  function instructionLead(part, checks = "", day = null) {
+  function instructionLead(part, day = null) {
     const existing = [part.command || "", ...(part.actions || []).map(a => a.command || "")].join("\n");
     const autoOpen = day ? fileOpenSnippets(day, [...(part.body || []), ...(part.list || []), ...(part.afterList || [])], existing) : "";
     return paragraphs(part.body) +
       renderSublist(part.list) +
       renderVisuals(part) +
       (part.code ? snippet(part.code, part.language || "Code", true) : "") +
-      (part.visual === "worker-trace" ? workerTrace() : "") +
-      checks +
+      (part.visual === "worker-trace" ? workerTrace() + (day ? predictions(day, "trace") : "") : "") +
       autoOpen +
       (part.command ? snippet(part.command, part.commandLabel || "PowerShell command", true) : "") +
       renderSublist(part.afterList);
@@ -485,8 +484,8 @@ const LessonReader = (function() {
       (part.worked ? `<details class="lesson-reveal"><summary>${inline(part.worked.title)}</summary>${paragraphs(part.worked.body)}${part.worked.code ? snippet(part.worked.code, part.worked.language || "C++", true) : ""}</details>` : "");
   }
 
-  function instruction(part, checks = "", day = null) {
-    return instructionLead(part, checks, day) + instructionTail(part);
+  function instruction(part, day = null) {
+    return instructionLead(part, day) + instructionTail(part);
   }
 
   function collectCode(parts, field) {
@@ -1191,8 +1190,7 @@ const LessonReader = (function() {
       const priorNotes = renderPriorNoteRefs(d.id, i);
       const stepNote = renderStepNoteBar(d.id, i, r.note);
       return `<li class="practice-item"><div class="task-heading"><span class="step-number" aria-hidden="true">${i + 1}</span><h3>${inline(part.title)}</h3></div>
-        ${instructionLead(part, part.actions?.length ? (part.visual === "worker-trace" ? predictions(d, "trace") : "") : predictions(d, "practice." + i), d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, "", d)}</div>`).join("")}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${instructionTail(part)}${part.actions?.length ? predictions(d, "practice." + i) : ""}
-        ${stepLinks}${stepHint}${stepCode}${stepSolution}${priorNotes}${stepNote}
+        ${instructionLead(part, d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, d)}</div>`).join("")}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepLinks}${priorNotes}${predictions(d, "practice." + i)}${instructionTail(part)}${stepHint}${stepCode}${stepSolution}${stepNote}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
     const hideHelp = isShellHelpHidden();
