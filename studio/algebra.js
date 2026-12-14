@@ -40,7 +40,7 @@ const AlgebraBench = (() => {
     container.innerHTML = `<div class="chain-tool">
       <div class="chain-bar">
         <form data-chain-form class="chain-form">
-          <label>Dimensions <code>p</code>
+          <label><span>Dimensions <code>p</code></span>
             <input data-chain-dims value="${esc(initialDims)}" autocomplete="off">
           </label>
           <button type="submit">Apply</button>

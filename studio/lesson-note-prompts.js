@@ -210,9 +210,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "Fixed join_cost formula: \nstudy_chain.cpp output: "
     },
     2: {
-      prompt: "Save the optimal split and cost for `30,35,15,5,10,20,25`.",
-      guidance: "Record the optimal final split index, total scalar multiplications, and your own added test case.",
-      template: "30,35,15,5,10,20,25 -> optimal split: , total mults: \nMy custom chain test: "
+      prompt: "Save the 6-matrix result (`30,35,15,5,10,20,25`) and your `{4, 8, 3, 9, 2}` test.",
+      guidance: "Record the winning parenthesization (top-level split) and total multiplications for `30,35,15,5,10,20,25`, plus the passing result from your added `{4, 8, 3, 9, 2}` test in `study_chain.cpp`.",
+      template: "30,35,15,5,10,20,25 -> parenthesization: , total mults: \n{4, 8, 3, 9, 2} test -> optimal order & PASS output: "
     },
     3: {
       prompt: "Record GPU timings for both orders and compare FLOPs vs. runtime.",
