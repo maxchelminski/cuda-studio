@@ -63,34 +63,42 @@
     context.putImageData(bitmap, 0, 0);
   }
 
-  globalThis.mountDigits = function mountDigits(root) {
+  globalThis.mountDigits = function mountDigits(root, opts = {}) {
+    const embedded = Boolean(opts.embedded);
     let data;
     try { data = dataset(); } catch (error) {
       root.textContent = "Could not load the handwritten digits. Open index.html with studio/digits-data.js beside studio/digits.js.";
       return;
     }
-    root.innerHTML = `
-      <style>
-        .digit-lab .digit-controls{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap;margin:1.15rem 0}
-        .digit-controls label{display:grid;gap:2px}.digit-controls input{width:6rem}
-        .digit-board{padding:clamp(18px,3vw,34px);display:grid;grid-template-columns:1fr 2fr;gap:clamp(17px,4vw,50px)}
-        .digit-board h2{font:500 .85rem var(--mono);color:#c6ddba;margin:0 0 1rem}
-        .digit-board .digit-cell{min-width:0}.digit-board .digit-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,2.5vw,24px)}
-        .digit-board figure{margin:0}.digit-board canvas{width:min(100%,155px);aspect-ratio:1;border:1px solid #527263;border-radius:3px;
-          image-rendering:pixelated;cursor:default;touch-action:auto;display:block}
-        .digit-board figcaption{font:500 .8rem/1.55 var(--mono);margin:.5rem 0 0;color:#ccddc7}
-        .digit-board figcaption strong{font-size:1rem;color:#edf3de;display:block}.digit-board .digit-index{color:#b9c9b4}
-        .digit-lab .digit-summary{padding:12px 20px;color:#e7efda;border-top:1px solid #486055}
-        .digit-lab .digit-panel{margin-top:16px}.digit-lab .digit-aggregate{margin-left:8px}.digit-lab .digit-native{margin-top:1.25rem}
-        @media(max-width:620px){.digit-board{grid-template-columns:1fr;gap:18px}.digit-board .digit-query figure{display:flex;align-items:center;gap:12px}
-          .digit-board .digit-query canvas{width:84px}.digit-lab .digit-aggregate{display:block;margin:8px 0 0}}
-      </style>
-      <section class="digit-lab">
+    const header = embedded ? "" : `
         <div class="bread"><a href="#labs">Lab shelf</a> / Handwriting</div>
         <p class="kicker">Browser CPU · Matrix multiplication</p>
         <h1>The handwriting index</h1>
         <p class="lede">Find a handwritten digit’s closest match among 1,437 gallery images. Change how you score the same pixels and see which neighbor wins.</p>
-        <p><strong>Week 2, Day 1.</strong> Start with cosine and select <b>Score all 360 queries</b>. Then select <b>Find a metric disagreement</b>. On that query, switch between the two similarity measures. Record the true digit, each winning label, and one stroke the query shares with a winner. Return to the lesson for the small matrix-product check.</p>
+        <p><strong>Week 2, Day 1.</strong> Start with cosine and select <b>Score all 360 queries</b>. Then select <b>Find a metric disagreement</b>. On that query, switch between the two similarity measures. Record the true digit, each winning label, and one stroke the query shares with a winner. Return to the lesson for the small matrix-product check.</p>`;
+    const footer = embedded ? "" : `
+        <div class="digit-native">
+          <details><summary>Week 7, Day 2 · Compare numerical precision on the GPU</summary><p>One matrix multiply scores all 360 queries against all 1,437 gallery images. This browser calculates in double precision and breaks ties in favor of the earliest gallery row. The <a href="#day/7/1">precision lesson</a> gives the native commands and shows how to compare FP32 and TF32 scores for the same query.</p></details>
+          <p class="dim">The first 1,437 rows of the UCI test subset form the gallery. The remaining 360 supply the queries. Each 8×8 cell stores an ink count from 0 to 16. E. Alpaydin and C. Kaynak (1998), repacked under CC BY 4.0. <a href="https://doi.org/10.24432/C50P49" target="_blank" rel="noreferrer">UCI source</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">License</a></p>
+        </div>`;
+    root.innerHTML = `
+      <style>
+        .digit-lab .digit-controls{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap;margin:${embedded ? "0 0 .85rem" : "1.15rem 0"}}
+        .digit-controls label{display:grid;gap:2px}.digit-controls input{width:6rem}
+        .digit-board{padding:clamp(16px,2.5vw,28px);display:grid;grid-template-columns:1fr 2fr;gap:clamp(16px,3.5vw,40px)}
+        .digit-board h2{font:500 .85rem var(--mono);color:#c6ddba;margin:0 0 1rem}
+        .digit-board .digit-cell{min-width:0}.digit-board .digit-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,2.5vw,20px)}
+        .digit-board figure{margin:0}.digit-board canvas{width:min(100%,140px);aspect-ratio:1;border:1px solid #527263;border-radius:3px;
+          image-rendering:pixelated;cursor:default;touch-action:auto;display:block}
+        .digit-board figcaption{font:500 .8rem/1.55 var(--mono);margin:.5rem 0 0;color:#ccddc7}
+        .digit-board figcaption strong{font-size:1rem;color:#edf3de;display:block}.digit-board .digit-index{color:#b9c9b4}
+        .digit-lab .digit-summary{padding:12px 20px;color:#e7efda;border-top:1px solid #486055}
+        .digit-lab .digit-panel{margin-top:12px;padding:12px 16px}.digit-lab .digit-aggregate{margin-left:8px}.digit-lab .digit-native{margin-top:1.25rem}
+        @media(max-width:620px){.digit-board{grid-template-columns:1fr;gap:18px}.digit-board .digit-query figure{display:flex;align-items:center;gap:12px}
+          .digit-board .digit-query canvas{width:84px}.digit-lab .digit-aggregate{display:block;margin:8px 0 0}}
+      </style>
+      <section class="digit-lab">
+        ${header}
         <div class="digit-controls" role="group" aria-label="Retrieval controls">
           <label>Query (1–360)<input data-q type="number" min="1" max="360" step="1" value="1"></label>
           <button type="button" class="sub" data-back aria-label="Previous query">←</button>
@@ -106,15 +114,12 @@
           <div class="digit-summary" role="status" data-verdict></div>
         </div>
         <div class="panel digit-panel">
-          <h2>Does the metric change recognition?</h2>
+          ${embedded ? "" : "<h2>Does the metric change recognition?</h2>"}
           <p data-explain></p>
           <button type="button" data-all>Score all 360 queries</button>
           <span class="digit-aggregate" role="status" aria-live="polite" data-aggregate></span>
         </div>
-        <div class="digit-native">
-          <details><summary>Week 7, Day 2 · Compare numerical precision on the GPU</summary><p>One matrix multiply scores all 360 queries against all 1,437 gallery images. This browser calculates in double precision and breaks ties in favor of the earliest gallery row. The <a href="#day/7/1">precision lesson</a> gives the native commands and shows how to compare FP32 and TF32 scores for the same query.</p></details>
-          <p class="dim">The first 1,437 rows of the UCI test subset form the gallery. The remaining 360 supply the queries. Each 8×8 cell stores an ink count from 0 to 16. E. Alpaydin and C. Kaynak (1998), repacked under CC BY 4.0. <a href="https://doi.org/10.24432/C50P49" target="_blank" rel="noreferrer">UCI source</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">License</a></p>
-        </div>
+        ${footer}
       </section>`;
     const select = selector => root.querySelector(selector);
     const q = select("[data-q]"), metric = select("[data-metric]");

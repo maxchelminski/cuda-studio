@@ -182,7 +182,7 @@ for (const d of allDays) {
   for (const [, stepHtml] of html.matchAll(/<li class="practice-item">([\s\S]*?)<\/li>/g)) {
     const checkPos = stepHtml.lastIndexOf('class="prediction-group"');
     if (checkPos === -1) continue;
-    for (const marker of ['class="step-links"', 'class="prior-note-bar"', 'class="step-sublist"']) {
+    for (const marker of ['class="step-links"', 'class="step-embed"', 'class="prior-note-bar"', 'class="step-sublist"']) {
       const mPos = stepHtml.indexOf(marker);
       if (mPos !== -1 && mPos > checkPos) {
         fail(`${d.id} places ${marker} AFTER Quick check instead of before it`);

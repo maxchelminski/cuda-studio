@@ -753,21 +753,42 @@ const LessonReader = (function() {
     "8/4": {hint: 0}
   };
 
-  // Contextual inline links placed ONLY inside Guided Exercise steps that explicitly ask to open a browser explorer, worksheet, or external reading.
+  // Contextual external links placed ONLY inside Guided Exercise steps that explicitly reference an outside reading/source.
   const STEP_LINKS = {
-    "0/2": {2: [{url: "#matrix", label: "Matrix tile explorer"}]},
     "1/1": {3: [{match: "coalesced"}, {match: "fregly"}]},
     "1/3": {3: [{match: "harris"}]},
-    "2/0": {1: [{url: "#digits", label: "Handwritten digit explorer"}], 2: [{url: "#digits", label: "Handwritten digit explorer"}]},
-    "2/1": {1: [{url: "#chain", label: "Matrix-chain explorer"}], 2: [{url: "#chain", label: "Matrix-chain explorer"}], 3: [{url: "#chain", label: "Matrix-chain explorer"}]},
-    "2/2": {0: [{url: "#matrix", label: "Matrix tile explorer"}]},
-    "2/3": {0: [{url: "#matrix", label: "Matrix tile explorer"}], 2: [{match: "fregly"}]},
+    "2/3": {2: [{match: "fregly"}]},
     "3/2": {3: [{match: "prefix sum"}]},
     "5/4": {3: [{match: "openai"}]},
-    "6/0": {1: [{url: "#cloth", label: "Browser cloth swatch"}]},
-    "6/3": {1: [{url: "#cloth", label: "Fabric brush (browser swatch)"}]},
     "7/2": {0: [{match: "79b"}]}
   };
+
+  // Interactive browser explorers embedded directly inside Guided Exercise steps (discriminated by kind).
+  const STEP_EMBEDS = {
+    "0/2": {2: {kind: "tile", title: "Matrix tile explorer", href: "#matrix", shape: "4,4,4", tile: 2}},
+    "2/0": {
+      1: {kind: "digits", title: "Handwritten digit explorer", href: "#digits"},
+      2: {kind: "digits", title: "Handwritten digit explorer", href: "#digits"}
+    },
+    "2/1": {
+      1: {kind: "chain", title: "Matrix-chain explorer", href: "#chain", dims: "10, 100, 5, 50"},
+      2: {kind: "chain", title: "Matrix-chain explorer", href: "#chain", dims: "30, 35, 15, 5, 10, 20, 25"},
+      3: {kind: "chain", title: "Matrix-chain explorer", href: "#chain", dims: "1797, 64, 512, 10"}
+    },
+    "2/2": {0: {kind: "tile", title: "Matrix tile explorer", href: "#matrix", shape: "3,5,7", tile: 4}},
+    "2/3": {0: {kind: "tile", title: "Matrix tile explorer", href: "#matrix", shape: "4,4,4", tile: 2}},
+    "6/0": {1: {kind: "cloth", title: "Browser cloth swatch", href: "#cloth", showCompare: false}},
+    "6/3": {1: {kind: "cloth", title: "Fabric brush (browser swatch)", href: "#cloth", showCompare: true}}
+  };
+
+  function renderStepEmbed(dayId, stepIndex) {
+    const spec = STEP_EMBEDS[dayId]?.[stepIndex];
+    if (!spec) return "";
+    return `<section class="step-embed" data-embed-step="${stepIndex}" aria-label="${escape(spec.title)}">
+      <div class="step-embed-head"><strong>${escape(spec.title)}</strong><a href="${escape(spec.href)}" target="_blank" rel="noopener">Open standalone ↗</a></div>
+      <div class="step-embed-body"></div>
+    </section>`;
+  }
 
   function renderStepLinks(d, stepIndex) {
     const specs = STEP_LINKS[d.id]?.[stepIndex];
@@ -1265,6 +1286,7 @@ const LessonReader = (function() {
     const steps = guide.practice.map((part, i) => {
       const extra = (d.commands || []).filter(block => block.step === i && !commands.includes(block.text));
       const stepLinks = renderStepLinks(d, i);
+      const stepEmbed = renderStepEmbed(d.id, i);
       const stepHint = help.hint === i && d.hint && !part.hint
         ? `<details class="lesson-reveal"><summary>Hint for step ${i + 1}</summary><p>${inline(d.hint)}</p></details>`
         : "";
@@ -1277,7 +1299,7 @@ const LessonReader = (function() {
       const priorNotes = renderPriorNoteRefs(d.id, i);
       const stepNote = renderStepNoteBar(d.id, i, r.note);
       return `<li class="practice-item"><div class="task-heading"><span class="step-number" aria-hidden="true">${i + 1}</span><h3>${inline(part.title)}</h3></div>
-        ${instructionLead(part, d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, d)}</div>`).join("")}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepLinks}${priorNotes}${predictions(d, "practice." + i)}${instructionTail(part)}${stepHint}${stepCode}${stepSolution}${stepNote}
+        ${instructionLead(part, d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, d)}</div>`).join("")}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepLinks}${stepEmbed}${priorNotes}${predictions(d, "practice." + i)}${instructionTail(part)}${stepHint}${stepCode}${stepSolution}${stepNote}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
     const hideHelp = isShellHelpHidden();
@@ -1694,6 +1716,27 @@ const LessonReader = (function() {
       notice("Copied to clipboard.");
     };
 
+    const cleanups = [];
+    for (const box of root.querySelectorAll("[data-embed-step]")) {
+      const spec = STEP_EMBEDS[d.id]?.[Number(box.dataset.embedStep)];
+      const body = box.querySelector(".step-embed-body");
+      if (!spec || !body) continue;
+      switch (spec.kind) {
+        case "chain":
+          if (typeof AlgebraBench !== "undefined") AlgebraBench.mountChain(body, {initialDims: spec.dims});
+          break;
+        case "tile":
+          if (typeof AlgebraBench !== "undefined") AlgebraBench.mountTile(body, {shape: spec.shape, tile: spec.tile});
+          break;
+        case "digits":
+          if (typeof globalThis.mountDigits === "function") globalThis.mountDigits(body, {embedded: true});
+          break;
+        case "cloth":
+          if (typeof mountCloth === "function") cleanups.push(mountCloth(body, {showCompare: spec.showCompare}));
+          break;
+      }
+    }
+
     for (const btn of root.querySelectorAll("[data-copy-text]")) btn.onclick = async () => {
       const text = btn.dataset.copyText;
       try {
@@ -1707,6 +1750,7 @@ const LessonReader = (function() {
       setTimeout(() => { btn.textContent = prev; }, 1600);
       notice("Copied Course PowerShell open command.");
     };
+    return () => cleanups.forEach(fn => { try { fn(); } catch {} });
   }
 
   return {view, bind, optionalChallenge, _stepNoteHelpers: {parseNoteBlocks, splitPromptLine, extractStepNote, upsertStepNote, hasStepNote}};

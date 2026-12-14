@@ -215,7 +215,7 @@ function dayView(d) {
   });
   root.innerHTML = `<article class="lesson reader">${body}</article>`;
 
-  LessonReader.bind(root, notice, d, (i, value) => {
+  teardown = LessonReader.bind(root, notice, d, (i, value) => {
     readChanges();
     change(d, {drills: {...rec(d).drills, [i]: value}});
   }, id => {
