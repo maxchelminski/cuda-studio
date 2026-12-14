@@ -37,12 +37,6 @@ const AlgebraBench = (() => {
 
   function mountChain(container, opts = {}) {
     const initialDims = opts.initialDims || "10, 100, 5, 50";
-    const presets = opts.presets || [
-      "10, 100, 5, 50",
-      "30, 35, 15, 5, 10, 20, 25",
-      "1797, 64, 512, 10",
-      "8, 64, 16, 512"
-    ];
     container.innerHTML = `<div class="chain-tool">
       <div class="chain-bar">
         <form data-chain-form class="chain-form">
@@ -54,10 +48,6 @@ const AlgebraBench = (() => {
         <label class="chain-sub-wrap">Subchain
           <select data-chain-sub></select>
         </label>
-      </div>
-      <div class="chain-presets" aria-label="Example dimension arrays">
-        <span class="small dim">Presets:</span>
-        ${presets.map(v => `<button type="button" class="sub chain-chip" data-dims="${esc(v)}">[${esc(v)}]</button>`).join("")}
       </div>
       <p data-chain-error class="bad small" role="alert"></p>
       <p data-chain-shapes class="chain-shapes"></p>
@@ -115,9 +105,6 @@ const AlgebraBench = (() => {
 
     q("[data-chain-form]").onsubmit = e => { e.preventDefault(); apply(); };
     q("[data-chain-sub]").onchange = renderSubchain;
-    for (const b of container.querySelectorAll("[data-dims]")) {
-      b.onclick = () => { q("[data-chain-dims]").value = b.dataset.dims; apply(); };
-    }
     apply();
   }
 
