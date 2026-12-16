@@ -113,8 +113,7 @@
         ]},
         {...step("Write a tiled shared-memory GEMM", "Before editing anything, run the small `17 × 19 × 5` check below and open `labs/compute/learner.cuh`:", lines(native("gemm 17 19 5"),edit(learner))), afterList: [
           "Note the starting `student` and `naive` times along with the passing numerical check.",
-          "In `labs/compute/learner.cuh`, edit only `student_gemm`, keeping the existing `16 × 16` thread block (one output element per thread).",
-          "Redesign the inner loop so the block cooperatively loads `16 × 16` tiles of `A` and `B` into `__shared__` memory before multiplying — sketch which `A` and `B` coordinates each thread loads, including threads whose output falls off the right or bottom edge.",
+          "In `labs/compute/learner.cuh`, rewrite only `student_gemm` (leave the other three functions untouched and keep the `16 × 16` thread block with one output per thread): replace its naive loop with cooperative `16 × 16` `__shared__`-memory tiles of `A` and `B`, remove the early `return` so edge threads can still load inputs for neighbors and reach `__syncthreads()`, pad out-of-bounds loads with `0.0f`, and guard only the final store to `C`.",
           "Save `learner.cuh`, then rebuild and verify partial edge tiles in Step 3."
         ], hint:"A neighbor inside the matrix may rely on a value loaded by a thread whose own output cell is out of bounds. Decide when an out-of-range input load should supply 0.0f, where all threads must wait at `__syncthreads()`, and which final store to C needs a bounds check. After you try it yourself, you can compare against the reference `tile16` kernel in `labs/compute/solutions.cuh`."},
         guided("Rebuild and test partial edge tiles", "Before timing large matrices, verify that your kernel handles leftover rows, leftover columns, and a partial final K tile cleanly.", [
