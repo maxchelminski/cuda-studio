@@ -24,8 +24,8 @@ __global__ void student_gemm(const float* a, const float* b, float* c, int m, in
 
     // Step across the shared inner dimension K in TILE-wide phases.
     for (int k0 = 0; k0 < k; k0 += TILE) {
-        // TODO 1: Load aTile[ty][tx] from a at (row, k0 + tx) if in bounds, else 0.0f
-        // TODO 2: Load bTile[ty][tx] from b at (k0 + ty, col) if in bounds, else 0.0f
+        // TODO 1: a has shape m x k (row width = k). Load aTile[ty][tx] at (row, k0 + tx) if in bounds, else 0.0f
+        // TODO 2: b has shape k x n (row width = n). Load bTile[ty][tx] at (k0 + ty, col) if in bounds, else 0.0f
 
         // TODO 3: Wait for all threads in the block to finish loading aTile and bTile
 
