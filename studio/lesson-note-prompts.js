@@ -226,6 +226,11 @@ window.LESSON_NOTE_PROMPTS = {
       guidance: "Note which `C` cells share `A[0, 1]` in phase 1, one cell's phase 1 partial sum, and what phase 2 adds to it.",
       template: "Phase 1 cells reading A[0,1]: \nSample cell partial sum (phase 1): \nWhat phase 2 adds: "
     },
+    1: {
+      prompt: "Summarize your tiled `student_gemm` indexing and confirm all 11/11 build tests passed.",
+      guidance: "In your own words, note what one thread `(tx, ty)` loads in parallel on phase `k0` (with its bounds check and row stride), what each of the two `__syncthreads()` barriers protects, and confirm `Build-Native.ps1` passed 11/11.",
+      template: "What thread (tx, ty) loads on phase k0:\n- aTile[ty][tx]: \n- bTile[ty][tx]: \nWhy 2 __syncthreads() barriers are needed:\nBuild-Native.ps1 CTest result: "
+    },
     2: {
       prompt: "Save your passing partial-edge-tile checks (`17×19×5` and `31×33×35`) and barrier note.",
       guidance: "Confirm `323/323` and `1,023/1,023` matched, note the last valid cell on each shape, and write one sentence on why out-of-bounds threads must still hit `__syncthreads()`.",
