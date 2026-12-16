@@ -1351,8 +1351,11 @@ const LessonReader = (function() {
         : "";
       const priorNotes = renderPriorNoteRefs(d.id, i);
       const stepNote = renderStepNoteBar(d.id, i, r.note);
+      const stepChallenge = part.challenging
+        ? `<p class="step-challenging"><strong>Heads-up · Challenging step</strong> — ${inline(typeof part.challenging === "string" ? part.challenging : "This is a big jump if it’s your first time writing this CUDA pattern. Expect to debug a couple of indexing or barrier bugs, and don’t hesitate to check the hint or reference after an honest try.")}</p>`
+        : "";
       return `<li class="practice-item"><div class="task-heading"><span class="step-number" aria-hidden="true">${i + 1}</span><h3>${inline(part.title)}</h3></div>
-        ${instructionLead(part, d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, d)}</div>`).join("")}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepLinks}${stepEmbed}${priorNotes}${predictions(d, "practice." + i)}${instructionTail(part)}${stepHint}${stepCode}${stepSolution}${stepNote}
+        ${stepChallenge}${instructionLead(part, d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, d)}</div>`).join("")}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepLinks}${stepEmbed}${priorNotes}${predictions(d, "practice." + i)}${instructionTail(part)}${stepHint}${stepCode}${stepSolution}${stepNote}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
     const hideHelp = isShellHelpHidden();
