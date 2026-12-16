@@ -500,9 +500,62 @@ const LessonReader = (function() {
     }
   }
 
+  function edgeTileReadout(tx, ty) {
+    if (tx === 1) {
+      return `<b>Thread (tx=${tx}, ty=${ty})</b>: output <b>C[${ty}, 1]</b> is off-edge, so it cannot write C — <b>but it still must not return early</b>. It loads in-bounds <b>A[${ty}, 1]</b> (needed by neighbor <code>(0, ${ty})</code>!), pads off-edge <b>B[${ty}, 1]</b> with <code>0</code>, hits <code>__syncthreads()</code>, and skips only the final store to C.`;
+    }
+    return `<b>Thread (tx=${tx}, ty=${ty})</b>: loads in-bounds <b>A[${ty}, 0]</b> and <b>B[${ty}, 0]</b>, hits <code>__syncthreads()</code>, uses <b>A[${ty}, 1]</b> (loaded by off-edge neighbor <code>(1, ${ty})</code>!) to finish its dot product, and stores <b>C[${ty}, 0]</b>.`;
+  }
+
+  function renderEdgeTileWidget() {
+    const threadBtns = [0, 1].flatMap(ty => [0, 1].map(tx =>
+      `<button type="button" class="gemm-cell edge-tbtn" data-et-tx="${tx}" data-et-ty="${ty}" aria-label="Select thread (${tx}, ${ty})">(${tx},${ty})</button>`
+    )).join("");
+    const mat = (id, title, rows, cols, validCols) => {
+      const cells = [];
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const oob = c >= validCols;
+        cells.push(`<span class="edge-cell${oob ? " is-oob" : ""}" data-et-m="${id}" data-r="${r}" data-c="${c}">${oob ? "×" : `${id}[${r},${c}]`}</span>`);
+      }
+      return `<div class="gemm-mat"><div class="gemm-mat-head"><strong>${title}</strong></div><div class="edge-grid">${cells.join("")}</div></div>`;
+    };
+    return `<figure class="gemm-figure edge-figure" data-edge-tile-widget>
+      <figcaption>Edge tile: 2×2 thread block on A (2×2) × B (2×1) = C (2×1)</figcaption>
+      <p>Click a thread in the 2×2 block to see what it loads from A and B (dashed <code>×</code> = outside the matrix) and whether it writes to C.</p>
+      <div class="edge-stage">
+        <div class="gemm-mat"><div class="gemm-mat-head"><strong>Block threads</strong></div><div class="edge-grid edge-threads">${threadBtns}</div></div>
+        <span class="gemm-op" aria-hidden="true">→</span>
+        ${mat("A", "A (2×2)", 2, 2, 2)}
+        <span class="gemm-op" aria-hidden="true">×</span>
+        ${mat("B", "B (2×1)", 2, 2, 1)}
+        <span class="gemm-op" aria-hidden="true">=</span>
+        ${mat("C", "C (2×1)", 2, 2, 1)}
+      </div>
+      <p class="gemm-readout" aria-live="polite">${edgeTileReadout(1, 0)}</p>
+    </figure>`;
+  }
+
+  function updateEdgeTileWidget(fig, tx, ty) {
+    for (const btn of fig.querySelectorAll("[data-et-tx]")) {
+      const on = Number(btn.dataset.etTx) === tx && Number(btn.dataset.etTy) === ty;
+      btn.classList.toggle("is-picked", on);
+      btn.setAttribute("aria-pressed", String(on));
+    }
+    for (const cell of fig.querySelectorAll("[data-et-m]")) {
+      const m = cell.dataset.etM, r = Number(cell.dataset.r), c = Number(cell.dataset.c);
+      const mine = r === ty && c === tx;
+      const neededByMe = tx === 0 && m === "A" && r === ty && c === 1;
+      cell.classList.toggle("is-mine", mine);
+      cell.classList.toggle("is-neighbor-load", neededByMe);
+    }
+    const out = fig.querySelector(".gemm-readout");
+    if (out) out.innerHTML = edgeTileReadout(tx, ty);
+  }
+
   function renderDiagram(spec) {
     if (!spec) return "";
     if (spec.widget === "gemm-shapes") return renderGemmWidget();
+    if (spec.widget === "edge-tile") return renderEdgeTileWidget();
     const cap = spec.caption ? `<div class="diagram-caption">${inline(spec.caption)}</div>` : "";
     const note = spec.note ? `<p class="diagram-note">${inline(spec.note)}</p>` : "";
     if (spec.svg && SVG_DIAGRAMS[spec.svg]) {
@@ -1684,6 +1737,13 @@ const LessonReader = (function() {
         refresh();
       };
       if (slider) slider.oninput = refresh;
+    }
+
+    for (const fig of root.querySelectorAll("[data-edge-tile-widget]")) {
+      updateEdgeTileWidget(fig, 1, 0);
+      for (const btn of fig.querySelectorAll("[data-et-tx]")) btn.onclick = () => {
+        updateEdgeTileWidget(fig, Number(btn.dataset.etTx), Number(btn.dataset.etTy));
+      };
     }
 
     for (const fig of root.querySelectorAll("[data-gemm-widget]")) {
