@@ -106,7 +106,7 @@
       practice: [
         {...step("Trace a 2 × 2 output tile by hand", "Use the embedded **Matrix tile explorer** below (pre-loaded with **4 × 4 × 4**, tile width **2**) to trace one cooperative tile before writing CUDA:"), list: [
           "With the top-left output tile `(0, 0)` selected, label its four `C` cells on paper.",
-          "In **Phase 1**, trace which `C` cells read `A[0, 1]` and recompute one cell’s running sum from the highlighted operand pairs.",
+          "In **Phase 1**, trace which `C` cells read `A[0, 1]` and check one cell’s phase 1 partial sum from the highlighted operand pairs.",
           "Click **Next phase** and explain what Phase 2 adds to that sum.",
           "For one full K phase at tile width `T = 2`, predict both cooperative input loads and multiply-adds, then check the `Loads this phase` line printed right below the matrices.",
           "Finally, derive both counts for `T = 16`."

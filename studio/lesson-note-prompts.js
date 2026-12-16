@@ -223,7 +223,7 @@ window.LESSON_NOTE_PROMPTS = {
   "2/2": {
     0: {
       prompt: "Record your hand trace of the `2 × 2` output tile across phases 1 and 2.",
-      guidance: "Note which `C` cells share `A[0, 1]` in phase 1, your recomputed partial sum, and what phase 2 adds.",
+      guidance: "Note which `C` cells share `A[0, 1]` in phase 1, one cell's phase 1 partial sum, and what phase 2 adds to it.",
       template: "Phase 1 cells reading A[0,1]: \nSample cell partial sum (phase 1): \nWhat phase 2 adds: "
     },
     2: {
