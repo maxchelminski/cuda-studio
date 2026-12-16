@@ -117,7 +117,7 @@
         ]},
         {...step("Write a tiled shared-memory GEMM", "Before editing anything, run the small `17 × 19 × 5` check below and open `labs/compute/learner.cuh`. Edit **only** `student_gemm` (leave the other three functions untouched and keep the `16 × 16` thread block):", lines(native("gemm 17 19 5"),edit(learner))), afterList: [
           "Note the starting `student` and `naive` times along with the passing numerical check.",
-          "**Set up the tiles:** remove the early `if (row >= m || col >= n) return;`, define `constexpr int TILE = 16;`, declare two `__shared__ float` `16 × 16` tiles (`aTile`, `bTile`), grab `tx = threadIdx.x` and `ty = threadIdx.y`, and keep `float sum = 0.0f;`.",
+          "**Set up the tiles:** remove the early `if (row >= m || col >= n) return;`, define `constexpr int TILE = 16;`, declare two `__shared__ float` `16 × 16` tiles (`aTile`, `bTile`), define `const int tx = threadIdx.x` and `const int ty = threadIdx.y`, and keep `float sum = 0.0f;`.",
           "**Wrap the work in a K-phase loop** (`for (int k0 = 0; k0 < k; k0 += TILE)`): load `aTile[ty][tx]` from `a` at `(row, k0 + tx)` (row stride `k`, or `0.0f` if out of bounds) and `bTile[ty][tx]` from `b` at `(k0 + ty, col)` (row stride `n`, or `0.0f` if out of bounds).",
           "**Sync, multiply, sync:** call `__syncthreads();`, loop `t` from `0` to `TILE - 1` adding `aTile[ty][t] * bTile[t][tx]` into `sum`, then call a second `__syncthreads();` before the next K phase overwrites the tiles.",
           "**Guard only the final store:** after the `k0` loop finishes, write `c[row * n + col] = sum;` only when `row < m && col < n`, then save `learner.cuh` and move to Step 3 to rebuild and verify."
