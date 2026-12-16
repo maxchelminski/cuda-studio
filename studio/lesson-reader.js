@@ -767,7 +767,7 @@ const LessonReader = (function() {
     "1/4": {hint: 2, code: {step: 0, kind: "preview", label: "Peek at the buggy loop in study_transpose.cpp (C++)"}},
     "2/0": {hint: 0, code: {step: 0, kind: "preview", label: "How this dot product looks in CUDA C++ (read-only preview)"}},
     "2/1": {hint: 1, code: {step: 1, kind: "reference", label: "Matrix-chain recurrence pseudocode"}},
-    "2/2": {code: {step: 1, kind: "reference", label: "Tiled shared-memory block pseudocode"}},
+    "2/2": {code: {step: 1, kind: "reference", label: "Worked tiled GEMM reference (CUDA C++)"}},
     "2/3": {},
     "2/4": {hint: 2},
     "3/0": {hint: 0},
