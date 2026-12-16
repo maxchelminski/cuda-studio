@@ -7,8 +7,7 @@ __global__ void student_gemm(const float* a, const float* b, float* c, int m, in
     const int col = blockIdx.x * blockDim.x + threadIdx.x;
     const int row = blockIdx.y * blockDim.y + threadIdx.y;
 
-    // Baseline (naive) GEMM — keeps initial setup and Week 2 Day 1 passing out of the box.
-    // Week 2 Day 3: delete these 4 lines, then uncomment the tiled skeleton below.
+    // Week 2 Day 3: delete this comment and the 4 lines below, then uncomment the tiled skeleton.
     if (row >= m || col >= n) return;
     float sum = 0;
     for (int t = 0; t < k; ++t) sum += a[row * k + t] * b[t * n + col];
