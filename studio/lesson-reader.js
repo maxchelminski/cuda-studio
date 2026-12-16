@@ -775,7 +775,7 @@ const LessonReader = (function() {
       2: {kind: "chain", title: "Matrix-chain explorer", href: "#chain", dims: "30, 35, 15, 5, 10, 20, 25"},
       3: {kind: "chain", title: "Matrix-chain explorer", href: "#chain", dims: "1797, 64, 512, 10"}
     },
-    "2/2": {0: {kind: "tile", title: "Matrix tile explorer", href: "#matrix", shape: "3,5,7", tile: 4}},
+    "2/2": {0: {kind: "tile", title: "Matrix tile explorer", href: "#matrix", shape: "4,4,4", tile: 2}},
     "2/3": {0: {kind: "tile", title: "Matrix tile explorer", href: "#matrix", shape: "4,4,4", tile: 2}},
     "6/0": {1: {kind: "cloth", title: "Browser cloth swatch", href: "#cloth", showCompare: false}},
     "6/3": {1: {kind: "cloth", title: "Fabric brush (browser swatch)", href: "#cloth", showCompare: true}}
