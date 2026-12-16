@@ -115,36 +115,9 @@
           "For one full K phase at tile width `T = 2`, predict both cooperative input loads and multiply-adds, then check the `Loads this phase` line printed right below the matrices.",
           "Finally, derive both counts for `T = 16`."
         ]},
-        {...step("Write a tiled shared-memory GEMM", "Before editing anything, run the small `17 × 19 × 5` check below and open `labs/compute/learner.cuh`. Edit **only** `student_gemm` (leaving the other three functions untouched) using this starter skeleton — notice that `__shared__` arrays are **declared once before** the `k0` loop, while loading and zero-padding happen **inside** the loop because each K phase overwrites both tiles with a fresh `16 × 16` slice:", lines(native("gemm 17 19 5"),edit(learner))), language: "CUDA C++ · Starter skeleton for student_gemm", code: `__global__ void student_gemm(const float* a, const float* b, float* c, int m, int n, int k) {
-    constexpr int TILE = 16;
-    __shared__ float aTile[TILE][TILE];
-    __shared__ float bTile[TILE][TILE];
-
-    const int tx = threadIdx.x;
-    const int ty = threadIdx.y;
-    const int col = blockIdx.x * TILE + tx;
-    const int row = blockIdx.y * TILE + ty;
-
-    float sum = 0.0f;
-
-    // Step across the shared inner dimension K in TILE-wide phases.
-    for (int k0 = 0; k0 < k; k0 += TILE) {
-        // TODO 1: Load aTile[ty][tx] from a at (row, k0 + tx) if in bounds, else 0.0f
-        // TODO 2: Load bTile[ty][tx] from b at (k0 + ty, col) if in bounds, else 0.0f
-
-        // TODO 3: Wait for all threads in the block to finish loading aTile and bTile
-
-        for (int t = 0; t < TILE; ++t) {
-            sum += aTile[ty][t] * bTile[t][tx];
-        }
-
-        // TODO 4: Wait before the next phase overwrites aTile and bTile
-    }
-
-    // TODO 5: Store sum into c[row * n + col] ONLY if (row, col) is inside C
-}`, afterList: [
+        {...step("Write a tiled shared-memory GEMM", "Before editing anything, run the small `17 × 19 × 5` check below and open `labs/compute/learner.cuh`. Edit **only** `student_gemm` (leaving the other three functions untouched):", lines(native("gemm 17 19 5"),edit(learner))), afterList: [
           "Run `gemm 17 19 5` above and note the starting `student` and `naive` times along with the passing numerical check.",
-          "Replace `student_gemm` in `labs/compute/learner.cuh` with the skeleton above and complete **TODO 1–5** (remember `a` has `k` columns per row and `b` has `n` columns per row).",
+          "Inside `student_gemm` in `labs/compute/learner.cuh`, delete the 4 baseline lines, uncomment the tiled starter skeleton right below them, and complete **TODO 1–5** (remember `a` has `k` columns per row and `b` has `n` columns per row).",
           "Save `learner.cuh` and continue to Step 3 to rebuild and test partial edge tiles."
         ], hint:"For TODO 1, check `row < m && (k0 + tx) < k` and index `a[row * k + (k0 + tx)]`. For TODO 2, check `(k0 + ty) < k && col < n` and index `b[(k0 + ty) * n + col]`. For TODO 3 and 4, use `__syncthreads();`. For TODO 5, guard `c[row * n + col] = sum;` with `if (row < m && col < n)`. You can also compare against `tile16` in `labs/compute/solutions.cuh` after trying."},
         guided("Rebuild and test partial edge tiles", "Before timing large matrices, verify that your kernel handles leftover rows, leftover columns, and a partial final K tile cleanly.", [
