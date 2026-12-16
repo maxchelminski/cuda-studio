@@ -115,15 +115,15 @@
           "For one full K phase at tile width `T = 2`, predict both cooperative input loads and multiply-adds, then check the `Loads this phase` line printed right below the matrices.",
           "Finally, derive both counts for `T = 16`."
         ]},
-        {...step("Write a tiled shared-memory GEMM", "Before editing anything, run the small `17 × 19 × 5` check below and open `labs/compute/learner.cuh`. Edit **only** `student_gemm` (leaving the other three functions untouched):", lines(native("gemm 17 19 5"),edit(learner))), afterList: [
-          "Run `gemm 17 19 5` above and note the starting `student` and `naive` times along with the passing numerical check.",
-          "Inside `student_gemm` in `labs/compute/learner.cuh`, delete the 4 baseline lines, uncomment the tiled starter skeleton right below them, and complete **TODO 1–5** (remember `a` has `k` columns per row and `b` has `n` columns per row).",
-          "Save `learner.cuh` and continue to Step 3 to rebuild and test partial edge tiles."
-        ], hint:"For TODO 1, check `row < m && (k0 + tx) < k` and index `a[row * k + (k0 + tx)]`. For TODO 2, check `(k0 + ty) < k && col < n` and index `b[(k0 + ty) * n + col]`. For TODO 3 and 4, use `__syncthreads();`. For TODO 5, guard `c[row * n + col] = sum;` with `if (row < m && col < n)`. You can also compare against `tile16` in `labs/compute/solutions.cuh` after trying."},
-        guided("Rebuild and test partial edge tiles", "Before timing large matrices, verify that your kernel handles leftover rows, leftover columns, and a partial final K tile cleanly.", [
-          step("Compile your edited kernel", "Save `learner.cuh` first, then run the build script. Wait for the build and its built-in checks to succeed before moving on.", rebuild),
-          step("Run two rectangular edge cases", "Check the `FP64 dot checks` count on the shape line, then look for `student: rel_L2` and the final PASS. Save both outputs — on these small shapes, the harness verifies every single output element against double precision.", lines(native("gemm 17 19 5"),native("gemm 31 33 35")))
-        ], "Both edge shapes must pass all reference checks. Fix any build error or numerical mismatch before measuring speed."),
+        {...guided("Write and build your tiled shared-memory GEMM", "Edit **only** `student_gemm` in `labs/compute/learner.cuh` (leaving the other three functions untouched), then rebuild right here to confirm your kernel compiles and passes the built-in tests before moving on.", [
+          {...step("Run the baseline and fill in TODO 1–5", "Run `gemm 17 19 5` first to record the starting `student` and `naive` times, then open `labs/compute/learner.cuh`:", lines(native("gemm 17 19 5"),edit(learner))), afterList: [
+            "Note the starting `student` and `naive` times along with the passing numerical check.",
+            "Inside `student_gemm`, delete the baseline comment + 4 lines, uncomment the tiled starter skeleton right below them, and complete **TODO 1–5** (remember `a` has `k` columns per row and `b` has `n` columns per row).",
+            "Save `learner.cuh`."
+          ]},
+          step("Compile and verify your kernel", "Run the build script below to recompile `compute_lab.exe` and run its built-in CTest checks. Fix any compiler error or test failure before marking Step 2 complete.", rebuild)
+        ]), hint:"For TODO 1, check `row < m && (k0 + tx) < k` and index `a[row * k + (k0 + tx)]`. For TODO 2, check `(k0 + ty) < k && col < n` and index `b[(k0 + ty) * n + col]`. For TODO 3 and 4, use `__syncthreads();`. For TODO 5, guard `c[row * n + col] = sum;` with `if (row < m && col < n)`. You can also compare against `tile16` in `labs/compute/solutions.cuh` after trying."},
+        step("Verify partial edge tiles", "Before timing large square matrices, test your rebuilt kernel on two rectangular shapes with leftover rows, leftover columns, and a partial final K tile. Check the `FP64 dot checks` count on the shape line, then look for `student: rel_L2` and the final `PASS` — on these small shapes, the harness verifies every single output element against double precision.", lines(native("gemm 17 19 5"),native("gemm 31 33 35")), "Both edge shapes must pass all reference checks (`323/323` and `1,023/1,023`). Fix any numerical mismatch before measuring speed."),
         step("Find the matrix size where tiling pays off", "Run the three square sizes below. For each size, record the median GPU time and min–max range for `student`, `naive`, and `tile16`. Calculate how many 16 × 16 thread blocks launch for 256 × 256 versus the tiny 17 × 19 edge case — which launch gives the GPU enough blocks to keep its execution units busy? Remember that a passing numerical check only proves your output values are right; double-check your kernel code to verify it is genuinely loading through `__shared__` memory.", allWidths([256,512,1024]))
       ]
     },
