@@ -151,7 +151,12 @@
               ]
             },
             "**In `labs/compute/gemm.cuh` (`run_gemm`):** locate the `dim3` grid declarations and the `student_gemm` launch line, and give `student_gemm` its own grid sized for blocks that cover **32 columns** instead of 16. Leave the launch grids for `naive` and `tile16` untouched. Save both files."
-          ], hint:"Draw the 16 × 32 rectangle of C elements owned by one entire block, and use its width (32) and height (16) to compute the grid dimensions. Inside `student_gemm` in `learner.cuh`, label `col0` and `col1` for thread `(tx, ty)` and check which slices of A and B their dot products need."},
+          ], hint: [
+            "**Column indices (`learner.cuh`):** each block spans `2 * blockDim.x` (32) columns, so block `blockIdx.x` starts at `blockIdx.x * (2 * blockDim.x)`. Thread `tx` owns `col0` in the left half and `col1 = col0 + blockDim.x` in the right half of that same block.",
+            "**Shared tiles (`learner.cuh`):** keep `aTile[16][16]` unchanged. Load two `16 × 16` B slices per `k0` phase (`bTile0` from `(k0 + ty, col0)` and `bTile1` from `(k0 + ty, col1)`), writing `0.0f` whenever a coordinate falls outside `B`.",
+            "**Inner `t` loop (`learner.cuh`):** keep two accumulators (`sum0`, `sum1`). Read `aTile[ty][t]` once into a local `float` and multiply-add it with `bTile0[t][tx]` into `sum0` and `bTile1[t][tx]` into `sum1`.",
+            "**Final stores & host grid (`learner.cuh` + `gemm.cuh`):** after the `k0` loop, guard `col0 < n` and `col1 < n` separately when writing `C`. In `gemm.cuh` (`run_gemm`), give `student_gemm` its own `dim3` grid covering 32 columns per block (`(n + 31) / 32` in X, `(m + 15) / 16` in Y)."
+          ]},
           step("Rebuild with your changes", "Run the build script and make sure compilation and all built-in numerical checks pass.", rebuild),
           step("Test column boundaries around width 32", "Run the five shapes below: widths 31, 32, and 33 test the exact two-column block boundary, followed by yesterday’s two rectangular checks.", lines(native("gemm 17 31 5"),native("gemm 17 32 5"),native("gemm 17 33 5"),native("gemm 17 19 5"),native("gemm 31 33 35")))
         ], "For the 17 × 33 run, write down the block coordinates and local thread coordinates of the thread that stores row 0, column 32, and explain what prevents any thread from writing to column 33. Confirm that your numerical error passes all independently checked entries while `naive` and `tile16` continue using their original launch grids."), challenging: true},
