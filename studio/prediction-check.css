@@ -1,9 +1,9 @@
 /* Prediction & quick-check cards */
 .prediction-group {
   margin: 0.9rem 0 1rem;
-  border: 1px solid #c4d5c3;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: #f6f9f4;
+  background: var(--surface-soft);
   padding: 0.65rem 0.95rem;
   min-width: 0;
 }
@@ -12,20 +12,20 @@
   cursor: pointer;
   font-weight: 650;
   font-size: 0.92rem;
-  color: #1e5b45;
+  color: var(--accent);
   padding: 0.15rem 0;
 }
 
 .prediction-card {
   margin: 0.7rem 0;
   padding: 0.95rem 1.05rem;
-  border: 1px solid #cdd8cb;
-  background: #ffffff;
-  color: #15241f;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
   border-radius: 7px;
   min-width: 0;
   text-align: left;
-  box-shadow: 0 1px 2px rgba(16, 38, 32, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 
 .prediction-card:last-child {
@@ -57,21 +57,21 @@
 }
 
 .prediction-card .prediction-option:hover {
-  background: #f1f6ee;
+  background: var(--surface-soft);
 }
 
 .prediction-card .prediction-option input {
   width: auto;
   min-width: 0;
   flex: 0 0 auto;
-  accent-color: #1e5b45;
+  accent-color: var(--accent);
 }
 
 .prediction-card .prediction-field {
   display: block;
   margin: 0.4rem 0 0.65rem;
   font-size: 0.9rem;
-  color: #3a4f46;
+  color: var(--ink-soft);
 }
 
 .prediction-card .prediction-field input,
@@ -82,9 +82,9 @@
   margin: 0.28rem 0 0;
   padding: 0.48rem 0.65rem;
   font: inherit;
-  color: #15241f;
-  background: #ffffff;
-  border: 1px solid #9eb19f;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   border-radius: 5px;
   width: min(100%, 26rem);
   max-width: 100%;
@@ -105,49 +105,49 @@
 .prediction-card button {
   cursor: pointer;
   padding: 0.42rem 0.8rem;
-  border: 1px solid #9eb19f;
+  border: 1px solid var(--line-strong);
   border-radius: 5px;
-  background: #ffffff;
-  color: #15241f;
+  background: var(--surface);
+  color: var(--ink);
   font-size: 0.88rem;
   font-weight: 600;
 }
 
 .prediction-card button[type="submit"] {
-  background: #1e5b45;
-  border-color: #1e5b45;
-  color: #ffffff;
+  background: var(--btn-bg);
+  border-color: var(--btn-bg);
+  color: var(--btn-ink);
 }
 
 .prediction-card button[type="submit"]:hover {
-  background: #154534;
-  border-color: #154534;
+  background: var(--btn-hover);
+  border-color: var(--btn-hover);
 }
 
 .prediction-card button:hover {
-  background: #edf3ea;
-  border-color: #1e5b45;
+  background: var(--surface-soft);
+  border-color: var(--accent);
 }
 
 .prediction-card .prediction-status:not(:empty) {
   margin: 0.65rem 0 0;
   padding: 0.5rem 0.75rem;
   border-radius: 5px;
-  background: #edf3ea;
-  color: #1c4734;
+  background: var(--surface-soft);
+  color: var(--ink);
   font-size: 0.91rem;
   font-weight: 600;
   line-height: 1.48;
 }
 
 .prediction-card .prediction-status.is-ok {
-  background: #e2f1df;
-  color: #164924;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
 }
 
 .prediction-card .prediction-status.is-wrong {
-  background: #faece3;
-  color: #7c3515;
+  background: var(--rust-soft);
+  color: var(--rust-ink);
 }
 
 .prediction-card .prediction-status:empty {
@@ -158,8 +158,8 @@
   margin: 0.7rem 0 0;
   padding: 0.65rem 0.85rem;
   border-radius: 5px;
-  background: #f5f8f2;
-  border-left: 3px solid #4f8564;
+  background: var(--surface-soft);
+  border-left: 3px solid var(--accent-bright);
 }
 
 .prediction-card .prediction-reason[hidden] {
@@ -205,16 +205,16 @@
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
   margin: 0.7rem 0;
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .worker-turns th, .worker-turns td {
   padding: 0.35rem 0.6rem;
-  border: 1px solid #c9d4c8;
+  border: 1px solid var(--line);
   text-align: center;
 }
 
 .worker-turns th {
   text-align: left;
-  background: #edf2e9;
+  background: var(--surface-soft);
 }

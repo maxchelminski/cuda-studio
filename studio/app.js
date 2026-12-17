@@ -202,52 +202,57 @@ function overview() {
     }
   ];
 
-  root.innerHTML = `<section class="hero hero-home">
-    <div class="hero-copy">
-      <p class="hero-eyebrow">9 weeks &nbsp;·&nbsp; 49 sessions &nbsp;·&nbsp; C++ &amp; CUDA</p>
-      <h1 class="hero-title">CUDA Studio</h1>
-      <p class="hero-lede">A hands-on GPU programming course covering C++ basics, tiled matrix multiplication, ray-traced reflections, fluid solvers, and tearable cloth.</p>
-      <div class="row hero-actions">
-        <a class="btn" href="${route(d)}">${ctaLabel} &rarr;</a>
-        <a class="btn sub" href="#course">Course map</a>
-      </div>
-      <div class="hero-facts">
-        <span><b>5</b> C++ on-ramp sessions</span>
-        <span><b>40</b> CUDA labs</span>
-        <span><b>4</b> Night Shift ray-tracing scenes</span>
-      </div>
-    </div>
-    <div class="hero-gpu-stage" data-hero-gpu>
-      <canvas class="hero-gpu-canvas" aria-label="Interactive 3D CUDA compute cube"></canvas>
-      <div class="hero-gpu-shadow" aria-hidden="true"></div>
-    </div>
-  </section>
+  root.innerHTML = `<div class="home-fold">
+    <div class="home-fold-main">
+      <section class="hero hero-home">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">9 weeks &nbsp;·&nbsp; 49 sessions &nbsp;·&nbsp; C++ &amp; CUDA</p>
+          <h1 class="hero-title">CUDA Studio</h1>
+          <p class="hero-lede">A hands-on GPU programming course covering C++ basics, tiled matrix multiplication, ray-traced reflections, fluid solvers, and tearable cloth.</p>
+          <div class="row hero-actions">
+            <a class="btn" href="${route(d)}">${ctaLabel} &rarr;</a>
+            <a class="btn sub" href="#course">Course map</a>
+          </div>
+          <div class="hero-facts">
+            <span><b>5</b> C++ on-ramp sessions</span>
+            <span><b>40</b> CUDA labs</span>
+            <span><b>4</b> Night Shift ray-tracing scenes</span>
+          </div>
+        </div>
+        <div class="hero-gpu-stage" data-hero-gpu>
+          <canvas class="hero-gpu-canvas" aria-label="Interactive 3D CUDA compute cube"></canvas>
+          <div class="hero-gpu-shadow" aria-hidden="true"></div>
+        </div>
+      </section>
 
-  <section class="status-strip" aria-label="Course progress and spaced review">
-    <div class="status-card is-progress">
-      <div class="status-head">
-        <span class="kicker">Progress</span>
-        <span class="status-pct">${pct}%</span>
-      </div>
-      <div class="status-big"><strong>${count}</strong><span>/ ${days.length} sessions</span></div>
-      <div class="progresstrack"><i style="width:${pct}%"></i></div>
-      <a class="status-next" href="${route(d)}">
-        <span>${count === days.length ? "Completed" : "Up next"} · <b>${esc(title(d))}</b>: ${esc(d.title)}</span>
-        <span aria-hidden="true">&rarr;</span>
-      </a>
+      <section class="status-strip" aria-label="Course progress and spaced review">
+        <div class="status-card is-progress">
+          <div class="status-head">
+            <span class="kicker">Progress</span>
+            <span class="status-pct">${pct}%</span>
+          </div>
+          <div class="status-big"><strong>${count}</strong><span>/ ${days.length} sessions</span></div>
+          <div class="progresstrack"><i style="width:${pct}%"></i></div>
+          <a class="status-next" href="${route(d)}">
+            <span>${count === days.length ? "Completed" : "Up next"} · <b>${esc(title(d))}</b>: ${esc(d.title)}</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+        <div class="status-card is-review${dueCount ? " has-due" : ""}">
+          <div class="status-head">
+            <span class="kicker">Spaced review</span>
+            <span class="status-dot" aria-hidden="true"></span>
+          </div>
+          <div class="status-big"><strong>${dueCount}</strong><span>${dueCount === 1 ? "session due" : "sessions due"}</span></div>
+          <p class="status-note">${dueCount ? "Review cards with fresh numbers are ready in your notebook." : "New parametric review cards unlock the day after you finish a session."}</p>
+          <a class="status-next" href="#notes"><span>${dueCount ? "Open review queue" : "Open notebook & review log"}</span><span aria-hidden="true">&rarr;</span></a>
+        </div>
+      </section>
     </div>
-    <div class="status-card is-review${dueCount ? " has-due" : ""}">
-      <div class="status-head">
-        <span class="kicker">Spaced review</span>
-        <span class="status-dot" aria-hidden="true"></span>
-      </div>
-      <div class="status-big"><strong>${dueCount}</strong><span>${dueCount === 1 ? "session due" : "sessions due"}</span></div>
-      <p class="status-note">${dueCount ? "Review cards with fresh numbers are ready in your notebook." : "New parametric review cards unlock the day after you finish a session."}</p>
-      <a class="status-next" href="#notes"><span>${dueCount ? "Open review queue" : "Open notebook & review log"}</span><span aria-hidden="true">&rarr;</span></a>
-    </div>
-  </section>
+    <button type="button" class="home-scroll-cue" data-scroll-showcase>What you build <span aria-hidden="true">&darr;</span></button>
+  </div>
 
-  <section class="section showcase-section" aria-label="Projects and renders from the course">
+  <section id="home-showcase" class="section showcase-section" aria-label="Projects and renders from the course">
     <div class="section-head">
       <div>
         <p class="kicker">What you build</p>
@@ -291,6 +296,13 @@ function overview() {
       </article>`).join("")}
     </div>
   </section>`;
+
+  const scrollBtn = root.querySelector("[data-scroll-showcase]");
+  if (scrollBtn) {
+    scrollBtn.onclick = () => {
+      document.getElementById("home-showcase")?.scrollIntoView({behavior: "smooth", block: "start"});
+    };
+  }
 
   // Hover swap Beauty <-> Normals on Night Shift showcase thumbnails
   showcase.forEach((item, idx) => {
@@ -703,7 +715,7 @@ function render() {
   } else {
     root.innerHTML = h("Navigation", "Page unavailable", "Pick a session from the course map.") + link("#course", "Open the course map");
   }
-  document.title = (root.querySelector("h1")?.textContent || "Studio") + " · Fieldwork";
+  document.title = (root.querySelector("h1")?.textContent || "Studio") + " · CUDA Studio";
   if (previous && previous !== addr) {
     window.scrollTo({top: 0, left: 0, behavior: "instant"});
     root.focus({preventScroll: true});
@@ -712,6 +724,38 @@ function render() {
 }
 
 document.querySelector(".skip").onclick = e => { e.preventDefault(); root.focus(); root.scrollIntoView(); };
+
+// Persistent light / dark theme switcher
+(function bindThemeToggle() {
+  const THEME_KEY = "fieldwork.theme";
+  const btn = document.getElementById("theme-toggle");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const SUN = '<svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="3.4"/><path d="M9 1.8v1.8M9 14.4v1.8M1.8 9h1.8M14.4 9h1.8M3.9 3.9l1.3 1.3M12.8 12.8l1.3 1.3M14.1 3.9l-1.3 1.3M5.2 12.8l-1.3 1.3"/></svg>';
+  const MOON = '<svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.6 10.9A6 6 0 0 1 7.1 3.4a6.2 6.2 0 1 0 7.5 7.5Z"/></svg>';
+  function apply(theme) {
+    const mode = theme === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = mode;
+    if (meta) meta.setAttribute("content", mode === "dark" ? "#181b1f" : "#f5f5ef");
+    if (btn) {
+      const isDark = mode === "dark";
+      const icon = btn.querySelector(".theme-icon");
+      const label = btn.querySelector(".theme-label");
+      if (icon) icon.innerHTML = isDark ? SUN : MOON;
+      if (label) label.textContent = isDark ? "Light" : "Dark";
+      btn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+      btn.setAttribute("aria-pressed", String(isDark));
+    }
+  }
+  apply(document.documentElement.dataset.theme || "dark");
+  if (btn) {
+    btn.onclick = () => {
+      const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem(THEME_KEY, nextTheme); } catch {}
+      apply(nextTheme);
+    };
+  }
+})();
+
 window.addEventListener("hashchange", render);
 render();
 
