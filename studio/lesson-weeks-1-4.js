@@ -150,12 +150,24 @@
                 "**Final stores:** guard the stores to `col0` and `col1` separately while keeping every thread hitting both `__syncthreads()` barriers."
               ]
             },
-            "**In `labs/compute/gemm.cuh` (`run_gemm`):** locate the `dim3` grid declarations and the `student_gemm` launch line, and give `student_gemm` its own grid sized for blocks that cover **32 columns** instead of 16. Leave the launch grids for `naive` and `tile16` untouched. Save both files."
+            "**In `labs/compute/gemm.cuh` (`run_gemm`, around lines 65 and 112):** find the `dim3` grid declaration and the `benchmark(\"student\", ...)` launch line (marked with `Week 2 Day 4` comments), and give `student_gemm` its own grid sized for blocks that cover **32 columns** instead of 16. Leave the launch grids for `naive` and `tile16` untouched. Save both files."
           ], hint: [
-            "**Column indices (`learner.cuh`):** each block spans `2 * blockDim.x` (32) columns, so block `blockIdx.x` starts at `blockIdx.x * (2 * blockDim.x)`. Thread `tx` owns `col0` in the left half and `col1 = col0 + blockDim.x` in the right half of that same block.",
-            "**Shared tiles (`learner.cuh`):** keep `aTile[16][16]` unchanged. Load two `16 × 16` B slices per `k0` phase (`bTile0` from `(k0 + ty, col0)` and `bTile1` from `(k0 + ty, col1)`), writing `0.0f` whenever a coordinate falls outside `B`.",
-            "**Inner `t` loop (`learner.cuh`):** keep two accumulators (`sum0`, `sum1`). Read `aTile[ty][t]` once into a local `float` and multiply-add it with `bTile0[t][tx]` into `sum0` and `bTile1[t][tx]` into `sum1`.",
-            "**Final stores & host grid (`learner.cuh` + `gemm.cuh`):** after the `k0` loop, guard `col0 < n` and `col1 < n` separately when writing `C`. In `gemm.cuh` (`run_gemm`), give `student_gemm` its own `dim3` grid covering 32 columns per block (`(n + 31) / 32` in X, `(m + 15) / 16` in Y)."
+            {
+              text: "**`labs/compute/learner.cuh` (`student_gemm`):**",
+              items: [
+                "**1.1 Column indices:** each block spans `2 * blockDim.x` (32) columns, so block `blockIdx.x` starts at `blockIdx.x * (2 * blockDim.x)`. Thread `tx` owns `col0` in the left half and `col1 = col0 + blockDim.x` in the right half of that same block.",
+                "**1.2 Shared tiles:** keep `aTile[16][16]` unchanged. Load two `16 × 16` B slices per `k0` phase (`bTile0` from `(k0 + ty, col0)` and `bTile1` from `(k0 + ty, col1)`), writing `0.0f` whenever a coordinate falls outside `B`.",
+                "**1.3 Inner `t` loop:** keep two accumulators (`sum0`, `sum1`). Read `aTile[ty][t]` once into a local `float` and multiply-add it with `bTile0[t][tx]` into `sum0` and `bTile1[t][tx]` into `sum1`.",
+                "**1.4 Final stores:** after the `k0` loop, guard `row < m && col0 < n` for `sum0` and `row < m && col1 < n` for `sum1` separately while every thread still reaches both `__syncthreads()` barriers."
+              ]
+            },
+            {
+              text: "**`labs/compute/gemm.cuh` (`run_gemm`):**",
+              items: [
+                "**2.1 Grid declaration (line 65):** right below `const dim3 block(16, 16), grid(divide_up(n, 16), divide_up(m, 16));`, add a separate `dim3 student_grid(divide_up(n, 32), divide_up(m, 16));` so each block covers 32 columns.",
+                "**2.2 Kernel launch (line 112):** on the `benchmark(\"student\", ...)` line, switch `student_gemm<<<grid, block>>>` to `student_gemm<<<student_grid, block>>>`, leaving `naive` and `tile16` on `grid`."
+              ]
+            }
           ]},
           step("Rebuild with your changes", "Run the build script and make sure compilation and all built-in numerical checks pass.", rebuild),
           step("Test column boundaries around width 32", "Run the five shapes below: widths 31, 32, and 33 test the exact two-column block boundary, followed by yesterday’s two rectangular checks.", lines(native("gemm 17 31 5"),native("gemm 17 32 5"),native("gemm 17 33 5"),native("gemm 17 19 5"),native("gemm 31 33 35")))

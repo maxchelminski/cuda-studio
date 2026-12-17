@@ -63,6 +63,7 @@ inline void run_gemm(const GemmInput& data) {
     const double flops = 2.0 * m * n * k;
     Buffer<float> a(data.a), b(data.b), c(count);
     const dim3 block(16, 16), grid(divide_up(n, 16), divide_up(m, 16));
+    // Week 2 Day 4: add a separate `student_grid` here covering 32 columns per block (leave `grid` for naive & tile16).
     std::vector<size_t> indices;
     std::optional<ProductProbes> probes;
     if (count * k <= 4000000) {
@@ -108,7 +109,7 @@ inline void run_gemm(const GemmInput& data) {
         }
     };
     benchmark("naive", [&] { baseline::gemm<<<grid, block>>>(a.ptr, b.ptr, c.ptr, m, n, k); }, 2e-5);
-    benchmark("student", [&] { student_gemm<<<grid, block>>>(a.ptr, b.ptr, c.ptr, m, n, k); }, 2e-5);
+    benchmark("student", [&] { student_gemm<<<grid, block>>>(a.ptr, b.ptr, c.ptr, m, n, k); }, 2e-5); // Week 2 Day 4: launch with student_grid
     benchmark("tile16", [&] { solution::gemm<16><<<grid, block>>>(a.ptr, b.ptr, c.ptr, m, n, k); }, 2e-5);
     benchmark("cuBLAS FP32", [&] { blas.multiply(a.ptr, b.ptr, c.ptr, m, n, k); }, 2e-5);
     benchmark("cuBLAS TF32 allowed", [&] { blas.multiply(a.ptr, b.ptr, c.ptr, m, n, k, CUBLAS_COMPUTE_32F_FAST_TF32); }, 3e-3);
