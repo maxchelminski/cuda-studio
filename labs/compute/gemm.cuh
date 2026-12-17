@@ -63,7 +63,7 @@ inline void run_gemm(const GemmInput& data) {
     const double flops = 2.0 * m * n * k;
     Buffer<float> a(data.a), b(data.b), c(count);
     const dim3 block(16, 16), grid(divide_up(n, 16), divide_up(m, 16));
-    // Week 2 Day 4: add a separate `student_grid` here covering 32 columns per block (leave `grid` for naive & tile16).
+    // Week 2 Day 4: add a new line below defining `student_grid` for 32 columns per block (leave `grid` for naive & tile16).
     std::vector<size_t> indices;
     std::optional<ProductProbes> probes;
     if (count * k <= 4000000) {
