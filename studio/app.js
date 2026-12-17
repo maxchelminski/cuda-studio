@@ -206,7 +206,7 @@ function overview() {
     <div class="hero-copy">
       <p class="hero-eyebrow">9 weeks &nbsp;·&nbsp; 49 sessions &nbsp;·&nbsp; C++ &amp; CUDA</p>
       <h1 class="hero-title">CUDA Studio</h1>
-      <p class="hero-lede">A hands-on GPU programming course — from C++ basics and tiled matrix multiplication to ray-traced reflections, fluid solvers, and tearable cloth.</p>
+      <p class="hero-lede">A hands-on GPU programming course covering C++ basics, tiled matrix multiplication, ray-traced reflections, fluid solvers, and tearable cloth.</p>
       <div class="row hero-actions">
         <a class="btn" href="${route(d)}">${ctaLabel} &rarr;</a>
         <a class="btn sub" href="#course">Course map</a>
@@ -217,17 +217,9 @@ function overview() {
         <span><b>4</b> Night Shift ray-tracing scenes</span>
       </div>
     </div>
-    <div class="hero-gpu-card" data-hero-gpu>
-      <div class="hero-gpu-top">
-        <span>1,728 THREADS · 12×12×12 BLOCK</span>
-        <span>DRAG TO ORBIT</span>
-      </div>
-      <canvas class="hero-gpu-canvas" aria-label="Interactive 3D WebGL CUDA thread-block lattice"></canvas>
-      <div class="hero-gpu-modes" role="group" aria-label="GPU lattice mode">
-        <button type="button" data-gpu-mode="0" aria-pressed="true">Wave field</button>
-        <button type="button" data-gpu-mode="1" aria-pressed="false">Tiled GEMM</button>
-        <button type="button" data-gpu-mode="2" aria-pressed="false">Warp grid</button>
-      </div>
+    <div class="hero-gpu-stage" data-hero-gpu>
+      <canvas class="hero-gpu-canvas" aria-label="Interactive 3D CUDA compute cube"></canvas>
+      <div class="hero-gpu-shadow" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -240,7 +232,7 @@ function overview() {
       <div class="status-big"><strong>${count}</strong><span>/ ${days.length} sessions</span></div>
       <div class="progresstrack"><i style="width:${pct}%"></i></div>
       <a class="status-next" href="${route(d)}">
-        <span>${count === days.length ? "Completed" : "Up next"} · <b>${esc(title(d))}</b> — ${esc(d.title)}</span>
+        <span>${count === days.length ? "Completed" : "Up next"} · <b>${esc(title(d))}</b>: ${esc(d.title)}</span>
         <span aria-hidden="true">&rarr;</span>
       </a>
     </div>
@@ -277,7 +269,7 @@ function overview() {
       <div class="showcase-feature-body">
         <span class="eyebrow">Week 4 · Night Shift studio</span>
         <h3>After the last train</h3>
-        <p>Two-bounce CUDA ray tracing across wet platform paving. Toggle between the shaded beauty pass, surface normals, and the captured GPU render loop — then prune station bays with bounding-box intervals in Week 4.</p>
+        <p>Two-bounce CUDA ray tracing across wet platform paving. Switch between the shaded beauty pass, surface normals, and the captured GPU loop, then prune station bays with bounding-box intervals in Week 4.</p>
         <div class="row">
           <a class="btn" href="#day/4/lighting">Open studio lesson &rarr;</a>
           <a class="btn sub" href="labs/nightshift/index.html">All 4 scenes ↗</a>
