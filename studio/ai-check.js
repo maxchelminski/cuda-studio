@@ -15,9 +15,13 @@ window.AIChecker = (() => {
   ];
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
-  const inline = s => esc(s)
-    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  const inline = s => esc(s).split(/(`[^`\n]+`)/g).map((seg, i) =>
+    i % 2 === 1
+      ? `<code>${seg.slice(1, -1)}</code>`
+      : seg
+          .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/(^|[^\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?=[^\w*]|$)/g, "$1<em>$2</em>")
+  ).join("");
 
   const validModelIds = new Set(MODELS.map(m => m.id));
 

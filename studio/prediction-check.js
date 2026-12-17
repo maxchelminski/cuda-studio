@@ -7,9 +7,13 @@ window.CoursePrediction = (() => {
   let activeContext = {day: null, guide: null};
   const setContext = (day, guide) => { activeContext = {day, guide}; };
   const escape = text => String(text ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  const inline = text => escape(text)
-    .replace(/\x60([^\x60\n]+)\x60/g, "<code>$1</code>")
-    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  const inline = text => escape(text).split(/(\x60[^\x60\n]+\x60)/g).map((seg, i) =>
+    i % 2 === 1
+      ? "<code>" + seg.slice(1, -1) + "</code>"
+      : seg
+          .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/(^|[^\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?=[^\w*]|$)/g, "$1<em>$2</em>")
+  ).join("");
   const numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 
   function parseValue(raw) {
