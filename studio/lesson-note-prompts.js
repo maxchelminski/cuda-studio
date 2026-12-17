@@ -249,9 +249,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "Shared A values between C[0,0] and C[0,1]: \nPer-column bounds check (N = 1, 2, 3): "
     },
     2: {
-      prompt: "Compare yesterday's 1-output vs. today's 2-output kernel at `1024 × 1024 × 1024`.",
-      guidance: "Record grid dimensions, `student` median GPU ms, numerical error, and registers/thread (if checked) for both variants, plus passing edge widths `31, 32, 33`.",
-      template: "1024^3 comparison:\n- 1-output/thread -> grid: , median ms: , rel_L2: \n- 2-output/thread -> grid: , median ms: , rel_L2: \nEdge-width checks (31, 32, 33): "
+      prompt: "Compare 1-output vs. 2-output at `1024 × 1024 × 1024` and note which measurement would test your hypothesis.",
+      guidance: "Record grid dimensions, `student` median GPU ms, and `rel_L2` error for both variants, state which ran faster, and name which measurement (**memory traffic** vs. **registers/thread & occupancy**) would verify why.",
+      template: "1024^3 comparison:\n- 1-output/thread -> grid: , median ms: , rel_L2: \n- 2-output/thread -> grid: , median ms: , rel_L2: \nHypothesis & what to measure to test it: "
     },
     3: {
       prompt: "Save your hand Roofline limits at 8 FLOP/byte and 80 FLOP/byte.",
