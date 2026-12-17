@@ -1379,32 +1379,53 @@ const LessonReader = (function() {
   }
 
   function renderNotepadDialog(d) {
+    const aiSplit = window.AIChecker ? window.AIChecker.renderSplitButton("notepad-ai") : "";
     return `<dialog class="notepad-dialog" id="step-notepad" aria-labelledby="notepad-title">
-      <div class="notepad-surface">
-        <div class="notepad-header">
-          <div>
-            <p class="notepad-kicker" id="notepad-kicker">${escape(d.title)}</p>
-            <h2 id="notepad-title">Step notepad</h2>
+      <div class="notepad-layout">
+        <div class="notepad-surface notepad-main">
+          <div class="notepad-header">
+            <div>
+              <p class="notepad-kicker" id="notepad-kicker">${escape(d.title)}</p>
+              <h2 id="notepad-title">Step notepad</h2>
+            </div>
+            <button type="button" class="notepad-close" data-close-notepad aria-label="Close notepad">&times;</button>
           </div>
-          <button type="button" class="notepad-close" data-close-notepad aria-label="Close notepad">&times;</button>
+          <div class="notepad-guidance">
+            <strong>What to save for this step</strong>
+            <p id="notepad-guidance-text"></p>
+          </div>
+          <div class="notepad-toolbar">
+            <label for="notepad-text" id="notepad-label">Your note for this step</label>
+            <button type="button" class="text-action" id="notepad-template" hidden>Insert fill-in template</button>
+          </div>
+          <textarea id="notepad-text" rows="8" placeholder="Write or paste your measurements, outputs, or observations for this step..."></textarea>
+          <div id="notepad-ai-verdict" class="ai-inline-wrap" hidden></div>
+          <div class="notepad-footer">
+            <span class="small dim" id="notepad-status">Auto-saved to this lesson's notes as you type.</span>
+            <div class="notepad-footer-actions">
+              ${aiSplit}
+              <button type="button" data-close-notepad>Save &amp; close</button>
+            </div>
+          </div>
+          <details class="notepad-all">
+            <summary>View all saved notes for this lesson</summary>
+            <pre id="notepad-preview" tabindex="0"></pre>
+          </details>
         </div>
-        <div class="notepad-guidance">
-          <strong>What to save for this step</strong>
-          <p id="notepad-guidance-text"></p>
-        </div>
-        <div class="notepad-toolbar">
-          <label for="notepad-text" id="notepad-label">Your note for this step</label>
-          <button type="button" class="text-action" id="notepad-template" hidden>Insert fill-in template</button>
-        </div>
-        <textarea id="notepad-text" rows="8" placeholder="Write or paste your measurements, outputs, or observations for this step..."></textarea>
-        <div class="notepad-footer">
-          <span class="small dim" id="notepad-status">Auto-saved to this lesson's notes as you type.</span>
-          <button type="button" data-close-notepad>Save &amp; close</button>
-        </div>
-        <details class="notepad-all">
-          <summary>View all saved notes for this lesson</summary>
-          <pre id="notepad-preview" tabindex="0"></pre>
-        </details>
+        <aside class="notepad-chat" id="notepad-ai-chat" aria-label="Discuss note with AI" hidden>
+          <div class="notepad-chat-head">
+            <div>
+              <strong>Follow-up chat</strong>
+              <span class="ai-model-tag" id="notepad-ai-chat-model"></span>
+            </div>
+            <button type="button" class="notepad-close" id="notepad-ai-chat-close" aria-label="Hide chat">&times;</button>
+          </div>
+          <div class="ai-chat-log" id="notepad-ai-chat-log" aria-live="polite"></div>
+          <div class="ai-chat-form">
+            <input type="text" id="notepad-ai-chat-input" placeholder="Ask why or how to fix…" autocomplete="off">
+            <button type="button" id="notepad-ai-chat-send">Send</button>
+          </div>
+        </aside>
       </div>
     </dialog>`;
   }
@@ -1488,6 +1509,7 @@ const LessonReader = (function() {
 
   function view(d, r, ui) {
     const guide = guides[d.id];
+    if (window.CoursePrediction?.setContext) window.CoursePrediction.setContext(d, guide);
     const selected = lastSection(d.id);
     const stepCount = (r.steps || []).length;
     const totalSteps = d.steps.length;
@@ -1619,8 +1641,156 @@ const LessonReader = (function() {
       const textEl = dialog.querySelector("#notepad-text");
       const statusEl = dialog.querySelector("#notepad-status");
       const previewEl = dialog.querySelector("#notepad-preview");
+      const aiVerdictEl = dialog.querySelector("#notepad-ai-verdict");
+      const aiBtn = dialog.querySelector("#notepad-ai-btn");
+      const aiMenuBtn = dialog.querySelector("#notepad-ai-menu");
+      const chatPane = dialog.querySelector("#notepad-ai-chat");
+      const chatModelEl = dialog.querySelector("#notepad-ai-chat-model");
+      const chatLogEl = dialog.querySelector("#notepad-ai-chat-log");
+      const chatInputEl = dialog.querySelector("#notepad-ai-chat-input");
+      const chatSendBtn = dialog.querySelector("#notepad-ai-chat-send");
+      const chatCloseBtn = dialog.querySelector("#notepad-ai-chat-close");
       let activeStepIdx = null;
       let activeTrigger = null;
+      let activeAiSession = null;
+
+      function resetNotepadAI() {
+        activeAiSession = null;
+        if (aiVerdictEl) { aiVerdictEl.hidden = true; aiVerdictEl.innerHTML = ""; }
+        if (chatPane) chatPane.hidden = true;
+        if (chatLogEl) chatLogEl.innerHTML = "";
+        dialog.classList.remove("has-chat");
+      }
+
+      function gatherPriorNotes(stepIdx) {
+        if (typeof lookupPriorNote !== "function") return "";
+        const refs = STEP_PRIOR_NOTES[d.id]?.[stepIdx];
+        if (!refs?.length) return "";
+        return refs.map(ref => {
+          const info = lookupPriorNote(ref.id);
+          return info?.note ? `[${ref.label}]\n${info.note}` : "";
+        }).filter(Boolean).join("\n\n");
+      }
+
+      function currentNotePayload() {
+        if (activeStepIdx === null) return null;
+        return {
+          kind: "note",
+          day: d,
+          guide,
+          stepIdx: activeStepIdx,
+          spec: prompts[activeStepIdx] || {},
+          noteText: textEl.value,
+          priorNotes: gatherPriorNotes(activeStepIdx)
+        };
+      }
+
+      function showChatPane(open) {
+        if (!chatPane) return;
+        chatPane.hidden = !open;
+        dialog.classList.toggle("has-chat", open);
+        if (open) chatInputEl?.focus();
+      }
+
+      async function runNotepadAI() {
+        if (!window.AIChecker || activeStepIdx === null) return;
+        if (!textEl.value.trim()) {
+          statusEl.textContent = "Write your note above first, then click Check with AI.";
+          textEl.focus();
+          return;
+        }
+        const payload = currentNotePayload();
+        const settings = window.AIChecker.getSettings();
+        if (settings.mode === "copy") {
+          try {
+            await window.AIChecker.copyPrompt(payload);
+            statusEl.textContent = "Verification prompt copied ✓ — paste it into any AI chat.";
+            notice("Copied lesson-aware verification prompt.");
+          } catch {
+            statusEl.textContent = "Could not copy automatically — open AI settings (▾).";
+          }
+          return;
+        }
+        if (settings.mode === "unset" || !settings.apiKey) {
+          window.AIChecker.openSettings({
+            payload,
+            onDone: (action, saved) => {
+              if (action === "copied") {
+                statusEl.textContent = "Verification prompt copied ✓ — paste it into any AI chat.";
+                notice("Copied lesson-aware verification prompt.");
+              } else if (action === "saved" && saved?.apiKey && saved?.mode === "api") {
+                runNotepadAI();
+              }
+            }
+          });
+          return;
+        }
+        if (aiBtn) { aiBtn.disabled = true; aiBtn.textContent = "Checking…"; }
+        if (aiVerdictEl) {
+          aiVerdictEl.hidden = false;
+          aiVerdictEl.innerHTML = `<div class="ai-verdict is-loading">Checking with ${escape(window.AIChecker.activeModelLabel(settings.model))}…</div>`;
+        }
+        try {
+          const res = await window.AIChecker.verify(payload);
+          activeAiSession = res;
+          const good = res.verdict === "good";
+          const modelLabel = window.AIChecker.activeModelLabel(res.model);
+          if (chatModelEl) chatModelEl.textContent = modelLabel;
+          if (aiVerdictEl) {
+            aiVerdictEl.innerHTML = `<div class="ai-verdict ${good ? "is-good" : "is-revise"}">
+              <div class="ai-verdict-head">
+                <strong>${good ? "✓ Good job" : "Revise"}</strong>
+                <span class="ai-model-tag">${escape(modelLabel)}</span>
+              </div>
+              <p>${window.AIChecker.inline(res.feedback)}</p>
+              <div class="ai-verdict-actions">
+                <button type="button" class="text-action" data-notepad-open-chat>${good ? "Ask a follow-up" : "Open side chat"}</button>
+                <button type="button" class="text-action" data-notepad-copy-prompt>Copy prompt</button>
+              </div>
+            </div>`;
+          }
+          if (chatLogEl) {
+            chatLogEl.innerHTML = `<div class="ai-msg is-model"><strong>${good ? "Good job" : "Revise"}:</strong> ${window.AIChecker.inline(res.feedback)}</div>`;
+          }
+          if (!good) showChatPane(true);
+        } catch (err) {
+          if (aiVerdictEl) {
+            aiVerdictEl.innerHTML = `<div class="ai-verdict is-err">
+              <div class="ai-verdict-head"><strong>Could not verify</strong></div>
+              <p>${escape(err.message)}</p>
+              <div class="ai-verdict-actions"><button type="button" class="text-action" data-notepad-copy-prompt>Copy verification prompt instead</button></div>
+            </div>`;
+          }
+        } finally {
+          if (aiBtn) { aiBtn.disabled = false; window.AIChecker.syncAllButtons(); }
+        }
+      }
+
+      async function sendNotepadChat() {
+        if (!window.AIChecker || !activeAiSession || !chatInputEl || !chatLogEl) return;
+        const msg = chatInputEl.value.trim();
+        if (!msg) return;
+        chatInputEl.value = "";
+        chatLogEl.insertAdjacentHTML("beforeend", `<div class="ai-msg is-user">${escape(msg)}</div>`);
+        const pending = document.createElement("div");
+        pending.className = "ai-msg is-model is-pending";
+        pending.textContent = "Thinking…";
+        chatLogEl.appendChild(pending);
+        chatLogEl.scrollTop = chatLogEl.scrollHeight;
+        if (chatSendBtn) chatSendBtn.disabled = true;
+        try {
+          const reply = await window.AIChecker.followUp(activeAiSession, msg);
+          pending.classList.remove("is-pending");
+          pending.innerHTML = window.AIChecker.inline(reply);
+        } catch (err) {
+          pending.classList.remove("is-pending");
+          pending.classList.add("is-err");
+          pending.textContent = err.message;
+        } finally {
+          if (chatSendBtn) chatSendBtn.disabled = false;
+          chatLogEl.scrollTop = chatLogEl.scrollHeight;
+        }
+      }
 
       function refreshSavedIndicators() {
         const full = noteEl.value;
@@ -1667,6 +1837,7 @@ const LessonReader = (function() {
         if (!spec || !part) return;
         activeStepIdx = stepIdx;
         activeTrigger = trigger;
+        resetNotepadAI();
         const stepNum = stepIdx + 1;
         kickerEl.textContent = `${d.title} · Step ${stepNum} of ${guide.practice.length}`;
         titleEl.innerHTML = inline(part.title);
@@ -1713,6 +1884,35 @@ const LessonReader = (function() {
         syncFromPopup();
         textEl.focus();
       };
+      if (aiBtn) aiBtn.onclick = runNotepadAI;
+      if (aiMenuBtn && window.AIChecker) {
+        aiMenuBtn.onclick = () => window.AIChecker.openSettings({
+          payload: textEl.value.trim() ? currentNotePayload() : null,
+          onDone: action => {
+            if (action === "copied") {
+              statusEl.textContent = "Verification prompt copied ✓ — paste it into any AI chat.";
+              notice("Copied lesson-aware verification prompt.");
+            }
+          }
+        });
+      }
+      if (chatCloseBtn) chatCloseBtn.onclick = () => showChatPane(false);
+      if (chatSendBtn) chatSendBtn.onclick = sendNotepadChat;
+      if (chatInputEl) {
+        chatInputEl.addEventListener("keydown", e => {
+          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendNotepadChat(); }
+        });
+      }
+      if (aiVerdictEl) {
+        aiVerdictEl.addEventListener("click", e => {
+          if (e.target.closest("[data-notepad-open-chat]")) {
+            showChatPane(chatPane ? chatPane.hidden : true);
+          } else if (e.target.closest("[data-notepad-copy-prompt]") && window.AIChecker) {
+            const p = currentNotePayload();
+            if (p) window.AIChecker.copyPrompt(p).then(() => notice("Copied verification prompt to clipboard.")).catch(() => {});
+          }
+        });
+      }
       noteEl.addEventListener("input", refreshSavedIndicators);
     }
 

@@ -5,25 +5,33 @@ window.ReviewEngine = (() => {
   const GEMINI_STORAGE = "fieldwork.gemini.v1";
 
   function getSettings() {
+    if (window.AIChecker) return window.AIChecker.getSettings();
     try {
       const raw = localStorage.getItem(GEMINI_STORAGE);
       const parsed = raw ? JSON.parse(raw) : {};
+      const model = String(parsed.model || "gemini-4-hydrogen").trim();
       return {
         apiKey: String(parsed.apiKey || "").trim(),
-        model: String(parsed.model || "gemini-2.5-flash").trim() || "gemini-2.5-flash",
+        model: (!model || model === "gemini-2.5-flash") ? "gemini-4-hydrogen" : model,
         autoGemini: Boolean(parsed.autoGemini)
       };
     } catch {
-      return {apiKey: "", model: "gemini-2.5-flash", autoGemini: false};
+      return {apiKey: "", model: "gemini-4-hydrogen", autoGemini: false};
     }
   }
 
   function saveSettings(settings) {
+    if (window.AIChecker) {
+      window.AIChecker.saveSettings(settings);
+      return true;
+    }
     try {
+      const cur = getSettings();
       const clean = {
-        apiKey: String(settings.apiKey || "").trim(),
-        model: String(settings.model || "gemini-2.5-flash").trim() || "gemini-2.5-flash",
-        autoGemini: Boolean(settings.autoGemini)
+        ...cur,
+        apiKey: String(settings.apiKey ?? cur.apiKey).trim(),
+        model: String(settings.model ?? cur.model).trim() || "gemini-4-hydrogen",
+        autoGemini: Boolean(settings.autoGemini ?? cur.autoGemini)
       };
       localStorage.setItem(GEMINI_STORAGE, JSON.stringify(clean));
       return true;
