@@ -1570,11 +1570,11 @@ const LessonReader = (function() {
             <button type="button" id="complete" class="${r.done ? "sub" : ""}">${r.done ? "✓ Completed · click to reopen" : "Mark session complete"}</button>
           </section>
           ${ui.portfolio}${ui.handoff}
+          ${ui.sequence}
         </div>
       </section>
       ${renderNotepadDialog(d)}
-      ${renderPriorNoteDialog()}
-      ${ui.sequence}`;
+      ${renderPriorNoteDialog()}`;
   }
 
   function bind(root, notice, d, persist, lookupPriorNote = null) {
