@@ -33,8 +33,11 @@ window.CoursePrediction = (() => {
         '<label class="prediction-option"><input type="radio" name="guess" value="' + index + '"> <span>' + inline(option) + '</span></label>'
       ).join("") + '</fieldset>';
     } else if (card.type === "observation" && card.directions) {
-      controls = '<label class="prediction-field">Before running: how do you expect the second result to compare to the first?<select name="guess"><option value="">Choose a direction</option><option value="lower">Lower</option><option value="same">About the same</option><option value="higher">Higher</option></select></label>' +
-        [['first', 'First measured value'], ['second', 'Second measured value'], ['margin', 'Optional noise tolerance (same units)']].map(([name, label]) =>
+      const isTime = /\b(ms|milliseconds?|time|faster|slower)\b/i.test(card.prompt || "");
+      const lowLabel = isTime ? "Faster (lower ms)" : "Lower";
+      const highLabel = isTime ? "Slower (higher ms)" : "Higher";
+      controls = '<label class="prediction-field">Before running: how do you expect the second result to compare to the first?<select name="guess"><option value="">Choose an outcome</option><option value="lower">' + lowLabel + '</option><option value="same">About the same</option><option value="higher">' + highLabel + '</option></select></label>' +
+        [['first', isTime ? 'First measured time (ms)' : 'First measured value'], ['second', isTime ? 'Second measured time (ms)' : 'Second measured value'], ['margin', 'Optional noise tolerance (same units)']].map(([name, label]) =>
           '<label class="prediction-field">' + label + '<input name="' + name + '" type="text" inputmode="decimal" autocomplete="off"></label>').join('');
     } else if (exact) {
       const label = card.label || (card.type === "list" ? "Enter the numbers in order, separated by commas" : "Your answer");
@@ -142,9 +145,11 @@ window.CoursePrediction = (() => {
           return;
         }
         const [first, second, margin] = amounts.map(Number);
+        const isTime = /\b(ms|milliseconds?|time|faster|slower)\b/i.test(card.prompt || "");
         const direction = Math.abs(second - first) <= margin + Math.max(Math.abs(first), Math.abs(second)) * Number.EPSILON * 2 ? "same" : second < first ? "lower" : "higher";
         const matched = raw === direction;
-        status.textContent = "Your second result was " + (direction === "same" ? "within your tolerance margin" : direction) + ". " + (matched ? "That matches your prediction." : "That differs from your prediction.") + " Open the explanation below to dig into why.";
+        const dirText = direction === "same" ? "within your tolerance margin" : isTime ? (direction === "lower" ? "faster (lower ms)" : "slower (higher ms)") : direction;
+        status.textContent = "Your second result was " + dirText + ". " + (matched ? "That matches your prediction." : "That differs from your prediction.") + " Open the explanation below to dig into why.";
         status.classList.add(matched ? "is-ok" : "is-wrong");
         return;
       }
