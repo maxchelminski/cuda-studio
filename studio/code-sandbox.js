@@ -132,13 +132,13 @@ window.CodeSandbox = (() => {
         "        float acc0 = 0.0f, acc1 = 0.0f;",
         "        for (int k = 0; k < K; ++k) {",
         "            // TODO 1: Load A[k] once into a local float (e.g. float aVal = ...;)",
-        "",
+        "            ",
         "            // TODO 2: Add aVal * B[k * N + j] to acc0,",
         "            //         and if (j + 1 < N), add aVal * B[k * N + (j + 1)] to acc1.",
-        "",
+        "            ",
         "        }",
         "        // TODO 3: Store acc0 in C[j], and if (j + 1 < N), store acc1 in C[j + 1].",
-        "",
+        "        ",
         "    }"
       ].join("\n"),
       hint: "Inside the k loop, read `float aVal = A[k];` once, then update `acc0 += aVal * B[k * N + j];` and `if (j + 1 < N) acc1 += aVal * B[k * N + (j + 1)];`. After the k loop, store `C[j] = acc0;` and `if (j + 1 < N) C[j + 1] = acc1;`.",
@@ -198,9 +198,9 @@ window.CodeSandbox = (() => {
       starter: [
         "    float sum = 0.0f;",
         "    // TODO 1: Read the half-open slice [start, end) from offsets[row] and offsets[row + 1]",
-        "",
+        "    ",
         "    // TODO 2: Loop k from start to end - 1 and accumulate values[k] * x[columns[k]]",
-        "",
+        "    ",
         "    return sum;"
       ].join("\n"),
       hint: "Set `int start = offsets[row]; int end = offsets[row + 1];`, then `for (int k = start; k < end; ++k) sum += values[k] * x[columns[k]];`. When a row is empty, `start == end`, so the loop runs 0 times and returns `0`.",
@@ -252,7 +252,7 @@ window.CodeSandbox = (() => {
         "    int writePos = 0; // running exclusive prefix sum of flags",
         "    for (int i = 0; i < N; ++i) {",
         "        // TODO: If flags[i] == 1, write items[i] into out[writePos] and increment writePos",
-        "",
+        "        ",
         "    }",
         "    return writePos;"
       ].join("\n"),
@@ -304,9 +304,9 @@ window.CodeSandbox = (() => {
         "    float lenSq = vx * vx + vy * vy;",
         "    // TODO 1: Compute raw projection t = dot(p - a, v) / lenSq (0.0f if lenSq == 0.0f),",
         "    //         then clamp t into [0.0f, 1.0f].",
-        "",
+        "    ",
         "    // TODO 2: Find closest point (cx, cy) = a + t * v and squared distance to (px, py).",
-        "",
+        "    ",
         "    // TODO 3: Return true if distSq <= r * r.",
         "    return false;"
       ].join("\n"),
@@ -391,7 +391,7 @@ window.CodeSandbox = (() => {
         "                newP[i] = 0.0f;",
         "            } else {",
         "                // TODO: Average north, south, west, east from oldP plus rhs[i], divided by 4.0f",
-        "",
+        "                ",
         "            }",
         "        }",
         "    }"
@@ -573,6 +573,30 @@ window.CodeSandbox = (() => {
         e.preventDefault();
         input.value = val.slice(0, s - 4) + val.slice(end);
         input.selectionStart = input.selectionEnd = s - 4;
+        onSave();
+        return;
+      }
+    }
+
+    // Typing on a completely blank line automatically inherits the previous non-empty line's indent
+    if (s === end && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " ") {
+      const lineStart = val.lastIndexOf("\n", s - 1) + 1;
+      const nextNl = val.indexOf("\n", s);
+      const lineEnd = nextNl === -1 ? val.length : nextNl;
+      if (lineStart === lineEnd && lineStart > 0) {
+        const prevLines = val.slice(0, lineStart - 1).split("\n");
+        let indent = "    ";
+        for (let i = prevLines.length - 1; i >= 0; i--) {
+          if (prevLines[i].trim()) {
+            const base = prevLines[i].match(/^[ \t]*/)[0];
+            indent = /\{\s*$/.test(prevLines[i]) ? base + "    " : base;
+            break;
+          }
+        }
+        if (e.key === "}" && indent.length >= 4) indent = indent.slice(4);
+        e.preventDefault();
+        input.value = val.slice(0, s) + indent + e.key + val.slice(end);
+        input.selectionStart = input.selectionEnd = s + indent.length + 1;
         onSave();
       }
     }
