@@ -244,9 +244,9 @@ window.LESSON_NOTE_PROMPTS = {
   },
   "2/3": {
     0: {
-      prompt: "Note which `A` values are reused across two output columns and check widths `31, 32, 33`.",
-      guidance: "Record which `A` elements cells `(0,0)` and `(0,1)` share, and note how a 32-column tile handles width `33` (writes col 32, skips col 33).",
-      template: "Shared A values between C(0,0) and C(0,1): \nWidth 33 second-tile edge behavior: "
+      prompt: "Note the two `A` values shared by `C[0, 0]` and `C[0, 1]`, and how separate bounds checks handle widths `N = 1, 2, 3`.",
+      guidance: "Record the two `A` entries reused across `(0, 0)` and `(0, 1)` in phase 1, and note why checking `j < N` and `j + 1 < N` separately prevents writing past the right edge on odd widths.",
+      template: "Shared A values between C[0,0] and C[0,1]: \nPer-column bounds check (N = 1, 2, 3): "
     },
     2: {
       prompt: "Compare yesterday's 1-output vs. today's 2-output kernel at `1024 × 1024 × 1024`.",
