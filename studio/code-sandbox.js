@@ -492,7 +492,23 @@ window.CodeSandbox = (() => {
     </section>`;
   }
 
-  // IDE-style auto-indent, Shift+Tab outdent, closing-brace dedent, and 4-space Backspace
+  function matchingBraceIndent(textBeforeLine) {
+    let depth = 0;
+    for (let i = textBeforeLine.length - 1; i >= 0; i--) {
+      const ch = textBeforeLine[i];
+      if (ch === "}") depth++;
+      else if (ch === "{") {
+        if (depth === 0) {
+          const openStart = textBeforeLine.lastIndexOf("\n", i - 1) + 1;
+          return textBeforeLine.slice(openStart, i).match(/^[ \t]*/)[0];
+        }
+        depth--;
+      }
+    }
+    return null;
+  }
+
+  // IDE-style auto-indent, Shift+Tab outdent, brace-matched closing-brace align, and 4-space Backspace
   function handleEditorKey(e, input, onSave) {
     const val = input.value;
     const s = input.selectionStart, end = input.selectionEnd;
@@ -556,13 +572,15 @@ window.CodeSandbox = (() => {
     if (e.key === "}" && s === end) {
       const lineStart = val.lastIndexOf("\n", s - 1) + 1;
       const beforeCursor = val.slice(lineStart, s);
-      if (/^ {4,}$/.test(beforeCursor)) {
-        e.preventDefault();
-        const dedented = beforeCursor.slice(4);
-        input.value = val.slice(0, lineStart) + dedented + "}" + val.slice(end);
-        input.selectionStart = input.selectionEnd = lineStart + dedented.length + 1;
-        onSave();
-        return;
+      if (/^[ \t]*$/.test(beforeCursor)) {
+        const target = matchingBraceIndent(val.slice(0, lineStart));
+        if (target !== null) {
+          e.preventDefault();
+          input.value = val.slice(0, lineStart) + target + "}" + val.slice(end);
+          input.selectionStart = input.selectionEnd = lineStart + target.length + 1;
+          onSave();
+          return;
+        }
       }
     }
 
@@ -593,7 +611,6 @@ window.CodeSandbox = (() => {
             break;
           }
         }
-        if (e.key === "}" && indent.length >= 4) indent = indent.slice(4);
         e.preventDefault();
         input.value = val.slice(0, s) + indent + e.key + val.slice(end);
         input.selectionStart = input.selectionEnd = s + indent.length + 1;
