@@ -12,13 +12,14 @@ const LessonReader = (function() {
   }
 
   const escape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
-  const inline = value => escape(value).split(/(`[^`\n]+`)/g).map((seg, i) =>
-    i % 2 === 1
-      ? `<code>${seg.slice(1, -1)}</code>`
-      : seg
-          .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
-          .replace(/(^|[^\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?=[^\w*]|$)/g, "$1<em>$2</em>")
-  ).join("");
+  const inline = value => {
+    const codes = [];
+    return escape(value)
+      .replace(/`([^`\n]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`)
+      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?=[^\w*]|$)/g, "$1<em>$2</em>")
+      .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+  };
   const paragraphs = lines => (lines || []).map(line => `<p>${inline(line)}</p>`).join("");
   const predictions = (day, slot, instance = "", open = false) => CoursePrediction.group(day.id, slot, instance, open);
 
