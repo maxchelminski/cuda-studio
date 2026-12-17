@@ -136,8 +136,8 @@
       practice: [
         {...step("Trace two-column reuse and edge bounds on paper", "Before editing any CUDA code, trace two things on paper: which values of `A` get shared across two output columns, and how separate per-column bounds checks prevent out-of-bounds writes when the matrix width `N` is odd."), list: [
           "In the embedded **Matrix tile explorer** below, keep the default 4 × 4 × 4 shape on phase 1 and switch **Trace cell** between `(0, 0)` and `(0, 1)`. Identify the two outlined values in `A` that both outputs share.",
-          "On paper, sketch a tiny 1D CPU loop that fills one row of `C` (width `N`) two columns at a time: `for (int j = 0; j < N; j += 2)`, where each iteration computes column `j` and column `j + 1` in two running sums (`acc0`, `acc1`).",
-          "Give each output its own bounds check (`if (j < N)` and `if (j + 1 < N)`), then trace your loop by hand for widths `N = 1`, `N = 2`, and `N = 3`. For each width, count how many valid columns the final iteration writes.",
+          "On paper, sketch a tiny 1D CPU loop that fills one row of `C` (width `N`) two columns at a time: `for (int j = 0; j < N; j += 2)`, computing column `j` and column `j + 1` in two running sums (`acc0`, `acc1`), with a separate bounds check for each column (`if (j < N)` and `if (j + 1 < N)`) on the read and store.",
+          "Trace your loop by hand for widths `N = 1`, `N = 2`, and `N = 3`. For each width, count how many valid columns the final iteration writes.",
           "In Step 2’s CUDA kernel, each 16 × 16 block scales this exact idea up to **32 columns**: thread `tx` owns `col0 = 32 * blockIdx.x + tx` and `col1 = col0 + 16`, each guarded by its own bounds check (`col0 < n` and `col1 < n`)."
         ]},
         {...guided("Update the kernel and its launch grid together", "Start from your passing one-output tiled kernel. Keep the block size at 16 × 16 threads and the inner K tile width at 16 so the comparison stays fair. Your goal is to compute up to two output columns per thread while ensuring every valid cell in C has exactly one writer.", [
