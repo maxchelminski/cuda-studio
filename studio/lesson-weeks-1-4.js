@@ -136,7 +136,7 @@
       practice: [
         {...step("Trace two-column reuse and edge bounds on paper", []), list: [
           "In the embedded **Matrix tile explorer** below, keep the default 4 × 4 × 4 shape on phase 1 and switch **Trace cell** between `(0, 0)` and `(0, 1)`. Identify the two outlined values in `A` that both outputs share.",
-          "On paper, sketch a tiny 1D CPU loop that fills one row of `C` (width `N`) two columns at a time: `for (int j = 0; j < N; j += 2)`, computing column `j` and column `j + 1` in two running sums (`acc0`, `acc1`), with a separate bounds check for each column (`if (j < N)` and `if (j + 1 < N)`) on the read and store.",
+          "On paper, sketch a tiny CPU matrix-multiply loop for one row of `A` (length `K`) times `B` (shape `K × N`) to fill one row of `C` (width `N`), two columns at a time: an outer loop `for (int j = 0; j < N; j += 2)` resets `acc0 = 0, acc1 = 0`, an inner loop `for (int k = 0; k < K; ++k)` loads `A[k]` once and updates `acc0` (col `j`) and `acc1` (col `j + 1`), and separate bounds checks (`if (j < N)` and `if (j + 1 < N)`) guard the `B` reads and `C` stores.",
           "Trace your loop by hand for widths `N = 1`, `N = 2`, and `N = 3`. For each width, count how many valid columns the final iteration writes.",
           "In Step 2’s CUDA kernel, each 16 × 16 block scales this exact idea up to **32 columns**: thread `tx` owns `col0 = 32 * blockIdx.x + tx` and `col1 = col0 + 16`, each guarded by its own bounds check (`col0 < n` and `col1 < n`)."
         ]},
