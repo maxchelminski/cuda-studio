@@ -702,8 +702,8 @@ const LessonReader = (function() {
     typeof item === "string" ? [item] : [item.text || "", ...(item.items || [])]
   );
 
-  const renderSublist = items => items?.length
-    ? `<ol class="step-sublist">${items.map(item =>
+  const renderSublist = (items, cls = "step-sublist") => items?.length
+    ? `<ol class="${cls}">${items.map(item =>
         typeof item === "string"
           ? `<li>${inline(item)}</li>`
           : `<li>${inline(item.text)}<ul class="step-sublist-nested">${(item.items || []).map(sub => `<li>${inline(sub)}</li>`).join("")}</ul></li>`
@@ -727,7 +727,7 @@ const LessonReader = (function() {
     return (part.expected ? (part.expected.includes("\n")
         ? snippet(part.expected, "Expected output", false, true)
         : `<div class="expected-note"><strong>What to look for</strong><p>${inline(part.expected)}</p></div>`) : "") +
-      (part.hint ? `<details class="lesson-reveal"><summary>Hint for this step</summary>${Array.isArray(part.hint) ? renderSublist(part.hint) : `<p>${inline(part.hint)}</p>`}</details>` : "") +
+      (part.hint ? `<details class="lesson-reveal"><summary>Hint for this step</summary>${Array.isArray(part.hint) ? renderSublist(part.hint, "hint-list") : `<p>${inline(part.hint)}</p>`}</details>` : "") +
       (part.worked ? `<details class="lesson-reveal"><summary>${inline(part.worked.title)}</summary>${paragraphs(part.worked.body)}${part.worked.code ? snippet(part.worked.code, part.worked.language || "C++", true) : ""}</details>` : "");
   }
 
