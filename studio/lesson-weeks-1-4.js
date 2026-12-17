@@ -134,12 +134,22 @@
         section("Split a wider output tile across the same block", "Picture a small 4-thread-wide block computing 8 output columns. Threads 0–3 handle columns 0–3 in order, and those exact same threads also handle columns 4–7 in order. If the matrix only has 6 columns, all four threads have a valid first column, but only threads 0 and 1 have a valid second column. Both the host launch grid and the kernel indexing must agree on how many columns each block covers.", "A roofline calculation estimates your upper speed limit as the smaller of peak compute throughput and (memory bandwidth × arithmetic intensity). Use it to spot which bottleneck to investigate — and always pair your timings with a correctness check.")
       ],
       practice: [
-        {...step("Trace two-column reuse and edge bounds on paper", []), list: [
+        {...step("Trace two-column reuse and edge bounds", []), list: [
           "In the embedded **Matrix tile explorer** below, keep the default 4 × 4 × 4 shape on phase 1 and switch **Trace cell** between `(0, 0)` and `(0, 1)`. Identify the two outlined values in `A` that both outputs share.",
-          "On paper, sketch a tiny CPU matrix-multiply loop for one row of `A` (length `K`) times `B` (shape `K × N`) to fill one row of `C` (width `N`), two columns at a time: an outer loop `for (int j = 0; j < N; j += 2)` resets `acc0 = 0, acc1 = 0`, an inner loop `for (int k = 0; k < K; ++k)` loads `A[k]` once and updates `acc0` (col `j`) and `acc1` (col `j + 1`), and separate bounds checks (`if (j < N)` and `if (j + 1 < N)`) guard the `B` reads and `C` stores.",
-          "Trace your loop by hand for widths `N = 1`, `N = 2`, and `N = 3`. For each width, count how many valid columns the final iteration writes.",
-          "In Step 2’s CUDA kernel, each 16 × 16 block scales this exact idea up to **32 columns**: thread `tx` owns `col0 = 32 * blockIdx.x + tx` and `col1 = col0 + 16`, each guarded by its own bounds check (`col0 < n` and `col1 < n`)."
-        ]},
+          "Read the two-column CPU prototype below (one row of `A` of length `K` times `B` of shape `K × N`) and trace its outer `j` loop by hand for widths `N = 1`, `N = 2`, and `N = 3`. For each width, count how many valid columns the final iteration writes.",
+          "In Step 2’s CUDA kernel, each 16 × 16 block scales this same pattern to **32 columns**: thread `tx` owns `col0 = 32 * blockIdx.x + tx` and `col1 = col0 + 16`, each guarded by its own bounds check (`col0 < n` and `col1 < n`)."
+        ], language: "C++ · 1-row two-column prototype", code: lines(
+          "for (int j = 0; j < N; j += 2) {",
+          "    float acc0 = 0.0f, acc1 = 0.0f;",
+          "    for (int k = 0; k < K; ++k) {",
+          "        float aVal = A[k];                  // loaded once, reused twice",
+          "        if (j < N)     acc0 += aVal * B[k * N + j];",
+          "        if (j + 1 < N) acc1 += aVal * B[k * N + (j + 1)];",
+          "    }",
+          "    if (j < N)     C[j] = acc0;",
+          "    if (j + 1 < N) C[j + 1] = acc1;",
+          "}"
+        )},
         {...guided("Update the kernel and its launch grid together", "Start from your passing one-output tiled kernel. Keep the block size at 16 × 16 threads and the inner K tile width at 16 so the comparison stays fair. Your goal is to compute up to two output columns per thread while ensuring every valid cell in C has exactly one writer.", [
           step("Snapshot your working one-output version", "Run these lines together in Course PowerShell to save a copy of your passing `learner.cuh` and `gemm.cuh`. Record the printed backup folder path alongside yesterday’s timings so you can always reproduce your baseline.", lines("$snapshot = Join-Path 'build' ('gemm-one-output-' + [guid]::NewGuid().ToString('N'))","New-Item -ItemType Directory -Path $snapshot | Out-Null","Copy-Item -LiteralPath 'labs/compute/learner.cuh','labs/compute/gemm.cuh' -Destination $snapshot","Write-Output $snapshot")),
           {...step("Edit both the kernel and the host launch", ["Open `labs/compute/learner.cuh` and `labs/compute/gemm.cuh` using the commands below. In `student_gemm`, keep one row per thread, and assign each thread two output columns spaced 16 apart. Use your paper sketch to work out which two columns a thread owns in block 0 and in block 1, what shared-memory tiles you need to load, and how many accumulators to keep. Near the right edge of C, a thread may own two valid columns, only one, or none — yet every thread must still participate in loading and in every `__syncthreads()` barrier.","In `gemm.cuh`, locate `run_gemm`, find the `dim3` grid declarations and the `student_gemm` launch line, and give `student_gemm` its own grid sized for blocks that cover 32 columns instead of 16. Leave the launch grids for `naive` and `tile16` untouched. Save both files before rebuilding."], lines(edit(learner),edit(hostGemm))), hint:"Draw the 16 × 32 rectangle of C elements owned by one entire block, and use its width (32) and height (16) to compute the grid dimensions. Inside the kernel, label the two columns owned by thread `(tx, ty)` and check which slices of A and B their dot products need."},
