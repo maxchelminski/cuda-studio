@@ -29,6 +29,13 @@ window.CodeSandbox = (() => {
       .replace(/\/\/[^\n]*/g, "");
     // Strip C++ float literal suffixes (0.0f, 1.f, .5f, 2f)
     code = code.replace(/(^|[^\w.])(\d+\.\d*|\.\d+|\d+)[fF]\b/g, "$1$2");
+    // Map common C++/CUDA math helpers to JS Math
+    code = code
+      .replace(/\b(?:std::min|fminf|fmin)\s*\(/g, "Math.min(")
+      .replace(/\b(?:std::max|fmaxf|fmax)\s*\(/g, "Math.max(")
+      .replace(/\b(?:std::abs|fabsf|fabs)\s*\(/g, "Math.abs(")
+      .replace(/\b(?:std::sqrt|sqrtf|sqrt)\s*\(/g, "Math.sqrt(")
+      .replace(/\b(?:std::clamp)\s*\(/g, "__clamp(");
     // Convert C/C++ scalar variable declarations to JS `let`
     code = code.replace(
       /\b(?:const\s+)?(?:unsigned\s+|signed\s+)?(?:long\s+long|long|short|int|float|double|bool|size_t|int32_t|int64_t)\s+(?=[A-Za-z_])/g,
@@ -81,10 +88,11 @@ window.CodeSandbox = (() => {
       if (++ticks > 50000) throw new Error("Loop exceeded 50,000 iterations — check your loop step (e.g. j += 2, ++k).");
       return true;
     };
-    const fn = new Function(...params, "__tick", `"use strict";\n${js}`);
+    const __clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const fn = new Function(...params, "__tick", "__clamp", `"use strict";\n${js}`);
     return (...args) => {
       ticks = 0;
-      return fn(...args, __tick);
+      return fn(...args, __tick, __clamp);
     };
   }
 
@@ -131,8 +139,7 @@ window.CodeSandbox = (() => {
           {label: "Width N = 3 (odd trailing col)", K: 3, N: 3, A: [1, -2, 3], B: [2, 0, 4, 1, 5, -1, 3, 2, 1]},
           {label: "Width N = 4 (two full pairs)", K: 4, N: 4, A: [2, -1, 3, 1], B: [1, 2, 0, -1, 3, 1, 4, 2, -2, 0, 1, 3, 1, -1, 2, 0]}
         ];
-        const results = [];
-        for (const tc of cases) {
+        return cases.map(tc => {
           const expected = Array.from({length: tc.N}, (_, j) => {
             let sum = 0;
             for (let k = 0; k < tc.K; k++) sum += tc.A[k] * tc.B[k * tc.N + j];
@@ -143,29 +150,282 @@ window.CodeSandbox = (() => {
           const C = guardedArray("C", Array(tc.N).fill(NaN));
           try {
             exec(A.proxy, B.proxy, C.proxy, tc.K, tc.N);
-            let bad = "";
             for (let j = 0; j < tc.N; j++) {
-              if (!Number.isFinite(C.data[j])) {
-                bad = `C[${j}] was never written (expected ${expected[j]}).`;
-                break;
-              }
-              if (Math.abs(C.data[j] - expected[j]) > 1e-4) {
-                bad = `C[${j}] = ${C.data[j]}, expected ${expected[j]}.`;
-                break;
-              }
+              if (!Number.isFinite(C.data[j])) return {ok: false, label: tc.label, detail: `C[${j}] was never written (expected ${expected[j]}).`};
+              if (Math.abs(C.data[j] - expected[j]) > 1e-4) return {ok: false, label: tc.label, detail: `C[${j}] = ${C.data[j]}, expected ${expected[j]}.`};
             }
             const maxLoadsA = Math.ceil(tc.N / 2) * tc.K;
-            if (!bad && tc.N >= 2 && A.stats.reads > maxLoadsA) {
-              bad = `Outputs match (${expected.join(", ")}), but A was read ${A.stats.reads} times (expected ≤ ${maxLoadsA}). Load A[k] once into a local variable and reuse it for both acc0 and acc1.`;
+            if (tc.N >= 2 && A.stats.reads > maxLoadsA) {
+              return {ok: false, label: tc.label, detail: `Outputs match (${expected.join(", ")}), but A was read ${A.stats.reads} times (expected ≤ ${maxLoadsA}). Load A[k] once into a local variable and reuse it.`};
             }
-            if (bad) {
-              results.push({ok: false, label: tc.label, detail: bad});
-            } else {
-              results.push({ok: true, label: tc.label, detail: `C = [${expected.join(", ")}] · ${A.stats.reads} A-loads`});
-            }
+            return {ok: true, label: tc.label, detail: `C = [${expected.join(", ")}] · ${A.stats.reads} A-loads`};
           } catch (err) {
-            results.push({ok: false, label: tc.label, detail: err.message});
+            return {ok: false, label: tc.label, detail: err.message};
           }
+        });
+      }
+    },
+
+    "3/0.0": {
+      title: "Interactive C++ sketch · One CSR row dot product",
+      lead: "Compute y[row] for a single row stored in CSR arrays (offsets, columns, values), including empty rows where start == end.",
+      header: "float csr_row_dot(const int* offsets, const int* columns, const float* values, const float* x, int row) {",
+      footer: "}",
+      params: ["offsets", "columns", "values", "x", "row"],
+      starter: [
+        "    float sum = 0.0f;",
+        "    // TODO 1: Read the half-open slice [start, end) from offsets[row] and offsets[row + 1]",
+        "",
+        "    // TODO 2: Loop k from start to end - 1 and accumulate values[k] * x[columns[k]]",
+        "",
+        "    return sum;"
+      ].join("\n"),
+      hint: "Set `int start = offsets[row]; int end = offsets[row + 1];`, then `for (int k = start; k < end; ++k) sum += values[k] * x[columns[k]];`. When a row is empty, `start == end`, so the loop runs 0 times and returns `0`.",
+      solution: [
+        "    float sum = 0.0f;",
+        "    int start = offsets[row];",
+        "    int end = offsets[row + 1];",
+        "    for (int k = start; k < end; ++k) {",
+        "        sum += values[k] * x[columns[k]];",
+        "    }",
+        "    return sum;"
+      ].join("\n"),
+      run(source) {
+        const exec = compileBody(this.params, source);
+        const offsets = [0, 2, 2, 5, 5];
+        const columns = [0, 3, 1, 2, 3];
+        const values = [3, -1, 2, 4, 0.5];
+        const x = [2, 5, -1, 4];
+        const cases = [
+          {label: "Row 0 (2 nonzeros)", row: 0, want: 3 * 2 + (-1) * 4},
+          {label: "Row 1 (empty row)", row: 1, want: 0},
+          {label: "Row 2 (3 nonzeros)", row: 2, want: 2 * 5 + 4 * (-1) + 0.5 * 4},
+          {label: "Row 3 (trailing empty row)", row: 3, want: 0}
+        ];
+        return cases.map(tc => {
+          const o = guardedArray("offsets", offsets, {readonly: true});
+          const c = guardedArray("columns", columns, {readonly: true});
+          const v = guardedArray("values", values, {readonly: true});
+          const xv = guardedArray("x", x, {readonly: true});
+          try {
+            const got = exec(o.proxy, c.proxy, v.proxy, xv.proxy, tc.row);
+            if (!Number.isFinite(got)) return {ok: false, label: tc.label, detail: `Returned ${got} (expected ${tc.want}).`};
+            if (Math.abs(got - tc.want) > 1e-4) return {ok: false, label: tc.label, detail: `Returned ${got}, expected ${tc.want}.`};
+            return {ok: true, label: tc.label, detail: `y[${tc.row}] = ${got}`};
+          } catch (err) {
+            return {ok: false, label: tc.label, detail: err.message};
+          }
+        });
+      }
+    },
+
+    "3/2.0": {
+      title: "Interactive C++ sketch · Stream compaction via exclusive prefix sum",
+      lead: "Keep only entries where flags[i] == 1, writing each kept item to its exclusive-scan output slot and returning the total count kept.",
+      header: "int compact_items(const int* flags, const int* items, int* out, int N) {",
+      footer: "}",
+      params: ["flags", "items", "out", "N"],
+      starter: [
+        "    int writePos = 0; // running exclusive prefix sum of flags",
+        "    for (int i = 0; i < N; ++i) {",
+        "        // TODO: If flags[i] == 1, write items[i] into out[writePos] and increment writePos",
+        "",
+        "    }",
+        "    return writePos;"
+      ].join("\n"),
+      hint: "Inside the loop: `if (flags[i] == 1) { out[writePos] = items[i]; ++writePos; }` (or `writePos += flags[i]` after the conditional write).",
+      solution: [
+        "    int writePos = 0;",
+        "    for (int i = 0; i < N; ++i) {",
+        "        if (flags[i] == 1) {",
+        "            out[writePos] = items[i];",
+        "            ++writePos;",
+        "        }",
+        "    }",
+        "    return writePos;"
+      ].join("\n"),
+      run(source) {
+        const exec = compileBody(this.params, source);
+        const cases = [
+          {label: "Mixed flags (5 items)", flags: [1, 0, 1, 0, 1], items: [10, 20, 30, 40, 50], want: [10, 30, 50]},
+          {label: "All zeros (keep none)", flags: [0, 0, 0, 0], items: [4, 5, 6, 7], want: []},
+          {label: "All ones (keep all)", flags: [1, 1, 1], items: [9, 8, 7], want: [9, 8, 7]},
+          {label: "Single trailing keep", flags: [0, 0, 1], items: [1, 2, 42], want: [42]}
+        ];
+        return cases.map(tc => {
+          const f = guardedArray("flags", tc.flags, {readonly: true});
+          const it = guardedArray("items", tc.items, {readonly: true});
+          const out = guardedArray("out", Array(tc.flags.length).fill(NaN));
+          try {
+            const count = exec(f.proxy, it.proxy, out.proxy, tc.flags.length);
+            if (count !== tc.want.length) return {ok: false, label: tc.label, detail: `Returned count ${count}, expected ${tc.want.length}.`};
+            for (let i = 0; i < tc.want.length; i++) {
+              if (out.data[i] !== tc.want[i]) return {ok: false, label: tc.label, detail: `out[${i}] = ${out.data[i]}, expected ${tc.want[i]}.`};
+            }
+            return {ok: true, label: tc.label, detail: `kept ${count}: [${tc.want.join(", ")}]`};
+          } catch (err) {
+            return {ok: false, label: tc.label, detail: err.message};
+          }
+        });
+      }
+    },
+
+    "4/1.0": {
+      title: "Interactive C++ sketch · Clamped point-to-capsule hit test",
+      lead: "Project point (px, py) onto segment a→b, clamp parameter t to [0, 1], and return true if the distance to the closest point is ≤ r.",
+      header: "bool capsule_hit(float px, float py, float ax, float ay, float bx, float by, float r) {",
+      footer: "}",
+      params: ["px", "py", "ax", "ay", "bx", "by", "r"],
+      starter: [
+        "    float vx = bx - ax, vy = by - ay;",
+        "    float lenSq = vx * vx + vy * vy;",
+        "    // TODO 1: Compute raw projection t = dot(p - a, v) / lenSq (0.0f if lenSq == 0.0f),",
+        "    //         then clamp t into [0.0f, 1.0f].",
+        "",
+        "    // TODO 2: Find closest point (cx, cy) = a + t * v and squared distance to (px, py).",
+        "",
+        "    // TODO 3: Return true if distSq <= r * r.",
+        "    return false;"
+      ].join("\n"),
+      hint: "Compute `float t = lenSq > 0.0f ? ((px - ax) * vx + (py - ay) * vy) / lenSq : 0.0f;`, clamp with `t = fmaxf(0.0f, fminf(1.0f, t));`, then `float dx = px - (ax + t * vx), dy = py - (ay + t * vy); return dx * dx + dy * dy <= r * r;`.",
+      solution: [
+        "    float vx = bx - ax, vy = by - ay;",
+        "    float lenSq = vx * vx + vy * vy;",
+        "    float t = lenSq > 0.0f ? ((px - ax) * vx + (py - ay) * vy) / lenSq : 0.0f;",
+        "    t = fmaxf(0.0f, fminf(1.0f, t));",
+        "    float dx = px - (ax + t * vx);",
+        "    float dy = py - (ay + t * vy);",
+        "    return dx * dx + dy * dy <= r * r;"
+      ].join("\n"),
+      run(source) {
+        const exec = compileBody(this.params, source);
+        const cases = [
+          {label: "Mid-segment hit", args: [2, 0.5, 0, 0, 4, 0, 1], want: true},
+          {label: "Past-end cap hit (clamped t = 1)", args: [4.8, 0.2, 0, 0, 4, 0, 1], want: true},
+          {label: "Past-end miss (needs clamping)", args: [5.5, 0, 0, 0, 4, 0, 1], want: false},
+          {label: "Before-start miss (clamped t = 0)", args: [-1.2, 0.5, 0, 0, 4, 0, 1], want: false},
+          {label: "Diagonal segment hit", args: [1.5, 1.5, 0, 0, 3, 3, 0.5], want: true}
+        ];
+        return cases.map(tc => {
+          try {
+            const got = Boolean(exec(...tc.args));
+            if (got !== tc.want) return {ok: false, label: tc.label, detail: `Returned ${got}, expected ${tc.want}.`};
+            return {ok: true, label: tc.label, detail: `returned ${got}`};
+          } catch (err) {
+            return {ok: false, label: tc.label, detail: err.message};
+          }
+        });
+      }
+    },
+
+    "4/2.0": {
+      title: "Interactive C++ sketch · 2D box–tile overlap test",
+      lead: "Return true if two inclusive 2D rectangles [ax0, ax1] × [ay0, ay1] and [bx0, bx1] × [by0, by1] overlap or touch on an edge.",
+      header: "bool boxes_overlap(float ax0, float ay0, float ax1, float ay1, float bx0, float by0, float bx1, float by1) {",
+      footer: "}",
+      params: ["ax0", "ay0", "ax1", "ay1", "bx0", "by0", "bx1", "by1"],
+      starter: [
+        "    // TODO: Return true only if the X intervals overlap AND the Y intervals overlap (inclusive).",
+        "    return false;"
+      ].join("\n"),
+      hint: "Two closed intervals `[a0, a1]` and `[b0, b1]` overlap iff `a0 <= b1 && b0 <= a1`. Check both X and Y.",
+      solution: [
+        "    bool xOverlap = (ax0 <= bx1) && (bx0 <= ax1);",
+        "    bool yOverlap = (ay0 <= by1) && (by0 <= ay1);",
+        "    return xOverlap && yOverlap;"
+      ].join("\n"),
+      run(source) {
+        const exec = compileBody(this.params, source);
+        const cases = [
+          {label: "Interior overlap", args: [0, 0, 10, 10, 4, 4, 12, 12], want: true},
+          {label: "Shared vertical edge (touching)", args: [0, 0, 10, 10, 10, 3, 14, 8], want: true},
+          {label: "Separated in X only", args: [0, 0, 10, 10, 12, 2, 18, 8], want: false},
+          {label: "Separated in Y only", args: [0, 0, 10, 10, 2, -5, 8, -1], want: false}
+        ];
+        return cases.map(tc => {
+          try {
+            const got = Boolean(exec(...tc.args));
+            if (got !== tc.want) return {ok: false, label: tc.label, detail: `Returned ${got}, expected ${tc.want}.`};
+            return {ok: true, label: tc.label, detail: `returned ${got}`};
+          } catch (err) {
+            return {ok: false, label: tc.label, detail: err.message};
+          }
+        });
+      }
+    },
+
+    "5/0.0": {
+      title: "Interactive C++ sketch · 5-point Jacobi pressure sweep",
+      lead: "Update every interior cell (1..W-2, 1..H-2) from its 4 orthogonal neighbors plus rhs divided by 4, leaving boundary cells at 0.",
+      header: "void jacobi_sweep(const float* oldP, const float* rhs, float* newP, int W, int H) {",
+      footer: "}",
+      params: ["oldP", "rhs", "newP", "W", "H"],
+      starter: [
+        "    for (int y = 0; y < H; ++y) {",
+        "        for (int x = 0; x < W; ++x) {",
+        "            int i = y * W + x;",
+        "            if (x == 0 || y == 0 || x == W - 1 || y == H - 1) {",
+        "                newP[i] = 0.0f;",
+        "            } else {",
+        "                // TODO: Average north, south, west, east from oldP plus rhs[i], divided by 4.0f",
+        "",
+        "            }",
+        "        }",
+        "    }"
+      ].join("\n"),
+      hint: "For an interior flat index `i = y * W + x`, the 4 neighbors are `oldP[i - W]` (north), `oldP[i + W]` (south), `oldP[i - 1]` (west), and `oldP[i + 1]` (east). Store `(oldP[i - W] + oldP[i + W] + oldP[i - 1] + oldP[i + 1] + rhs[i]) * 0.25f` in `newP[i]`.",
+      solution: [
+        "    for (int y = 0; y < H; ++y) {",
+        "        for (int x = 0; x < W; ++x) {",
+        "            int i = y * W + x;",
+        "            if (x == 0 || y == 0 || x == W - 1 || y == H - 1) {",
+        "                newP[i] = 0.0f;",
+        "            } else {",
+        "                newP[i] = (oldP[i - W] + oldP[i + W] + oldP[i - 1] + oldP[i + 1] + rhs[i]) * 0.25f;",
+        "            }",
+        "        }",
+        "    }"
+      ].join("\n"),
+      run(source) {
+        const exec = compileBody(this.params, source);
+        const W = 4, H = 4;
+        const rhs = Array(W * H).fill(0);
+        rhs[1 * W + 1] = 8;
+        const p0 = Array(W * H).fill(0);
+        const results = [];
+        // Sweep 1
+        const old1 = guardedArray("oldP", p0, {readonly: true});
+        const r1 = guardedArray("rhs", rhs, {readonly: true});
+        const new1 = guardedArray("newP", Array(W * H).fill(NaN));
+        try {
+          exec(old1.proxy, r1.proxy, new1.proxy, W, H);
+          const want1 = Array(W * H).fill(0);
+          want1[5] = 2;
+          let err = "";
+          for (let i = 0; i < W * H; i++) {
+            if (!Number.isFinite(new1.data[i]) || Math.abs(new1.data[i] - want1[i]) > 1e-4) {
+              err = `Sweep 1: newP[${i}] = ${new1.data[i]}, expected ${want1[i]}.`;
+              break;
+            }
+          }
+          results.push(err ? {ok: false, label: "Sweep 1 from zero grid (4×4)", detail: err} : {ok: true, label: "Sweep 1 from zero grid (4×4)", detail: "interior source updated to 2, borders stayed 0"});
+          // Sweep 2 using output of sweep 1
+          const old2 = guardedArray("oldP", want1, {readonly: true});
+          const r2 = guardedArray("rhs", rhs, {readonly: true});
+          const new2 = guardedArray("newP", Array(W * H).fill(NaN));
+          exec(old2.proxy, r2.proxy, new2.proxy, W, H);
+          const want2 = Array(W * H).fill(0);
+          want2[5] = 2; want2[6] = 0.5; want2[9] = 0.5;
+          let err2 = "";
+          for (let i = 0; i < W * H; i++) {
+            if (!Number.isFinite(new2.data[i]) || Math.abs(new2.data[i] - want2[i]) > 1e-4) {
+              err2 = `Sweep 2: newP[${i}] = ${new2.data[i]}, expected ${want2[i]}.`;
+              break;
+            }
+          }
+          results.push(err2 ? {ok: false, label: "Sweep 2 neighbor spread (4×4)", detail: err2} : {ok: true, label: "Sweep 2 neighbor spread (4×4)", detail: "east & south neighbors received 0.5, borders stayed 0"});
+        } catch (e) {
+          results.push({ok: false, label: "Jacobi sweep execution", detail: e.message});
         }
         return results;
       }
@@ -205,6 +465,92 @@ window.CodeSandbox = (() => {
     </section>`;
   }
 
+  // IDE-style auto-indent, Shift+Tab outdent, closing-brace dedent, and 4-space Backspace
+  function handleEditorKey(e, input, onSave) {
+    const val = input.value;
+    const s = input.selectionStart, end = input.selectionEnd;
+
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      return "run";
+    }
+
+    if (e.key === "Tab") {
+      e.preventDefault();
+      if (s === end && !e.shiftKey) {
+        input.value = val.slice(0, s) + "    " + val.slice(end);
+        input.selectionStart = input.selectionEnd = s + 4;
+      } else {
+        const lineStart = val.lastIndexOf("\n", s - 1) + 1;
+        const lineEndIdx = val.indexOf("\n", end);
+        const blockEnd = lineEndIdx === -1 ? val.length : lineEndIdx;
+        const lines = val.slice(lineStart, blockEnd).split("\n");
+        let deltaFirst = 0, deltaTotal = 0;
+        const nextLines = lines.map((line, idx) => {
+          if (e.shiftKey) {
+            const remove = Math.min(4, line.match(/^ */)[0].length);
+            if (idx === 0) deltaFirst = -remove;
+            deltaTotal -= remove;
+            return line.slice(remove);
+          }
+          if (idx === 0) deltaFirst = 4;
+          deltaTotal += 4;
+          return "    " + line;
+        });
+        input.value = val.slice(0, lineStart) + nextLines.join("\n") + val.slice(blockEnd);
+        input.selectionStart = Math.max(lineStart, s + deltaFirst);
+        input.selectionEnd = Math.max(lineStart, end + deltaTotal);
+      }
+      onSave();
+      return;
+    }
+
+    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      const lineStart = val.lastIndexOf("\n", s - 1) + 1;
+      const beforeCursor = val.slice(lineStart, s);
+      const afterCursor = val.slice(end);
+      const baseIndent = beforeCursor.match(/^[ \t]*/)[0];
+      const opensBrace = /\{\s*$/.test(beforeCursor);
+      const closesBrace = /^\s*\}/.test(afterCursor);
+      const nextIndent = opensBrace ? baseIndent + "    " : baseIndent;
+      if (opensBrace && closesBrace) {
+        const insert = "\n" + nextIndent + "\n" + baseIndent;
+        input.value = val.slice(0, s) + insert + afterCursor;
+        input.selectionStart = input.selectionEnd = s + 1 + nextIndent.length;
+      } else {
+        const insert = "\n" + nextIndent;
+        input.value = val.slice(0, s) + insert + afterCursor;
+        input.selectionStart = input.selectionEnd = s + insert.length;
+      }
+      onSave();
+      return;
+    }
+
+    if (e.key === "}" && s === end) {
+      const lineStart = val.lastIndexOf("\n", s - 1) + 1;
+      const beforeCursor = val.slice(lineStart, s);
+      if (/^ {4,}$/.test(beforeCursor)) {
+        e.preventDefault();
+        const dedented = beforeCursor.slice(4);
+        input.value = val.slice(0, lineStart) + dedented + "}" + val.slice(end);
+        input.selectionStart = input.selectionEnd = lineStart + dedented.length + 1;
+        onSave();
+        return;
+      }
+    }
+
+    if (e.key === "Backspace" && s === end && s > 0) {
+      const lineStart = val.lastIndexOf("\n", s - 1) + 1;
+      const beforeCursor = val.slice(lineStart, s);
+      if (/^ {4,}$/.test(beforeCursor) && beforeCursor.length % 4 === 0) {
+        e.preventDefault();
+        input.value = val.slice(0, s - 4) + val.slice(end);
+        input.selectionStart = input.selectionEnd = s - 4;
+        onSave();
+      }
+    }
+  }
+
   function bind(root) {
     for (const box of root.querySelectorAll("[data-sandbox-key]")) {
       const key = box.dataset.sandboxKey;
@@ -241,15 +587,10 @@ window.CodeSandbox = (() => {
         ).join("");
       };
 
-      input.addEventListener("input", () => saveDraft(key, input.value));
+      const persist = () => saveDraft(key, input.value);
+      input.addEventListener("input", persist);
       input.addEventListener("keydown", e => {
-        if (e.key === "Tab") {
-          e.preventDefault();
-          const s = input.selectionStart, end = input.selectionEnd;
-          input.value = input.value.slice(0, s) + "    " + input.value.slice(end);
-          input.selectionStart = input.selectionEnd = s + 4;
-          saveDraft(key, input.value);
-        } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        if (handleEditorKey(e, input, persist) === "run") {
           e.preventDefault();
           runChecks();
         }
@@ -281,5 +622,5 @@ window.CodeSandbox = (() => {
     }
   }
 
-  return {has, render, bind, run: (key, src) => SANDBOXES[key]?.run(src)};
+  return {has, render, bind, run: (key, src) => SANDBOXES[key]?.run(src), keys: () => Object.keys(SANDBOXES)};
 })();
