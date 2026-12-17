@@ -2,7 +2,7 @@
 // Each entry tells you exactly where to jump (section heading / Ctrl+F term), what to read, and where to stop.
 (() => {
   "use strict";
-  const assigned = (index, focus, label) => ({index, focus, ...(label ? {label} : {})});
+  const assigned = (index, focus, label, anchor) => ({index, focus, ...(label ? {label} : {}), ...(anchor ? {anchor} : {})});
   const reading = (url, label, focus) => ({url, label, focus});
   const plan = (first, followup) => ({before: [first], after: followup ? [followup] : []});
   const best = (anchor, label, focus) => reading("https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#" + anchor, label, focus);
@@ -12,7 +12,7 @@
       assigned(0, "Ctrl+F `An example of a user-defined function`. Read that short program from `main()` into `doPrint()` and back, then stop once you can predict the exact order of printed lines.", "LearnCpp 2.1 · Calling a function"),
       reading("https://www.learncpp.com/cpp-tutorial/function-return-values-value-returning-functions/", "LearnCpp 2.2 · Returning a value", "Ctrl+F `Return values` and read the `returnFive()` example (~2 paragraphs). Notice why `std::cout << returnFive() + 2` prints `7` while a bare `returnFive();` prints nothing, then stop.")
     ], after: [
-      reading("https://learn.microsoft.com/en-us/cpp/ide/walkthrough-building-a-project-cpp?view=msvc-170", "Microsoft Learn · Compare two compiler messages", "Ctrl+F `To fix compilation errors` and skim steps 1–3 only. Compare how Microsoft’s example points to a missing semicolon against the error line you saved—no need to build their project.")
+      reading("https://learn.microsoft.com/en-us/cpp/ide/walkthrough-building-a-project-cpp?view=msvc-170#to-fix-compilation-errors", "Microsoft Learn · Compare two compiler messages", "Jumps directly to `To fix compilation errors`. Skim steps 1–3 only and compare how Microsoft’s example points to a missing semicolon against the error line you saved—no need to build their project.")
     ]},
 
     "0/1": {bridge: {
@@ -64,12 +64,12 @@
     }, before: [
       assigned(0, "Ctrl+F `Nested for-loops`. Read just the one example that prints `a012` through `e012` (showing how the inner loop resets each time the outer letter advances), then stop.", "LearnCpp 8.10 · Trace a loop inside another loop")
     ], after: [
-      reading("https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/intro-to-cuda-cpp.html", "NVIDIA · Read another GPU launch", "Ctrl+F `Triple Chevron Notation` (Section 2.1.2.2.1). Read just the `vecAdd<<<1, 256>>>` launch line and the paragraph right below it explaining blocks vs. threads per block, then stop."),
+      reading("https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/intro-to-cuda-cpp.html#triple-chevron-notation", "NVIDIA · Read another GPU launch", "Jumps directly to `Triple Chevron Notation` (Section 2.1.2.2.1). Read just the `vecAdd<<<1, 256>>>` launch line and the paragraph right below it explaining blocks vs. threads per block, then stop."),
       reading("https://www.learncpp.com/cpp-tutorial/arithmetic-operators/", "LearnCpp 6.2 · How many blocks does the array need?", "Ctrl+F `Integer and floating point division`. Read those two short paragraphs showing how C++ drops remainders on `int / int`, then stop.")
     ]},
 
     "1/0": plan(
-      assigned(0, "Ctrl+F `Thread and Grid Index Intrinsics` (Section 2.1.2.3, right below Triple Chevron Notation). Read the `vecAdd` indexing formula using `blockIdx.x`, `blockDim.x`, and `threadIdx.x`—notice which variable steps between neighboring threads (`threadIdx.x`) vs. across blocks (`blockIdx.x`). Stop at the end of Section 2.1.2.3."),
+      assigned(0, "Jumps directly to `Thread and Grid Index Intrinsics` (Section 2.1.2.3). Read the `vecAdd` indexing formula using `blockIdx.x`, `blockDim.x`, and `threadIdx.x`—notice which variable steps between neighboring threads (`threadIdx.x`) vs. across blocks (`blockIdx.x`). Stop at the end of Section 2.1.2.3.", undefined, "thread-and-grid-index-intrinsics"),
       assigned(2, "Optional book reference: Chapter 6, sections on GPU thread hierarchy (grids, blocks, warps). Skim the thread/block diagram and match it to the launch dimensions you test today.", "Fregly · Chapter 6, GPU thread organization")
     ),
     "1/1": plan(
@@ -78,15 +78,15 @@
     ),
     "1/2": plan(
       best("timing", "NVIDIA Best Practices · CPU and GPU timing", "This link jumps directly to `Timing`. Read the two short subsections `Using CPU Timers` and `Using CUDA GPU Timers`, noting why CPU timers need `cudaDeviceSynchronize()` while CUDA events sit directly on the stream. Stop before `Bandwidth`."),
-      assigned(0, "Ctrl+F `cudaEventElapsedTime` on the Runtime API page. Check the `ms` parameter description to confirm the unit (milliseconds) and the requirement that the stop event must have completed first, then stop.")
+      assigned(0, "Jumps directly to `cudaEventElapsedTime` in the Runtime API. Check the `ms` parameter description to confirm the unit (milliseconds) and the requirement that the stop event must have completed first, then stop.", undefined, "_CPPv420cudaEventElapsedTimePf11cudaEvent_t11cudaEvent_t")
     ),
     "1/3": plan(
       assigned(0, "Open the PDF to slides 4–7 (the tree-based reduction diagrams). Look at how pairs combine at each level to cut sequential rounds from `N` to `log2(N)`, then stop—you don’t need the later warp-unrolling slides yet."),
-      assigned(1, "Ctrl+F `2.2. Operations and Accuracy` (Section 2.2) and skim the short note on rounding and why floating-point addition is not associative, then stop before Section 2.3.")
+      assigned(1, "Jumps directly to `2.2. Operations and Accuracy`. Skim the short note on rounding and why floating-point addition is not associative, then stop before Section 2.3.", undefined, "operations-and-accuracy")
     ),
     "1/4": plan(
-      assigned(0, "Ctrl+F `Compute Sanitizer Tools` near the top of the page. Read only the 1-paragraph bullet summaries for `memcheck`, `racecheck`, and `synccheck` so you know which tool catches out-of-bounds bugs, shared-memory races, and barrier errors. Stop there."),
-      assigned(1, "Ctrl+F `Coalesced Transpose via Shared Memory` in the blog post. Read just that short kernel (~20 lines) to see what goes into `__shared__` and where `__syncthreads()` sits, then stop.")
+      assigned(0, "Jumps directly to `Compute Sanitizer Tools`. Read only the 1-paragraph bullet summaries for `memcheck`, `racecheck`, and `synccheck` so you know which tool catches out-of-bounds bugs, shared-memory races, and barrier errors. Stop there.", undefined, "compute-sanitizer-tools"),
+      assigned(1, "Jumps directly to `Coalesced Transpose via Shared Memory`. Read just that short kernel (~20 lines) to see what goes into `__shared__` and where `__syncthreads()` sits, then stop.", undefined, "coalesced_transpose_via_shared_memory")
     ),
 
     "2/0": plan(
@@ -101,10 +101,10 @@
     ),
     "2/3": plan(
       assigned(0, "Open the PDF and read only the Abstract (page 1) and Figure 2 (the first Roofline plot). Note arithmetic intensity (FLOPs/byte) on the X-axis and GFLOP/s on the Y-axis, then stop."),
-      assigned(1, "Ctrl+F `Roofline` in the Nsight Compute Profiling Guide. Read the short overview of how the Roofline chart plots a kernel against memory-bandwidth and compute ceilings, then stop.")
+      assigned(1, "Jumps directly to `2.9. Roofline Charts` in the Nsight Compute Profiling Guide. Read the short overview of how the Roofline chart plots a kernel against memory-bandwidth and compute ceilings, then stop.", undefined, "roofline-charts")
     ),
     "2/4": plan(
-      assigned(0, "Ctrl+F `cublasGemmEx` in the cuBLAS docs. Skim just the `computeType` parameter table (comparing `CUBLAS_COMPUTE_32F` vs. `CUBLAS_COMPUTE_32F_FAST_TF32`), then stop.")
+      assigned(0, "Jumps directly to `cublasGemmEx` in the cuBLAS docs. Skim just the `computeType` parameter table (comparing `CUBLAS_COMPUTE_32F` vs. `CUBLAS_COMPUTE_32F_FAST_TF32`), then stop.", undefined, "cublasgemmex")
     ),
 
     "3/0": plan(
@@ -129,30 +129,30 @@
       assigned(1, "Ctrl+F `32.1` or `broad-phase` at the top of GPU Gems Chapter 32. Read only the first 3 paragraphs explaining broad-phase (cheap rejection) vs. narrow-phase (exact hit test), then stop.")
     ),
     "4/1": plan(
-      assigned(1, "Ctrl+F `2.2. Operations and Accuracy` and read the 2 paragraphs on rounding error—enough to see why a pixel sitting right on a capsule edge can flip if two formulas round differently.")
+      assigned(1, "Jumps directly to `2.2. Operations and Accuracy`. Read the 2 paragraphs on rounding error—enough to see why a pixel sitting right on a capsule edge can flip if two formulas round differently.", undefined, "operations-and-accuracy")
     ),
     "4/2": plan(
       assigned(0, "Ctrl+F `32.2` (Spatial Subdivision) in Chapter 32. Read just the opening 2 paragraphs on binning objects into grid cells/tiles and why a conservative (slightly loose) bound is safe while a too-tight bound drops real hits. Stop there.")
     ),
     "4/lighting": plan(
-      assigned(0, "Ctrl+F `7.3 Bounding Volume Hierarchies` and look at the opening BVH tree diagram (Figure 7.2) plus the 2 paragraphs beside it showing how missing a parent box skips its entire subtree. Stop before the build algorithm."),
+      assigned(0, "Jumps directly to `7.3 Bounding Volume Hierarchies`. Look at the opening BVH tree diagram (Figure 7.2) plus the 2 paragraphs beside it showing how missing a parent box skips its entire subtree. Stop before the build algorithm.", undefined, "sec:bvh"),
       assigned(1, "Skim only the opening 2 paragraphs on how microfacet roughness spreads reflections from mirror-sharp to blurry—skip the distribution equations.")
     ),
     "4/3": plan(
-      assigned(0, "Ctrl+F `32.2` in Chapter 32 and skim the short note on spatial-grid limitations when many objects cluster into the exact same cell. Stop once you see why dense overlap defeats culling.")
+      assigned(0, "Scroll to `32.2 Spatial Subdivision` in Chapter 32 and skim the short note on spatial-grid limitations when many objects cluster into the exact same cell. Stop once you see why dense overlap defeats culling.")
     ),
     "4/creature": plan(
-      assigned(0, "Look at Figure 7.2 at the top of `7.3 Bounding Volume Hierarchies` and note the invariant: every parent bounding box must completely enclose all geometry inside its children. Stop there.")
+      assigned(0, "Jumps directly to Figure 7.2 inside `7.3 Bounding Volume Hierarchies`. Note the invariant: every parent bounding box must completely enclose all geometry inside its children. Stop there.", undefined, "fig:bvh-concept")
     ),
     "4/4": plan(
-      assigned(0, "Ctrl+F `CUDA` or `Timeline` in the Nsight Systems User Guide TOC and skim the brief overview of how CPU API calls, H2D/D2H copies, and GPU kernels line up on one timeline.")
+      assigned(0, "Jumps directly to `Timeline View` in the Nsight Systems User Guide. Skim the brief overview of how CPU API calls, H2D/D2H copies, and GPU kernels line up on one timeline.", undefined, "timeline-view")
     ),
 
     "5/0": plan(
       assigned(0, "Ctrl+F `38.3.5 Solution of Poisson Equations` in GPU Gems Chapter 38. Read just the Jacobi iteration formula (updating each cell from its 4 neighbors + source) and stop before Section 38.3.6.")
     ),
     "5/1": plan(
-      assigned(1, "Ctrl+F `Memory Workload Analysis` in the Nsight Compute Profiling Guide to see which memory counters separate global DRAM reads from on-chip shared memory.")
+      assigned(1, "Jumps directly to `2.10. Memory Chart` in the Nsight Compute Profiling Guide to see which memory counters separate global DRAM reads from on-chip shared memory.", undefined, "memory-chart")
     ),
     "5/2": plan(
       assigned(0, "Open the PDF and Ctrl+F `residual` in Section 4 (Method of Steepest Descent, around page 6). Read the 2-paragraph definition of `r = b - Ax` vs. error `e = x - x*`, then stop—no need to read the proofs.")
@@ -169,7 +169,7 @@
     ),
     "6/1": plan(
       assigned(0, "In the same PDF, look at `Algorithm 1` on page 2 (`projectConstraints` loop) and notice how Gauss–Seidel updates particle positions in place—meaning two constraints sharing a vertex would race if run in parallel. Stop there."),
-      assigned(1, "Ctrl+F `Racecheck Tool` in the Compute Sanitizer docs and read the first paragraph noting that `racecheck` detects shared-memory hazards (not global-memory races). Stop there.")
+      assigned(1, "Jumps directly to `Racecheck Tool` in the Compute Sanitizer docs. Read the first paragraph noting that `racecheck` detects shared-memory hazards (not global-memory races). Stop there.", undefined, "racecheck-tool")
     ),
     "6/2": plan(
       assigned(1, "Optional callback: compare the 8-slot neighbor list per vertex with the CSR row-slice idea from Week 3.")
@@ -186,25 +186,25 @@
 
     "7/0": plan(
       assigned(1, "Open the Roofline PDF to Figure 2 (page 4) and its caption. Verify which ceiling bounds low-arithmetic-intensity kernels (memory bandwidth) vs. high-intensity kernels (peak compute), then stop."),
-      assigned(2, "Ctrl+F `Roofline` in the Nsight Compute Profiling Guide and read the short bullet list explaining how to read a kernel’s dot on the Roofline chart.")
+      assigned(2, "Jumps directly to `Roofline Analysis` in the Nsight Compute Profiling Guide. Read the short bullet list explaining how to read a kernel’s dot on the Roofline chart.", undefined, "roofline-analysis")
     ),
     "7/1": plan(
-      assigned(1, "Ctrl+F `2.3. The Fused Multiply-Add` (Section 2.3) in NVIDIA’s Floating Point paper. Read that 1-page section explaining why `fma(a, b, c)` rounds once instead of twice, then stop."),
+      assigned(1, "Jumps directly to `2.3. The Fused Multiply-Add` in NVIDIA’s Floating Point paper. Read that 1-page section explaining why `fma(a, b, c)` rounds once instead of twice, then stop.", undefined, "the-fused-multiply-add-fma"),
       assigned(2, "Optional book reference: Chapter 9, reduced-precision section (FP16 / BF16 / TF32 tradeoffs). Connect it to the smallest top-1 vs. runner-up margin in your digit dataset.", "Fregly · Chapter 9, reduced precision")
     ),
     "7/2": plan(
-      reading("https://raw.githubusercontent.com/NVIDIA/cutlass/v4.2.1/examples/79_blackwell_geforce_gemm/79b_blackwell_geforce_nvfp4_nvfp4_gemm.cu", "NVIDIA CUTLASS 79b · Read the example source", "Read the top header comment, then Ctrl+F `using ElementA` and `using ElementAccumulator`. Note the FP4 input types, block scale-factor type, and FP32 accumulator, then stop—skip the template boilerplate.")
+      reading("https://raw.githubusercontent.com/NVIDIA/cutlass/v4.2.1/examples/79_blackwell_geforce_gemm/79b_blackwell_geforce_nvfp4_nvfp4_gemm.cu", "NVIDIA CUTLASS 79b · Read the example source", "Read the top header comment, then find `using ElementA` and `using ElementAccumulator`. Note the FP4 input types, block scale-factor type, and FP32 accumulator, then stop—skip the template boilerplate.")
     ),
     "7/3": plan(
-      assigned(1, "Ctrl+F `CUDA` in the Nsight Systems User Guide and skim the timeline screenshot showing overlapping `memcpy` and kernel rows across two streams.")
+      assigned(1, "Jumps directly to `CUDA Trace` in the Nsight Systems User Guide. Skim the overview showing how `memcpy` and kernel rows overlap across streams.", undefined, "cuda-trace")
     ),
     "7/4": plan(
-      assigned(1, "Ctrl+F `cublasGemmEx` in the cuBLAS docs and check the `computeType` flag names so your recommendation cites the exact API mode.")
+      assigned(1, "Jumps directly to `cublasGemmEx` in the cuBLAS docs and check the `computeType` flag names so your recommendation cites the exact API mode.", undefined, "cublasgemmex")
     ),
 
     "8/soundstage": plan(
-      assigned(0, "Ctrl+F `7.3.5` (or `BVHAggregate::Intersect`) in PBRT 4ed. Read the short traversal loop where hitting a triangle shrinks `tMax` and lets later bounding boxes be pruned, then stop."),
-      assigned(1, "Ctrl+F `metallicFactor` in the glTF 2.0 spec and read just the 2-row table for `metallicFactor` and `roughnessFactor` so you know which material inputs stay locked during timing.")
+      assigned(0, "Jumps directly to `BVHAggregate::Intersect` (Section 7.3.5) in PBRT 4ed. Read the short traversal loop where hitting a triangle shrinks `tMax` and lets later bounding boxes be pruned, then stop.", undefined, "BVHAggregate::Intersect"),
+      assigned(1, "Jumps directly to `metallicFactor` and `roughnessFactor` in the glTF 2.0 spec so you know which material inputs stay locked during timing.", undefined, "_material_pbrmetallicroughness_metallicfactor")
     ),
     "8/0": plan(
       best("assess-parallelize-optimize-deploy", "NVIDIA Best Practices · Assess the workload", "Jumps directly to `Assess, Parallelize, Optimize, Deploy`. Read only the short `Assess` subsection (~2 paragraphs) and stop before `Parallelize`."),
@@ -212,11 +212,11 @@
     ),
     "8/1": plan(
       best("reference-comparison", "NVIDIA Best Practices · Reference comparison", "Jumps directly to `Reference Comparison`. Read that 1-paragraph rule on validating against a trusted CPU/FP64 baseline, then stop."),
-      assigned(0, "Ctrl+F `Compute Sanitizer Tools` and pick the single sub-tool (`memcheck`, `racecheck`, `initcheck`, or `synccheck`) that best matches your capstone kernel.")
+      assigned(0, "Jumps directly to `Compute Sanitizer Tools` and pick the single sub-tool (`memcheck`, `racecheck`, `initcheck`, or `synccheck`) that best matches your capstone kernel.", undefined, "compute-sanitizer-tools")
     ),
     "8/2": plan(
-      assigned(0, "Ctrl+F `2.2.3. Replay` in the Nsight Compute Profiling Guide. Read just the short `Kernel Replay` paragraph explaining why profiled runs are slower than unprofiled benchmarks, then stop."),
-      assigned(1, "Ctrl+F `CLI` or `nsys profile` in the Nsight Systems User Guide to confirm how a quick timeline capture checks whether your kernel dominates wall time.")
+      assigned(0, "Jumps directly to `Kernel Replay` (Section 2.2.3) in the Nsight Compute Profiling Guide. Read just that short paragraph explaining why profiled runs are slower than unprofiled benchmarks, then stop.", undefined, "kernel-replay"),
+      assigned(1, "Jumps directly to `CLI Profiling` (`nsys profile`) in the Nsight Systems User Guide to confirm how a quick timeline capture checks whether your kernel dominates wall time.", undefined, "cli-profiling")
     ),
     "8/3": plan(
       best("effective-bandwidth-calculation", "NVIDIA Best Practices · Effective bandwidth", "Jumps directly to `Effective Bandwidth Calculation`. Read the 1-line formula `((Br + Bw) / 10^9) / time` and its example, then stop."),

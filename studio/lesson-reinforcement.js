@@ -3,7 +3,13 @@ const LessonPractice = (() => {
   const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 
   function references(d, entries) {
-    return entries.map(entry => ({...(d.resources[entry.index] || {}), ...entry}));
+    return entries.map(entry => {
+      const merged = {...(d.resources[entry.index] || {}), ...entry};
+      if (entry.anchor && merged.url && !merged.url.includes("#")) {
+        merged.url = merged.url + "#" + entry.anchor;
+      }
+      return merged;
+    });
   }
 
   function readingList(items, inline, escape) {
@@ -31,8 +37,9 @@ const LessonPractice = (() => {
 
   function allReadings(d) {
     const {assigned, optional} = splitReadings(d);
-    const seen = new Set([...assigned, ...optional].map(x => x.url));
-    const extras = (d.resources || []).filter(item => item.url && !seen.has(item.url));
+    const baseUrl = u => String(u || "").split("#")[0];
+    const seen = new Set([...assigned, ...optional].map(x => baseUrl(x.url)));
+    const extras = (d.resources || []).filter(item => item.url && !seen.has(baseUrl(item.url)));
     return [...assigned, ...optional, ...extras];
   }
 
