@@ -37,7 +37,7 @@ window.CoursePrediction = (() => {
       const lowLabel = isTime ? "Faster (lower ms)" : "Lower";
       const highLabel = isTime ? "Slower (higher ms)" : "Higher";
       controls = '<label class="prediction-field">Before running: how do you expect the second result to compare to the first?<select name="guess"><option value="">Choose an outcome</option><option value="lower">' + lowLabel + '</option><option value="same">About the same</option><option value="higher">' + highLabel + '</option></select></label>' +
-        [['first', isTime ? 'First measured time (ms)' : 'First measured value'], ['second', isTime ? 'Second measured time (ms)' : 'Second measured value'], ['margin', 'Optional noise tolerance (same units)']].map(([name, label]) =>
+        [['first', isTime ? 'First measured time (ms)' : 'First measured value'], ['second', isTime ? 'Second measured time (ms)' : 'Second measured value']].map(([name, label]) =>
           '<label class="prediction-field">' + label + '<input name="' + name + '" type="text" inputmode="decimal" autocomplete="off"></label>').join('');
     } else if (exact) {
       const label = card.label || (card.type === "list" ? "Enter the numbers in order, separated by commas" : "Your answer");
@@ -138,17 +138,18 @@ window.CoursePrediction = (() => {
       status.classList.remove("is-ok", "is-wrong");
 
       if (card.type === "observation" && card.directions) {
-        const amounts = ["first", "second", "margin"].map(name => form.elements.namedItem(name).value.trim().replace(/−/g, "-"));
-        if (!raw || !amounts.slice(0, 2).every(v => numeric.test(v) && Number.isFinite(Number(v))) || (amounts[2] && (!numeric.test(amounts[2]) || !Number.isFinite(Number(amounts[2])) || Number(amounts[2]) < 0))) {
-          status.textContent = "Pick a direction and enter both measurements in the same units.";
+        const amounts = ["first", "second"].map(name => form.elements.namedItem(name).value.trim().replace(/−/g, "-"));
+        if (!raw || !amounts.every(v => numeric.test(v) && Number.isFinite(Number(v)))) {
+          status.textContent = "Pick an outcome and enter both measurements in the same units.";
           status.classList.add("is-wrong");
           return;
         }
-        const [first, second, margin] = amounts.map(Number);
+        const [first, second] = amounts.map(Number);
         const isTime = /\b(ms|milliseconds?|time|faster|slower)\b/i.test(card.prompt || "");
-        const direction = Math.abs(second - first) <= margin + Math.max(Math.abs(first), Math.abs(second)) * Number.EPSILON * 2 ? "same" : second < first ? "lower" : "higher";
+        const tol = Math.max(Math.abs(first), Math.abs(second)) * 0.02 + Number.EPSILON * 4;
+        const direction = Math.abs(second - first) <= tol ? "same" : second < first ? "lower" : "higher";
         const matched = raw === direction;
-        const dirText = direction === "same" ? "within your tolerance margin" : isTime ? (direction === "lower" ? "faster (lower ms)" : "slower (higher ms)") : direction;
+        const dirText = direction === "same" ? "about the same (within 2%)" : isTime ? (direction === "lower" ? "faster (lower ms)" : "slower (higher ms)") : direction;
         status.textContent = "Your second result was " + dirText + ". " + (matched ? "That matches your prediction." : "That differs from your prediction.") + " Open the explanation below to dig into why.";
         status.classList.add(matched ? "is-ok" : "is-wrong");
         return;
