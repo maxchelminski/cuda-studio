@@ -259,9 +259,9 @@ const LessonReader = (function() {
       <line x1="320" y1="56" x2="320" y2="176" stroke="#1e5b45" stroke-dasharray="5 5" stroke-width="1.5"/>
       <circle cx="320" cy="56" r="6" fill="#1e5b45"/>
       <g font-size="12" font-weight="700">
-        <text x="172" y="102" fill="#1d4575" transform="rotate(-26 172 102)">Bandwidth roof (GB/s × intensity)</text>
-        <text x="470" y="45" fill="#164b25" text-anchor="middle">Peak compute ceiling (TFLOP/s)</text>
-        <text x="320" y="40" fill="#1e5b45" text-anchor="middle">Ridge point</text>
+        <text x="192" y="106" fill="#1d4575" text-anchor="middle" transform="rotate(-26.6 192 106)">Bandwidth roof (GB/s × intensity)</text>
+        <text x="488" y="42" fill="#164b25" text-anchor="middle">Peak compute ceiling (TFLOP/s)</text>
+        <text x="320" y="34" fill="#1e5b45" text-anchor="middle">Ridge point</text>
         <text x="200" y="160" fill="#1d4575" text-anchor="middle">Memory-bound zone</text>
         <text x="470" y="160" fill="#164b25" text-anchor="middle">Compute-bound zone</text>
       </g>
@@ -280,7 +280,7 @@ const LessonReader = (function() {
       <line x1="418" y1="88" x2="460" y2="88" stroke="#8a2c17" stroke-width="2.5"/>
       <circle cx="460" cy="88" r="5" fill="#8a2c17"/><text x="536" y="72" font-size="12" font-weight="700" text-anchor="middle" fill="#8a2c17">p₂ = (5, 1) · raw t &gt; 1</text>
       <text x="536" y="108" font-size="11.5" text-anchor="middle" fill="#5c6f64">clamped to b (t = 1) → dist = r</text>
-      <text x="150" y="156" font-size="12" fill="#364a40">Radius r = 1 forms rounded caps past a and b. Clamping t to [0, 1] snaps past-end points onto the nearest endpoint.</text>
+      <text x="340" y="156" font-size="12" text-anchor="middle" fill="#364a40">Radius r = 1 forms rounded caps past a and b. Clamping t to [0, 1] snaps past-end points onto the nearest endpoint.</text>
     </svg>`,
 
     "two-bounce-ray": `<svg viewBox="0 0 680 178" role="img" aria-label="Primary camera ray hits wet paving in Bay A and reflects into Bay B to hit the illuminated sign" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
@@ -343,7 +343,7 @@ const LessonReader = (function() {
         <rect x="528" y="64" width="144" height="28" rx="5" fill="#1e5b45"/><text x="600" y="83" fill="#ffffff">Chunk 2 · Slot A</text>
       </g>
       <line x1="422" y1="14" x2="422" y2="144" stroke="#8a2c17" stroke-dasharray="4 3" stroke-width="1.5"/>
-      <text x="428" y="156" font-size="11.5" font-weight="600" fill="#8a2c17">Slot A free only after Chunk 0 finishes download</text>
+      <text x="684" y="156" font-size="11.5" font-weight="600" text-anchor="end" fill="#8a2c17">Slot A free only after Chunk 0 finishes download</text>
     </svg>`,
 
     "bvh-prune": `<svg viewBox="0 0 680 156" role="img" aria-label="Ray hits a triangle at distance 7 inside the near box, pruning the far box starting at distance 9" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,sans-serif">
