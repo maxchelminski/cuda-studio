@@ -7,6 +7,29 @@ window.CodeSandbox = (() => {
   const inlineCode = s => esc(s).replace(/`([^`\n]+)`/g, "<code>$1</code>");
   const storageKey = id => "fieldwork.sketch." + id;
 
+  // Single-pass C++ syntax highlighter (comments, keywords, types, math calls, numbers)
+  const CPP_TOKEN_RE = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|\b(?:for|while|if|else|return|break|continue|true|false)\b|\b(?:void|int|float|double|bool|const|unsigned|signed|long|short|size_t|int32_t|int64_t|auto|constexpr)\b|\b(?:std::(?:min|max|abs|sqrt|clamp)|fminf|fmaxf|fmin|fmax|fabsf|fabs|sqrtf|sqrt)\b|\b(?:\d+\.\d*|\.\d+|\d+)[fF]?\b)/g;
+  const CPP_KW = new Set(["for", "while", "if", "else", "return", "break", "continue", "true", "false"]);
+  const CPP_TYPE = new Set(["void", "int", "float", "double", "bool", "const", "unsigned", "signed", "long", "short", "size_t", "int32_t", "int64_t", "auto", "constexpr"]);
+
+  function highlightCpp(src) {
+    let out = "", last = 0, m;
+    CPP_TOKEN_RE.lastIndex = 0;
+    while ((m = CPP_TOKEN_RE.exec(src)) !== null) {
+      if (m.index > last) out += esc(src.slice(last, m.index));
+      const tok = m[0];
+      let cls = "tok-num";
+      if (tok.startsWith("//") || tok.startsWith("/*")) cls = "tok-com";
+      else if (CPP_KW.has(tok)) cls = "tok-kw";
+      else if (CPP_TYPE.has(tok)) cls = "tok-type";
+      else if (/^[A-Za-z_]/.test(tok)) cls = "tok-fn";
+      out += `<span class="${cls}">${esc(tok)}</span>`;
+      last = m.index + tok.length;
+    }
+    if (last < src.length) out += esc(src.slice(last));
+    return out;
+  }
+
   function loadDraft(id, fallback) {
     try {
       const saved = localStorage.getItem(storageKey(id));
@@ -449,18 +472,22 @@ window.CodeSandbox = (() => {
         <button type="button" class="sub code-sandbox-reset" data-sb-reset>Reset</button>
       </div>
       <div class="code-sandbox-editor">
-        <div class="code-sandbox-shell" aria-hidden="true">${esc(spec.header)}</div>
-        <textarea class="code-sandbox-input" data-sb-input spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" rows="${Math.max(8, initial.split("\n").length + 1)}" aria-label="C++ sketch editor">${esc(initial)}</textarea>
+        <div class="code-sandbox-shell" aria-hidden="true">${highlightCpp(spec.header)}</div>
+        <div class="code-sandbox-stage">
+          <pre class="code-sandbox-highlight" data-sb-hl aria-hidden="true"><code>${highlightCpp(initial) + "\n"}</code></pre>
+          <textarea class="code-sandbox-input" data-sb-input wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" rows="${Math.max(8, initial.split("\n").length + 1)}" aria-label="C++ sketch editor">${esc(initial)}</textarea>
+        </div>
         <div class="code-sandbox-shell" aria-hidden="true">${esc(spec.footer)}</div>
       </div>
       <div class="code-sandbox-bar">
         <button type="button" data-sb-run>Run &amp; check</button>
         ${spec.hint ? `<button type="button" class="sub" data-sb-hint-btn aria-expanded="false">Hint</button>` : ""}
         ${spec.solution ? `<button type="button" class="sub" data-sb-sol-btn aria-expanded="false">Show solution</button>` : ""}
+        <span class="code-sandbox-saved" data-sb-saved>Auto-saved in browser</span>
         <span class="code-sandbox-status" data-sb-status role="status" aria-live="polite"></span>
       </div>
       ${spec.hint ? `<div class="code-sandbox-note" data-sb-hint hidden><strong>Hint:</strong> ${inlineCode(spec.hint)}</div>` : ""}
-      ${spec.solution ? `<div class="code-sandbox-note" data-sb-sol hidden><strong>Reference sketch:</strong><pre><code>${esc(spec.header + "\n" + spec.solution + "\n" + spec.footer)}</code></pre></div>` : ""}
+      ${spec.solution ? `<div class="code-sandbox-note" data-sb-sol hidden><strong>Reference sketch:</strong><pre><code>${highlightCpp(spec.header + "\n" + spec.solution + "\n" + spec.footer)}</code></pre></div>` : ""}
       <ul class="code-sandbox-results" data-sb-results hidden></ul>
     </section>`;
   }
@@ -557,6 +584,8 @@ window.CodeSandbox = (() => {
       const spec = SANDBOXES[key];
       if (!spec) continue;
       const input = box.querySelector("[data-sb-input]");
+      const hlPre = box.querySelector("[data-sb-hl]");
+      const hlCode = hlPre?.querySelector("code");
       const runBtn = box.querySelector("[data-sb-run]");
       const resetBtn = box.querySelector("[data-sb-reset]");
       const status = box.querySelector("[data-sb-status]");
@@ -565,6 +594,14 @@ window.CodeSandbox = (() => {
       const hintBox = box.querySelector("[data-sb-hint]");
       const solBtn = box.querySelector("[data-sb-sol-btn]");
       const solBox = box.querySelector("[data-sb-sol]");
+
+      const syncHighlight = () => {
+        if (hlCode) hlCode.innerHTML = highlightCpp(input.value) + "\n";
+        if (hlPre) {
+          hlPre.scrollTop = input.scrollTop;
+          hlPre.scrollLeft = input.scrollLeft;
+        }
+      };
 
       const runChecks = () => {
         status.className = "code-sandbox-status";
@@ -587,8 +624,17 @@ window.CodeSandbox = (() => {
         ).join("");
       };
 
-      const persist = () => saveDraft(key, input.value);
+      const persist = () => {
+        saveDraft(key, input.value);
+        syncHighlight();
+      };
       input.addEventListener("input", persist);
+      input.addEventListener("scroll", () => {
+        if (hlPre) {
+          hlPre.scrollTop = input.scrollTop;
+          hlPre.scrollLeft = input.scrollLeft;
+        }
+      });
       input.addEventListener("keydown", e => {
         if (handleEditorKey(e, input, persist) === "run") {
           e.preventDefault();
@@ -600,6 +646,7 @@ window.CodeSandbox = (() => {
       resetBtn.onclick = () => {
         clearDraft(key);
         input.value = spec.starter;
+        syncHighlight();
         status.textContent = "";
         status.className = "code-sandbox-status";
         list.hidden = true;
