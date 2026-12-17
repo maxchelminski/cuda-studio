@@ -694,13 +694,21 @@ const LessonReader = (function() {
     return `<figure class="worker-trace"><figcaption>Interactive trace: 4 array slots, 3 workers per block</figcaption><p>Click <strong>Next worker</strong> to step through both blocks. Watch what happens when Block 1 starts at lane 0, and then at lane 1.</p><div class="trace-blocks" id="worker-frame">${workerFrame(0)}</div><div id="worker-status" role="status" aria-atomic="true">${workerStatus(0)}</div><div class="trace-controls"><button type="button" id="worker-next">Next worker</button><button type="button" class="sub" id="worker-reset" disabled>Reset</button></div></figure>`;
   }
 
+  const flattenList = items => (items || []).flatMap(item =>
+    typeof item === "string" ? [item] : [item.text || "", ...(item.items || [])]
+  );
+
   const renderSublist = items => items?.length
-    ? `<ol class="step-sublist">${items.map(item => `<li>${inline(item)}</li>`).join("")}</ol>`
+    ? `<ol class="step-sublist">${items.map(item =>
+        typeof item === "string"
+          ? `<li>${inline(item)}</li>`
+          : `<li>${inline(item.text)}<ul class="step-sublist-nested">${(item.items || []).map(sub => `<li>${inline(sub)}</li>`).join("")}</ul></li>`
+      ).join("")}</ol>`
     : "";
 
   function instructionLead(part, day = null) {
     const existing = [part.command || "", ...(part.actions || []).map(a => a.command || "")].join("\n");
-    const autoOpen = day ? fileOpenSnippets(day, [...(part.body || []), ...(part.list || []), ...(part.afterList || [])], existing) : "";
+    const autoOpen = day ? fileOpenSnippets(day, [...(part.body || []), ...flattenList(part.list), ...flattenList(part.afterList)], existing) : "";
     return paragraphs(part.body) +
       renderSublist(part.list) +
       renderVisuals(part) +

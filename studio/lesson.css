@@ -383,6 +383,18 @@
   color: var(--accent);
 }
 
+.reader .step-sublist-nested {
+  margin: 0.45rem 0 0.2rem;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.36rem;
+  list-style: disc;
+}
+
+.reader .step-sublist-nested li::marker {
+  color: var(--muted);
+}
+
 .reader p code, .reader li code, .reader dd code {
   background: var(--inline-code-bg);
   border: 1px solid var(--inline-code-border);

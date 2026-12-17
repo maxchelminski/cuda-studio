@@ -79,7 +79,8 @@ window.AIChecker = (() => {
     const part = guide?.practice?.[stepIdx];
     if (!part) return "";
     const out = [`Step ${stepIdx + 1}: ${part.title}`];
-    const body = [...(part.body || []), ...(part.list || []), ...(part.afterList || [])].join(" ").replace(/\s+/g, " ").trim();
+    const flatList = items => (items || []).flatMap(x => typeof x === "string" ? [x] : [x.text || "", ...(x.items || [])]);
+    const body = [...(part.body || []), ...flatList(part.list), ...flatList(part.afterList)].join(" ").replace(/\s+/g, " ").trim();
     if (body) out.push(`Step instructions: ${body.slice(0, 700)}`);
     if (Array.isArray(part.actions) && part.actions.length) {
       const sub = part.actions.map(a => `${a.title}: ${(a.body || []).join(" ")}`).join(" | ").replace(/\s+/g, " ").trim();
