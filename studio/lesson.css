@@ -2402,3 +2402,165 @@
   background: var(--ok-bg);
   color: var(--ok-ink);
 }
+
+/* Inline interactive C++ code sketch sandbox */
+.reader .code-sandbox {
+  margin: 0.95rem 0 1.05rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.reader .code-sandbox-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.68rem 1rem;
+  background: var(--surface-tint);
+  border-bottom: 1px solid var(--rule);
+}
+
+.reader .code-sandbox-head strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+
+.reader .code-sandbox-lead {
+  margin: 0.2rem 0 0 !important;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.reader .code-sandbox-reset {
+  flex: none;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.79rem;
+}
+
+.reader .code-sandbox-editor {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border-bottom: 1px solid var(--code-border);
+  font-family: var(--mono);
+}
+
+.reader .code-sandbox-shell {
+  padding: 0.45rem 0.95rem;
+  background: var(--code-bar);
+  color: #9cb3a6;
+  font: 600 0.82rem/1.45 var(--mono);
+  user-select: none;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.reader .code-sandbox-input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.7rem 0.95rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font: 400 0.86rem/1.58 var(--mono);
+  resize: vertical;
+  tab-size: 4;
+  min-height: 11rem;
+  box-shadow: none;
+}
+
+.reader .code-sandbox-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.reader .code-sandbox-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  padding: 0.68rem 1rem;
+  background: var(--surface-soft);
+}
+
+.reader .code-sandbox-bar button {
+  padding: 0.4rem 0.82rem;
+  font-size: 0.84rem;
+}
+
+.reader .code-sandbox-status {
+  margin-left: auto;
+  font: 700 0.82rem/1.3 var(--mono);
+  color: var(--muted);
+}
+
+.reader .code-sandbox-status.is-pass {
+  color: var(--ok-ink);
+}
+
+.reader .code-sandbox-status.is-fail {
+  color: var(--rust-ink);
+}
+
+.reader .code-sandbox-note {
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.reader .code-sandbox-note pre {
+  margin-top: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border: 1px solid var(--code-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+}
+
+.reader .code-sandbox-results {
+  list-style: none;
+  margin: 0;
+  padding: 0.65rem 1rem 0.8rem;
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+  display: grid;
+  gap: 0.42rem;
+}
+
+.reader .code-sandbox-results li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 5px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.reader .code-sandbox-results li.is-pass {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  border: 1px solid var(--ok-border);
+}
+
+.reader .code-sandbox-results li.is-fail {
+  background: var(--rust-soft);
+  color: var(--rust-ink);
+  border: 1px solid var(--rust-border);
+}
+
+.reader .sb-mark {
+  font: 700 0.88rem/1 var(--mono);
+  flex: none;
+}
