@@ -725,6 +725,26 @@ function render() {
 
 document.querySelector(".skip").onclick = e => { e.preventDefault(); root.focus(); root.scrollIntoView(); };
 
+if (window.FloatingNotebook) {
+  FloatingNotebook.configure({
+    getCatalog: () => {
+      readChanges();
+      return weeks.map((w, wi) => ({
+        wi,
+        name: wi ? `Week ${wi} · ${w.title}` : `C++ on-ramp · ${w.title}`,
+        items: days.filter(x => x.wi === wi).map(x => ({
+          id: x.id,
+          label: `${shortTitle(x)} — ${x.title}`,
+          fullLabel: `${title(x)} · ${x.title}`,
+          route: route(x),
+          note: rec(x).note || ""
+        }))
+      }));
+    },
+    notice
+  });
+}
+
 // Persistent light / dark theme switcher
 (function bindThemeToggle() {
   const THEME_KEY = "fieldwork.theme";

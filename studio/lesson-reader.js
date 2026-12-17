@@ -1336,56 +1336,6 @@ const LessonReader = (function() {
     return `<div class="prior-note-bar"><span class="prior-note-kicker">Saved notes from earlier</span><div class="prior-note-actions">${btns}</div></div>`;
   }
 
-  function renderPriorCard(heading, rawBody, highlight = false) {
-    const {prompt, body} = splitPromptLine(rawBody);
-    const promptHtml = prompt ? `<p class="prior-note-prompt">${escape(prompt)}</p>` : "";
-    return `<div class="prior-note-card${highlight ? " is-target" : ""}"><h4>${escape(heading)}</h4>${promptHtml}${body ? `<pre class="prior-note-pre">${escape(body)}</pre>` : ""}</div>`;
-  }
-
-  function renderStructuredPriorNote(raw, targetStep = 0) {
-    const text = String(raw || "").replace(/\r\n/g, "\n").trim();
-    if (!text) return {html: `<p class="dim">You haven’t saved any notes for that lesson yet. You can open it directly using the link below, or record your baseline now.</p>`, copyText: ""};
-    if (!/^### /m.test(text)) return {html: `<pre class="prior-note-pre" tabindex="0">${escape(text)}</pre>`, copyText: text};
-    const blocks = parseNoteBlocks(text);
-    const targetBlock = targetStep ? blocks.find(b => b.type === "step" && b.num === targetStep) : null;
-    if (targetBlock) {
-      const targetHtml = renderPriorCard(targetBlock.header.replace(/^### /, ""), targetBlock.body, true);
-      const others = blocks.filter(b => b !== targetBlock).map(b =>
-        b.type === "preamble" ? `<pre class="prior-note-pre">${escape(b.text)}</pre>` : renderPriorCard(b.header.replace(/^### /, ""), b.body)
-      );
-      const restHtml = others.length
-        ? `<details class="notepad-all"><summary>Show other saved notes from this lesson (${others.length})</summary><div class="prior-note-list" style="margin-top:0.6rem">${others.join("")}</div></details>`
-        : "";
-      return {html: targetHtml + restHtml, copyText: `${targetBlock.header}\n${targetBlock.body}`};
-    }
-    const allHtml = blocks.map(b =>
-      b.type === "preamble" ? `<pre class="prior-note-pre">${escape(b.text)}</pre>` : renderPriorCard(b.header.replace(/^### /, ""), b.body)
-    ).join("");
-    return {html: `<div class="prior-note-list">${allHtml}</div>`, copyText: text};
-  }
-
-  function renderPriorNoteDialog() {
-    return `<dialog class="notepad-dialog" id="prior-note-modal" aria-labelledby="prior-note-title">
-      <div class="notepad-surface">
-        <div class="notepad-header">
-          <div>
-            <p class="notepad-kicker" id="prior-note-kicker">Saved notes</p>
-            <h2 id="prior-note-title">Earlier lesson notes</h2>
-          </div>
-          <button type="button" class="notepad-close" data-close-prior-note aria-label="Close earlier notes">&times;</button>
-        </div>
-        <div id="prior-note-body" class="prior-note-body"></div>
-        <div class="notepad-footer">
-          <a id="prior-note-link" class="text-action" href="#notes" target="_blank" rel="noopener noreferrer">Open full lesson in new tab ↗</a>
-          <div class="prior-note-footer-btns">
-            <button type="button" class="sub" id="prior-note-copy">Copy all</button>
-            <button type="button" data-close-prior-note>Close</button>
-          </div>
-        </div>
-      </div>
-    </dialog>`;
-  }
-
   function renderNotepadDialog(d) {
     const aiSplit = window.AIChecker ? window.AIChecker.renderSplitButton("notepad-ai") : "";
     return `<dialog class="notepad-dialog" id="step-notepad" aria-labelledby="notepad-title">
@@ -1451,7 +1401,7 @@ const LessonReader = (function() {
     const items = spec.rows.map(([k, a]) =>
       `<div class="hotkey-item"><kbd>${escape(k)}</kbd><span>${escape(a)}</span></div>`
     ).join("");
-    return `<aside class="viewer-rail" aria-label="${escape(spec.title)}"><details class="viewer-controls" open><summary>${escape(spec.title)}</summary><div class="viewer-hotkeys">${items}</div></details></aside>`;
+    return `<aside class="viewer-rail" aria-label="${escape(spec.title)}"><details class="viewer-controls" open><summary>${escape(spec.title)}</summary><div class="viewer-hotkeys">${items}</div></details><button type="button" class="sub rail-notebook-btn" data-open-floating-nb><span>Open course notebook</span><span aria-hidden="true">↗</span></button></aside>`;
   }
 
   function practice(d, r, guide, pct, stepCount, totalSteps) {
@@ -1484,6 +1434,7 @@ const LessonReader = (function() {
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
     const hideHelp = isShellHelpHidden();
+    const controlsRail = practiceRail(d);
     const progressStrip = `<div class="exercise-strip">
       <div class="exercise-strip-main">
         <span id="step-status">${stepCount} of ${totalSteps} steps complete</span>
@@ -1491,10 +1442,10 @@ const LessonReader = (function() {
       </div>
       <div class="exercise-strip-actions">
         <button type="button" class="text-action" data-restore-shell-help ${hideHelp ? "" : "hidden"}>PowerShell &amp; editor help</button>
+        ${controlsRail ? "" : '<button type="button" class="sub" data-open-floating-nb>Course notebook</button>'}
         <button type="button" class="sub" data-go="notes">Jump to lesson notes</button>
       </div>
     </div>`;
-    const controlsRail = practiceRail(d);
     const shellHelp = `<div class="shell-setup-wrap" data-shell-help ${hideHelp ? "hidden" : ""}>
       <button type="button" class="text-action shell-hide-btn" data-hide-shell-help>Hide permanently</button>
       <details class="shell-help shell-setup-help"><summary>PowerShell &amp; editor help</summary>
@@ -1604,8 +1555,7 @@ const LessonReader = (function() {
           ${ui.sequence}
         </div>
       </section>
-      ${renderNotepadDialog(d)}
-      ${renderPriorNoteDialog()}`;
+      ${renderNotepadDialog(d)}`;
   }
 
   function bind(root, notice, d, persist, lookupPriorNote = null) {
@@ -1837,6 +1787,7 @@ const LessonReader = (function() {
           ? `Saved under "### Step ${stepNum}" in this lesson's notes.`
           : `Step ${stepNum} note cleared.`;
         refreshSavedIndicators();
+        if (window.FloatingNotebook) window.FloatingNotebook.refresh();
       }
 
       function openNotepad(stepIdx, trigger = null) {
@@ -1924,54 +1875,17 @@ const LessonReader = (function() {
       noteEl.addEventListener("input", refreshSavedIndicators);
     }
 
-    // Prior-lesson saved note viewer popup (never navigates away from current lesson)
-    const priorDialog = root.querySelector("#prior-note-modal");
-    if (priorDialog && typeof lookupPriorNote === "function") {
-      const pKicker = priorDialog.querySelector("#prior-note-kicker");
-      const pTitle = priorDialog.querySelector("#prior-note-title");
-      const pBody = priorDialog.querySelector("#prior-note-body");
-      const pLink = priorDialog.querySelector("#prior-note-link");
-      const pCopy = priorDialog.querySelector("#prior-note-copy");
-      let activeRaw = "";
-      let priorTrigger = null;
-
-      function closePrior() {
-        if (typeof priorDialog.close === "function") { if (priorDialog.open) priorDialog.close(); }
-        else priorDialog.removeAttribute("open");
-        if (priorTrigger && typeof priorTrigger.focus === "function") priorTrigger.focus();
-      }
-
-      for (const btn of root.querySelectorAll("[data-open-prior-note]")) {
-        btn.onclick = () => {
-          const info = lookupPriorNote(btn.dataset.openPriorNote);
-          if (!info) return;
-          priorTrigger = btn;
-          const targetStep = Number(btn.dataset.priorStep) || 0;
-          const rendered = renderStructuredPriorNote(info.note || "", targetStep);
-          activeRaw = rendered.copyText;
-          pKicker.textContent = info.label + (targetStep ? ` · Step ${targetStep} saved note` : " · Saved notes");
-          pTitle.textContent = info.title;
-          pBody.innerHTML = rendered.html;
-          pLink.href = info.route;
-          pCopy.textContent = targetStep && activeRaw ? `Copy Step ${targetStep} note` : "Copy all";
-          pCopy.hidden = !activeRaw.trim();
-          if (typeof priorDialog.showModal === "function") { if (!priorDialog.open) priorDialog.showModal(); }
-          else priorDialog.setAttribute("open", "");
-        };
-      }
-      for (const btn of priorDialog.querySelectorAll("[data-close-prior-note]")) btn.onclick = closePrior;
-      priorDialog.addEventListener("click", e => { if (e.target === priorDialog) closePrior(); });
-      pCopy.onclick = async () => {
-        if (!activeRaw.trim()) return;
-        try {
-          await navigator.clipboard.writeText(activeRaw);
-          const prev = pCopy.textContent;
-          pCopy.textContent = "Copied ✓";
-          setTimeout(() => { pCopy.textContent = prev; }, 1600);
-          notice("Copied earlier lesson notes to clipboard.");
-        } catch {
-          notice("Select and copy the text from the popup.");
+    // Open non-blocking draggable/resizable floating notebook panel (from prior-note buttons or rail button)
+    for (const btn of root.querySelectorAll("[data-open-prior-note]")) {
+      btn.onclick = () => {
+        if (window.FloatingNotebook) {
+          window.FloatingNotebook.open(btn.dataset.openPriorNote, Number(btn.dataset.priorStep) || 0);
         }
+      };
+    }
+    for (const btn of root.querySelectorAll("[data-open-floating-nb]")) {
+      btn.onclick = () => {
+        if (window.FloatingNotebook) window.FloatingNotebook.open(d.id, 0);
       };
     }
 
