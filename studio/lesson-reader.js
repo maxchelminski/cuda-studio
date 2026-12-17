@@ -913,7 +913,6 @@ const LessonReader = (function() {
   const STEP_LINKS = {
     "1/1": {3: [{match: "coalesced"}, {match: "fregly"}]},
     "1/3": {3: [{match: "harris"}]},
-    "2/3": {2: [{match: "fregly"}]},
     "3/2": {3: [{match: "prefix sum"}]},
     "5/4": {3: [{match: "openai"}]},
     "7/2": {0: [{match: "79b"}]}
