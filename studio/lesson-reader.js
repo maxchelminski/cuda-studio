@@ -552,10 +552,105 @@ const LessonReader = (function() {
     if (out) out.innerHTML = edgeTileReadout(tx, ty);
   }
 
+  const REG_REUSE_STEPS = [
+    {
+      label: "Start",
+      k: -1,
+      aReg: "—",
+      acc0: "0",
+      acc1: "0",
+      loadsA: 0,
+      naiveA: 0,
+      text: "Before the loop starts, one thread allocates two private register accumulators (<b>acc0 = 0</b>, <b>acc1 = 0</b>) for two columns in the same row of <b>C</b>."
+    },
+    {
+      label: "Step 1 · k = 0",
+      k: 0,
+      aReg: "2",
+      acc0: "0 + 2×3 = 6",
+      acc1: "0 + 2×7 = 14",
+      loadsA: 1,
+      naiveA: 2,
+      text: "<b>k = 0</b>: The thread loads <b>A[0] = 2</b> into <code>aReg</code> <b>once</b>, then reuses it for both B columns: <code>acc0 += 2×3</code> (6) and <code>acc1 += 2×7</code> (14). Loads from A: <b>1</b> (vs. <b>2</b> with one output per thread)."
+    },
+    {
+      label: "Step 2 · k = 1",
+      k: 1,
+      aReg: "4",
+      acc0: "6 + 4×5 = 26",
+      acc1: "14 + 4×1 = 18",
+      loadsA: 2,
+      naiveA: 4,
+      text: "<b>k = 1</b>: The thread loads <b>A[1] = 4</b> <b>once</b>, adds <code>4×5 = 20</code> and <code>4×1 = 4</code>, finishing with <b>C = [26, 18]</b>. Total loads from A: <b>2</b> (half of the <b>4</b> loads two separate threads would do)."
+    }
+  ];
+
+  function renderRegisterReuseWidget() {
+    const stepBtns = REG_REUSE_STEPS.map((s, i) =>
+      `<button type="button" class="cosine-btn" data-rr-step="${i}" aria-pressed="${i === 1}">${escape(s.label)}</button>`
+    ).join("");
+    return `<figure class="gemm-figure reg-figure" data-reg-reuse-widget>
+      <figcaption>One thread, two outputs: reusing each A load in registers</figcaption>
+      <p>Step through <code>k = 0</code> and <code>k = 1</code> to watch a single thread load each entry of row <code>A</code> once and feed two running sums.</p>
+      <div class="cosine-presets reg-controls" role="group" aria-label="Loop step">${stepBtns}</div>
+      <div class="edge-stage reg-stage">
+        <div class="gemm-mat">
+          <div class="gemm-mat-head"><strong>Row of A</strong><small>1×2</small></div>
+          <div class="reg-row-grid">
+            <span class="edge-cell" data-rr-a="0">2</span>
+            <span class="edge-cell" data-rr-a="1">4</span>
+          </div>
+        </div>
+        <span class="gemm-op" aria-hidden="true">×</span>
+        <div class="gemm-mat">
+          <div class="gemm-mat-head"><strong>Two cols of B</strong><small>2×2</small></div>
+          <div class="edge-grid">
+            <span class="edge-cell" data-rr-b="0">3</span>
+            <span class="edge-cell" data-rr-b="0">7</span>
+            <span class="edge-cell" data-rr-b="1">5</span>
+            <span class="edge-cell" data-rr-b="1">1</span>
+          </div>
+        </div>
+        <span class="gemm-op" aria-hidden="true">→</span>
+        <div class="gemm-mat">
+          <div class="gemm-mat-head"><strong>Thread registers</strong><small>1 thread</small></div>
+          <div class="reg-stack">
+            <div class="reg-slot" data-rr-slot="a"><span>aReg</span><b data-rr-val="a">2</b></div>
+            <div class="reg-slot" data-rr-slot="c0"><span>acc0</span><b data-rr-val="c0">0 + 2×3 = 6</b></div>
+            <div class="reg-slot" data-rr-slot="c1"><span>acc1</span><b data-rr-val="c1">0 + 2×7 = 14</b></div>
+          </div>
+        </div>
+      </div>
+      <p class="gemm-readout" aria-live="polite">${REG_REUSE_STEPS[1].text}</p>
+    </figure>`;
+  }
+
+  function updateRegisterReuseWidget(fig, idx) {
+    const s = REG_REUSE_STEPS[idx] || REG_REUSE_STEPS[1];
+    for (const btn of fig.querySelectorAll("[data-rr-step]")) {
+      btn.setAttribute("aria-pressed", String(Number(btn.dataset.rrStep) === idx));
+    }
+    for (const cell of fig.querySelectorAll("[data-rr-a]")) {
+      cell.classList.toggle("is-mine", Number(cell.dataset.rrA) === s.k);
+    }
+    for (const cell of fig.querySelectorAll("[data-rr-b]")) {
+      cell.classList.toggle("is-neighbor-load", Number(cell.dataset.rrB) === s.k);
+    }
+    const setVal = (key, val) => { const el = fig.querySelector(`[data-rr-val="${key}"]`); if (el) el.textContent = val; };
+    setVal("a", s.aReg);
+    setVal("c0", s.acc0);
+    setVal("c1", s.acc1);
+    const aSlot = fig.querySelector('[data-rr-slot="a"]');
+    if (aSlot) aSlot.classList.toggle("is-active", s.k >= 0);
+    const out = fig.querySelector(".gemm-readout");
+    if (out) out.innerHTML = s.text;
+  }
+
   function renderDiagram(spec) {
     if (!spec) return "";
     if (spec.widget === "gemm-shapes") return renderGemmWidget();
     if (spec.widget === "edge-tile") return renderEdgeTileWidget();
+    if (spec.widget === "register-reuse") return renderRegisterReuseWidget();
     const cap = spec.caption ? `<div class="diagram-caption">${inline(spec.caption)}</div>` : "";
     const note = spec.note ? `<p class="diagram-note">${inline(spec.note)}</p>` : "";
     if (spec.svg && SVG_DIAGRAMS[spec.svg]) {
@@ -1746,6 +1841,13 @@ const LessonReader = (function() {
       updateEdgeTileWidget(fig, 1, 0);
       for (const btn of fig.querySelectorAll("[data-et-tx]")) btn.onclick = () => {
         updateEdgeTileWidget(fig, Number(btn.dataset.etTx), Number(btn.dataset.etTy));
+      };
+    }
+
+    for (const fig of root.querySelectorAll("[data-reg-reuse-widget]")) {
+      updateRegisterReuseWidget(fig, 1);
+      for (const btn of fig.querySelectorAll("[data-rr-step]")) btn.onclick = () => {
+        updateRegisterReuseWidget(fig, Number(btn.dataset.rrStep));
       };
     }
 
