@@ -550,7 +550,7 @@ function recallQueue() {
       <form id="gemini-form">
         <div class="review-settings-grid">
           <label>Gemini API key <input type="password" name="apiKey" autocomplete="off" placeholder="AIza..." value="${esc(settings.apiKey)}"></label>
-          <label>Model <input type="text" name="model" placeholder="gemini-4-hydrogen" value="${esc(settings.model)}"></label>
+          <label>Model <input type="text" name="model" placeholder="gemini-3.5-flash-lite" value="${esc(settings.model)}"></label>
         </div>
         <div class="row">
           <button type="submit">Save settings</button>
@@ -632,7 +632,7 @@ function notebook() {
   const gClear = root.querySelector("#gemini-clear");
   if (gClear) {
     gClear.onclick = () => {
-      ReviewEngine.saveSettings({apiKey: "", model: window.AIChecker?.DEFAULT_MODEL || "gemini-4-hydrogen"});
+      ReviewEngine.saveSettings({apiKey: "", model: window.AIChecker?.DEFAULT_MODEL || "gemini-3.5-flash-lite"});
       notebook();
       notice("Gemini API key removed.");
     };

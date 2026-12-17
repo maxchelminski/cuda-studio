@@ -4,12 +4,12 @@ window.AIChecker = (() => {
   "use strict";
 
   const STORAGE_KEY = "fieldwork.gemini.v1";
-  const DEFAULT_MODEL = "gemini-4-hydrogen";
+  const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
   // Curated current Google Gemini text-to-text models (from aistudio.google.com/docs/pricing)
   const MODELS = [
-    {id: "gemini-4-hydrogen",     name: "Gemini 4 Hydrogen",     free: true,  meta: "Fast · General & reasoning"},
-    {id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", free: true,  meta: "Fastest · Lightweight"},
+    {id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", free: true,  meta: "Fastest · Reliable free tier"},
+    {id: "gemini-4-hydrogen",     name: "Gemini 4 Hydrogen",     free: true,  meta: "General & reasoning · Free tier"},
     {id: "gemini-4-neon",         name: "Gemini 4 Neon",         free: false, meta: "Frontier reasoning · Paid"},
     {id: "gemini-4-carbon",       name: "Gemini 4 Carbon",       free: false, meta: "Deep reasoning · Paid"}
   ];
@@ -325,7 +325,7 @@ window.AIChecker = (() => {
           ${MODELS.map(m => `<option value="${esc(m.id)}">${esc(m.name)}${m.free ? " [FREE]" : " [Paid]"} — ${esc(m.meta)}</option>`).join("")}
           <option value="__custom__">Custom Gemini model ID…</option>
         </select>
-        <input id="ai-custom-model" type="text" placeholder="e.g. gemini-4-hydrogen" hidden autocomplete="off" spellcheck="false">
+        <input id="ai-custom-model" type="text" placeholder="e.g. gemini-3.5-flash-lite" hidden autocomplete="off" spellcheck="false">
         <p class="small dim ai-pricing-note">Models tagged <strong>FREE</strong> work on Google AI Studio’s free tier. <a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener noreferrer">Pricing &amp; free tier ↗</a></p>
       </div>
       <div class="ai-setup-section">

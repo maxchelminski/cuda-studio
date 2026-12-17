@@ -9,14 +9,14 @@ window.ReviewEngine = (() => {
     try {
       const raw = localStorage.getItem(GEMINI_STORAGE);
       const parsed = raw ? JSON.parse(raw) : {};
-      const model = String(parsed.model || "gemini-4-hydrogen").trim();
+      const model = String(parsed.model || "gemini-3.5-flash-lite").trim();
       return {
         apiKey: String(parsed.apiKey || "").trim(),
-        model: (!model || model === "gemini-2.5-flash") ? "gemini-4-hydrogen" : model,
+        model: (!model || model === "gemini-2.5-flash") ? "gemini-3.5-flash-lite" : model,
         autoGemini: Boolean(parsed.autoGemini)
       };
     } catch {
-      return {apiKey: "", model: "gemini-4-hydrogen", autoGemini: false};
+      return {apiKey: "", model: "gemini-3.5-flash-lite", autoGemini: false};
     }
   }
 
@@ -30,7 +30,7 @@ window.ReviewEngine = (() => {
       const clean = {
         ...cur,
         apiKey: String(settings.apiKey ?? cur.apiKey).trim(),
-        model: String(settings.model ?? cur.model).trim() || "gemini-4-hydrogen",
+        model: String(settings.model ?? cur.model).trim() || "gemini-3.5-flash-lite",
         autoGemini: Boolean(settings.autoGemini ?? cur.autoGemini)
       };
       localStorage.setItem(GEMINI_STORAGE, JSON.stringify(clean));
