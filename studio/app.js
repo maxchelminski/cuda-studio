@@ -151,9 +151,195 @@ function courseRow(d) {
 
 function overview() {
   const d = next(), count = done(), dueCount = dueList().length;
-  root.innerHTML = `<div class="hero"><div><p class="kicker">Interactive CUDA course</p><h1>Algorithms <br><em>in motion.</em></h1><p class="lede">Turn matrix math, swarms, fluids, and tearable fabric into real GPU programs. Edit the CUDA kernel, inspect the live frame, and measure what your optimization actually bought.</p><div class="row"><a class="btn" href="${route(d)}">${count === days.length ? "Revisit the capstone" : count || Object.keys(state.records).length ? "Resume learning" : "Start the C++ on-ramp"} &rarr;</a><a class="btn sub" href="#course">Course map</a></div><p class="meta">5 C++ on-ramp sessions &nbsp;·&nbsp; 40 CUDA days &nbsp;·&nbsp; 4 Night Shift graphics studios &nbsp;·&nbsp; Local NVIDIA GPU labs</p></div><figure class="hero-figure" style="margin:0"><a href="labs/nightshift/index.html"><span class="figtop">NIGHT SHIFT · CUDA RAY TRACING</span><img src="labs/nightshift/media/lighting-beauty.jpg" style="width:100%;display:block;aspect-ratio:1.72;object-fit:cover" alt="A late train and illuminated platform signs reflected in wet paving"><span class="figbar"><b>Night Shift</b><span>Explore four live CUDA scenes ↗</span></span></a></figure></div>
-  <section class="section"><div class="section-head"><h2>Interactive labs</h2><a href="#labs">All labs &amp; explorers ↗</a></div><div class="grid">${card("#matrix", "Linear algebra", "Inside a matrix tile", "Step through a tiled matrix multiply and watch how threads reuse shared input values.", "Open explorer")}${card("#cloth", "Interactive physics", "Pull a knitted swatch", "Stretch or tear a mesh, then compare brute-force and spatial-grid search costs.", "Open experiment")}${card("#digits", "Real datasets", "Search handwritten digits", "Turn cosine similarity into a matrix product and inspect real retrieval accuracy.", "Inspect the gallery")}</div></section>
-  <section class="section grid two"><div class="panel tint"><p class="kicker">Your progress</p><h3>${count} of ${days.length} sessions complete</h3><div class="progresstrack"><i style="width:${100 * count / days.length}%"></i></div><p class="small" style="margin:10px 0 0">${count === days.length ? "Course complete" : "Up next:"} &nbsp; ${link(route(d), title(d) + " · " + d.title)}</p></div><div class="panel"><p class="kicker">Dynamic review</p><h3>${dueCount ? `${dueCount} ${dueCount === 1 ? "review" : "reviews"} due today` : "Spaced review queue"}</h3><p class="small">${dueCount ? link("#notes", "Open your review queue →") : "Fresh parametric questions unlock the day after you finish a session, paced by how easy or hard they feel."}</p></div></section>`;
+  const pct = Math.round((100 * count) / days.length);
+  const ctaLabel = count === days.length ? "Revisit the capstone" : count || Object.keys(state.records).length ? "Resume learning" : "Start the C++ on-ramp";
+
+  const showcase = [
+    {
+      href: "#day/4/0",
+      img: "labs/render/swarm-preview.jpg",
+      week: "Week 4 · Tile culling",
+      title: "Abyssal Swarm",
+      desc: "2D capsule rendering with shared-memory tile culling and odd-edge bounds."
+    },
+    {
+      href: "#day/5/0",
+      img: "labs/flow/ink-preview.jpg",
+      week: "Week 5 · Fluids & stencils",
+      title: "Ink Tunnel",
+      desc: "2D Poisson pressure projection, shared-memory halos, and convergence checks."
+    },
+    {
+      href: "#day/6/0",
+      img: "labs/knit/cloth-preview.png",
+      week: "Week 6 · Cloth physics",
+      title: "Tearable Knit",
+      desc: "Position-based distance constraints, Jacobi vertex gathers, and fracture thresholds."
+    },
+    {
+      href: "#day/6/textile",
+      img: "labs/nightshift/media/textile-beauty.jpg",
+      altImg: "labs/nightshift/media/textile-normals.jpg",
+      week: "Week 6 · Night Shift studio",
+      title: "Selvedge",
+      desc: "Interactive knitted sleeve under studio lighting with persistent UV-anchored tears."
+    },
+    {
+      href: "#day/4/creature",
+      img: "labs/nightshift/media/creature-beauty.jpg",
+      altImg: "labs/nightshift/media/creature-normals.jpg",
+      week: "Week 4 · Studio",
+      title: "Sluice 09",
+      desc: "Bounding-box group rejection on a dense moving 3D colony."
+    },
+    {
+      href: "#day/8/soundstage",
+      img: "labs/nightshift/media/soundstage-beauty.jpg",
+      altImg: "labs/nightshift/media/soundstage-normals.jpg",
+      week: "Week 8 · Capstone studio",
+      title: "Soundstage",
+      desc: "BVH ray traversal over a textured glTF radio model."
+    }
+  ];
+
+  root.innerHTML = `<section class="hero hero-home">
+    <div class="hero-copy">
+      <p class="hero-eyebrow">9 weeks &nbsp;·&nbsp; 49 sessions &nbsp;·&nbsp; C++ &amp; CUDA</p>
+      <h1 class="hero-title">CUDA Studio</h1>
+      <p class="hero-lede">A hands-on GPU programming course — from C++ basics and tiled matrix multiplication to ray-traced reflections, fluid solvers, and tearable cloth.</p>
+      <div class="row hero-actions">
+        <a class="btn" href="${route(d)}">${ctaLabel} &rarr;</a>
+        <a class="btn sub" href="#course">Course map</a>
+      </div>
+      <div class="hero-facts">
+        <span><b>5</b> C++ on-ramp sessions</span>
+        <span><b>40</b> CUDA labs</span>
+        <span><b>4</b> Night Shift ray-tracing scenes</span>
+      </div>
+    </div>
+    <div class="hero-gpu-card" data-hero-gpu>
+      <div class="hero-gpu-top">
+        <span>1,728 THREADS · 12×12×12 BLOCK</span>
+        <span>DRAG TO ORBIT</span>
+      </div>
+      <canvas class="hero-gpu-canvas" aria-label="Interactive 3D WebGL CUDA thread-block lattice"></canvas>
+      <div class="hero-gpu-modes" role="group" aria-label="GPU lattice mode">
+        <button type="button" data-gpu-mode="0" aria-pressed="true">Wave field</button>
+        <button type="button" data-gpu-mode="1" aria-pressed="false">Tiled GEMM</button>
+        <button type="button" data-gpu-mode="2" aria-pressed="false">Warp grid</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="status-strip" aria-label="Course progress and spaced review">
+    <div class="status-card is-progress">
+      <div class="status-head">
+        <span class="kicker">Progress</span>
+        <span class="status-pct">${pct}%</span>
+      </div>
+      <div class="status-big"><strong>${count}</strong><span>/ ${days.length} sessions</span></div>
+      <div class="progresstrack"><i style="width:${pct}%"></i></div>
+      <a class="status-next" href="${route(d)}">
+        <span>${count === days.length ? "Completed" : "Up next"} · <b>${esc(title(d))}</b> — ${esc(d.title)}</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+    <div class="status-card is-review${dueCount ? " has-due" : ""}">
+      <div class="status-head">
+        <span class="kicker">Spaced review</span>
+        <span class="status-dot" aria-hidden="true"></span>
+      </div>
+      <div class="status-big"><strong>${dueCount}</strong><span>${dueCount === 1 ? "session due" : "sessions due"}</span></div>
+      <p class="status-note">${dueCount ? "Review cards with fresh numbers are ready in your notebook." : "New parametric review cards unlock the day after you finish a session."}</p>
+      <a class="status-next" href="#notes"><span>${dueCount ? "Open review queue" : "Open notebook & review log"}</span><span aria-hidden="true">&rarr;</span></a>
+    </div>
+  </section>
+
+  <section class="section showcase-section" aria-label="Projects and renders from the course">
+    <div class="section-head">
+      <div>
+        <p class="kicker">What you build</p>
+        <h2>Real CUDA kernels &amp; GPU renders</h2>
+      </div>
+      <a href="labs/nightshift/index.html">Night Shift gallery ↗</a>
+    </div>
+
+    <article class="showcase-feature" data-feature-scene>
+      <div class="showcase-feature-media">
+        <img data-feat-img src="labs/nightshift/media/lighting-beauty.jpg" alt="Ray-traced wet station platform with illuminated signs reflected in puddles">
+        <video data-feat-vid src="labs/nightshift/media/lighting.mp4" muted loop playsinline preload="none" hidden></video>
+        <div class="showcase-pass-bar" role="group" aria-label="Render pass">
+          <button type="button" data-feat-pass="beauty" aria-pressed="true">Beauty</button>
+          <button type="button" data-feat-pass="normals" aria-pressed="false">Normals</button>
+          <button type="button" data-feat-pass="video" aria-pressed="false">Live clip</button>
+        </div>
+      </div>
+      <div class="showcase-feature-body">
+        <span class="eyebrow">Week 4 · Night Shift studio</span>
+        <h3>After the last train</h3>
+        <p>Two-bounce CUDA ray tracing across wet platform paving. Toggle between the shaded beauty pass, surface normals, and the captured GPU render loop — then prune station bays with bounding-box intervals in Week 4.</p>
+        <div class="row">
+          <a class="btn" href="#day/4/lighting">Open studio lesson &rarr;</a>
+          <a class="btn sub" href="labs/nightshift/index.html">All 4 scenes ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <div class="showcase-grid">
+      ${showcase.map((item, idx) => `<article class="showcase-card">
+        <a class="showcase-thumb" href="${item.href}">
+          <img src="${item.img}" alt="${esc(item.title)} GPU render" loading="lazy" data-sc-img="${idx}">
+          ${item.altImg ? `<span class="showcase-badge">Hover: normals</span>` : ""}
+        </a>
+        <div class="showcase-info">
+          <span class="eyebrow">${esc(item.week)}</span>
+          <h3><a href="${item.href}">${esc(item.title)}</a></h3>
+          <p>${esc(item.desc)}</p>
+        </div>
+      </article>`).join("")}
+    </div>
+  </section>`;
+
+  // Hover swap Beauty <-> Normals on Night Shift showcase thumbnails
+  showcase.forEach((item, idx) => {
+    if (!item.altImg) return;
+    const img = root.querySelector(`[data-sc-img="${idx}"]`);
+    const linkEl = img?.closest(".showcase-thumb");
+    if (!img || !linkEl) return;
+    linkEl.addEventListener("pointerenter", () => { img.src = item.altImg; });
+    linkEl.addEventListener("pointerleave", () => { img.src = item.img; });
+  });
+
+  // Featured Night Shift Beauty / Normals / Live clip switcher
+  const feat = root.querySelector("[data-feature-scene]");
+  if (feat) {
+    const img = feat.querySelector("[data-feat-img]");
+    const vid = feat.querySelector("[data-feat-vid]");
+    for (const btn of feat.querySelectorAll("[data-feat-pass]")) {
+      btn.onclick = () => {
+        const pass = btn.dataset.featPass;
+        feat.querySelectorAll("[data-feat-pass]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+        if (pass === "video") {
+          img.hidden = true;
+          vid.hidden = false;
+          vid.play?.().catch(() => {});
+        } else {
+          vid.pause?.();
+          vid.hidden = true;
+          img.hidden = false;
+          img.src = pass === "normals" ? "labs/nightshift/media/lighting-normals.jpg" : "labs/nightshift/media/lighting-beauty.jpg";
+        }
+      };
+    }
+  }
+
+  const gpuHost = root.querySelector("[data-hero-gpu]");
+  const gpuCleanup = gpuHost && window.HeroGPU ? window.HeroGPU.mount(gpuHost) : null;
+  teardown = () => {
+    if (gpuCleanup) gpuCleanup();
+    const vid = root.querySelector("[data-feat-vid]");
+    if (vid) vid.pause?.();
+  };
 }
 
 function course() {
@@ -162,7 +348,7 @@ function course() {
   const openWeek = /^[0-8]$/.test(rawWeek || "") ? Number(rawWeek) : d.wi;
   root.innerHTML = h("Syllabus", "Course map", "Work through the sessions in order from top to bottom. Time estimates are flexible study budgets—move on whenever you understand the concept, your checks pass, and you've saved your notes.") +
   `<section class="panel tint map-resume"><div><p class="kicker">${count === days.length ? "Course complete" : "Up next"}</p><h2>${esc(d.title)}</h2><p class="small">${esc(title(d))} · ${d.id === "0/0" ? "Self-paced" : d.minutes + " min"}</p></div><a class="btn" href="${route(d)}">${count === days.length ? "Revisit the capstone" : count || Object.keys(state.records).length ? "Continue learning" : "Begin the on-ramp"} &rarr;</a></section>
-  <p class="small dim" style="margin-top:.85rem">${days.length} sessions · ~${formatTime(days.reduce((n, item) => n + item.minutes, 0))} total · ${count} completed · <a href="Teaching%20audit.html">Curriculum overview</a></p><div class="section">${weeks.map((w, wi) => {
+  <p class="small dim" style="margin-top:.85rem">${days.length} sessions · ~${formatTime(days.reduce((n, item) => n + item.minutes, 0))} total · ${count} completed</p><div class="section">${weeks.map((w, wi) => {
     const part = days.filter(item => item.wi === wi), path = WEEK_PATH[wi];
     const weekDone = part.filter(item => rec(item).done).length;
     return `<details class="week" ${wi === openWeek ? "open" : ""}><summary><span class="meta">${wi ? "Week " + wi : "On-ramp"}</span><span class="week-title">${esc(w.title)}</span><span class="week-count">${weekDone}/${part.length} done</span></summary><p>${esc(w.focus)}</p>
