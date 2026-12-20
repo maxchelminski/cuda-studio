@@ -86,7 +86,10 @@ const bootFiles = [
   "studio/lesson-challenges.js",
   "studio/lesson-reinforcement.js",
   "studio/lesson-diagnostic.js",
-  "studio/lesson-reader.js"
+  "studio/lesson-reader.js",
+  "studio/publication.js",
+  "studio/publication-export.js",
+  "studio/publication-view.js"
 ];
 
 for (const rel of bootFiles) {
@@ -205,6 +208,16 @@ if (h.extractStepNote(saved, 2) !== "p50 = 0.084 ms") fail("extractStepNote fail
 if (!h.hasStepNote(saved, 2)) fail("hasStepNote returned false for saved step");
 const parsed = h.parseNoteBlocks(saved);
 if (parsed.length !== 1 || parsed[0].type !== "step" || parsed[0].num !== 2) fail("parseNoteBlocks discriminated union failed");
+
+// 5. Validate Portfolio milestones & Markdown export (with auto-included credits)
+const pubBriefs = vm.runInContext("PUBLICATION_BRIEFS", ctx);
+const pubExport = vm.runInContext("PublicationExport", ctx);
+for (const [id, brief] of Object.entries(pubBriefs)) {
+  if (!Array.isArray(brief.stages) || brief.stages.length < 3) fail(`Portfolio ${id} missing sequential stages`);
+  const md = pubExport.markdown(brief, { title: "Test study" });
+  if (!md.includes("# Test study")) fail(`Portfolio ${id} markdown missing title`);
+  if (brief.exportFooter && !md.includes("## Reproduce")) fail(`Portfolio ${id} markdown missing auto-generated Reproduce & Credits footer`);
+}
 
 if (errors.length) {
   console.error(`LINT FAILED (${errors.length} issue${errors.length === 1 ? "" : "s"}):`);

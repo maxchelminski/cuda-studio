@@ -694,7 +694,7 @@ function notebook() {
 function publicationPage(d) {
   const get = () => { readChanges(); return rec(d).publication || {}; };
   const set = (field, value) => { const publication = Portfolio.draft(d.id, {...get(), [field]: value}); change(d, {publication}); };
-  Portfolio.open(d, {root, h, crumb, esc, pre, link, get, set, download: downloadFile});
+  Portfolio.open(d, {root, h, crumb, esc, pre, link, get, set, download: downloadFile, notice});
 }
 
 function render() {

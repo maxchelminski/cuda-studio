@@ -3,11 +3,17 @@
 
   const own = (object, key) => object != null && Object.prototype.hasOwnProperty.call(object, key);
 
+  function allFields(brief) {
+    if (Array.isArray(brief?.stages)) {
+      return brief.stages.flatMap(stage => Array.isArray(stage.fields) ? stage.fields : []);
+    }
+    return Array.isArray(brief?.fields) ? brief.fields : [];
+  }
+
   function body(value) {
     if (typeof value !== 'string') return '';
     const normalized = value.replace(/\r\n?|\u2028|\u2029/g, '\n').replace(/\u0000/g, '');
     if (!normalized.trim()) return '';
-    // Keep indentation, nested lists, fenced code and Markdown hard breaks intact.
     return normalized.replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g, '');
   }
 
@@ -28,7 +34,7 @@
     const seen = new Set(['title', '__proto__', 'constructor', 'prototype']);
     const sections = [];
     let incomplete = !(own(values, 'title') && singleLine(values.title));
-    for (const field of Array.isArray(brief?.fields) ? brief.fields : []) {
+    for (const field of allFields(brief)) {
       const key = field?.key;
       const label = singleLine(field?.label);
       if (typeof key !== 'string' || !key || seen.has(key) || !label) continue;
@@ -40,10 +46,17 @@
     }
     const blocks = [`# ${heading(title(brief, values))}`];
     if (incomplete) blocks.push('_Draft in progress._');
-    return [...blocks, ...sections].join('\n\n') + '\n';
+    blocks.push(...sections);
+    if (typeof brief?.exportFooter === 'string' && brief.exportFooter.trim()) {
+      blocks.push(brief.exportFooter.trim());
+    }
+    return blocks.join('\n\n') + '\n';
   }
 
   function filename(brief, values) {
+    if (typeof brief?.exportFilename === 'string' && brief.exportFilename.trim()) {
+      return brief.exportFilename.trim();
+    }
     let stem = title(brief, values).normalize('NFKC').toLowerCase()
       .replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').replace(/^-+|-+$/g, '');
     stem = Array.from(stem).slice(0, 80).join('').replace(/-+$/g, '') || 'case-study';
@@ -51,5 +64,5 @@
     return `${stem}.md`;
   }
 
-  window.PublicationExport = Object.freeze({ markdown, filename });
+  window.PublicationExport = Object.freeze({ allFields, markdown, filename });
 })();
