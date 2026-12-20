@@ -278,7 +278,7 @@ window.LESSON_NOTE_PROMPTS = {
     3: {
       prompt: "Save both swapped rectangular checks and your two Step 2 benchmark comparisons.",
       guidance: "Record `FP64 dot checks` for `17×19×5` and `19×17×5`, then write two short comparisons from your Step 2 table (`digits 1797` and either `256³` or `1024³`) citing median ms, precision mode, error checks, and any case where another method won or timing ranges overlapped.",
-      template: "Non-square checks (FP64 dot checks):\n- 17x19x5: \n- 19x17x5: \nStep 2 comparisons:\n- digits 1797 (methods, median ms, precision, rel_L2 + label agreement): \n- square GEMM 256^3 or 1024^3 (methods, median ms, precision, rel_L2): \n- Where another method won or timing ranges overlapped: "
+      template: "Non-square checks (FP64 dot checks):\n- 17x19x5: \n- 19x17x5: \nStep 2 comparisons:\n- digits 1797 (median ms, precision, rel_L2, label agreement, min-max range):\n  - method 1: \n  - method 2: \n- square GEMM 256^3 or 1024^3 (median ms, precision, rel_L2, min-max range):\n  - method 1: \n  - method 2: \n- Where another method won or timing ranges overlapped: "
     }
   },
   "3/0": {
