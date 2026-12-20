@@ -41,7 +41,7 @@ window.PUBLICATION_BRIEFS = {
       },
       {
         title: 'Describe the kernels being compared',
-        body: 'An outside reader won’t know the course starter files, so introduce the implementations from scratch in order before showing timings. Open your files below to double-check exact indexing or grid sizes (if you edit either file, rebuild once with `powershell -ExecutionPolicy Bypass -File .\\Build-Native.ps1` before Step 3).',
+        body: 'Open your source files below if you want to check exact indexing or launch-grid sizes (if you edit either file, rebuild once with `powershell -ExecutionPolicy Bypass -File .\\Build-Native.ps1` before Step 3).',
         command: {
           label: 'Open your kernel & launch files to review',
           code: String.raw`.\Edit-CourseFile.ps1 .\labs\compute\learner.cuh
@@ -55,9 +55,9 @@ window.PUBLICATION_BRIEFS = {
           {
             type: 'textarea',
             key: 'tile',
-            label: 'Kernel design & implementations compared',
-            prompt: 'Describe all four strict-FP32 implementations in order for an outside reader: **(1) `naive`** (1 output/thread directly from global memory), **(2) `tile16`** (reference 16×16 shared-memory tiled kernel, 1 output/thread), **(3) `student`** (your custom kernel in `src/learner.cuh` and launch grid in `src/gemm.cuh`: block/grid span, how `A` and `B` tiles load into `__shared__` memory, how one loaded value of `A` is reused across outputs, and how partial edge tiles pad out-of-bounds loads with `0.0f` while every thread hits both `__syncthreads()` barriers), and **(4) `cuBLAS FP32`** (NVIDIA’s strict-FP32 library baseline).',
-            placeholder: '1. naive: ...\n2. tile16 (reference): ...\n3. student (my custom kernel — block/grid dimensions, shared-memory tiles, A reuse, partial edge tiles & barriers): ...\n4. cuBLAS FP32: ...'
+            label: 'Implementations compared',
+            prompt: 'Introduce the three CUDA kernels in order: **(1) `naive`** (1 output/thread directly from global memory, no shared-memory reuse), **(2) `tile16`** (reference 16×16 shared-memory tiled kernel, 1 output/thread), and **(3) `student`** (your custom kernel in `src/learner.cuh` and launch grid in `src/gemm.cuh` — state block/grid dimensions, how `A` and `B` tiles load into `__shared__` memory, how one loaded value of `A` is reused across outputs, and how partial edge tiles pad out-of-bounds loads with `0.0f` while every thread reaches both `__syncthreads()` barriers). Mention **`cuBLAS FP32`** only as NVIDIA’s strict-FP32 library reference (`CUBLAS_COMPUTE_32F_PEDANTIC`).',
+            placeholder: '1. naive: ...\n2. tile16 (reference): ...\n3. student (my custom kernel — block/grid size, shared tiles, A reuse, partial edge tiles & barriers): ...\n4. cuBLAS FP32: strict-FP32 library reference via cublasGemmEx.'
           }
         ]
       },
@@ -157,7 +157,7 @@ window.PUBLICATION_BRIEFS = {
     stages: [
       {
         title: 'Predict under shutter compression',
-        body: 'You will compare two gate openings (`0.25` compressed vs. `0.8` open) with camera, time, resolution (`640 × 360`), sampling, and lighting effects held strictly fixed. Lock in your prediction before measuring.',
+        body: 'This study ray-traces a 3D scene of 76 animated worms (20 capsule links each) compressed under a moving shutter at two gate openings (`0.25` compressed vs. `0.8` open), with camera, time, resolution (`640 × 360`), sampling, and lighting held fixed. Lock in your prediction before measuring.',
         priorNotes: [
           { id: '4/creature', step: 1, label: 'Sluice 09 · Step 1 notes (outer strand vs. center)' },
           { id: '4/creature', step: 5, label: 'Sluice 09 · Step 5 notes (link savings vs. GPU speedup)' }
@@ -166,17 +166,17 @@ window.PUBLICATION_BRIEFS = {
           {
             type: 'textarea',
             key: 'gate',
-            label: 'Prediction under compression',
-            prompt: 'Which gate opening (`0.25` vs. `0.8`) do you expect to leave more link tests per primary ray — and will that same opening show the larger drop in full-frame beauty time? Explain the geometry you have in mind.',
-            placeholder: 'State which gate opening is harder and whether link-test savings will translate directly to frame time...'
+            label: 'Scene setup & prediction',
+            prompt: 'Briefly frame the 76-worm shutter scene, then predict which gate opening (`0.25` vs. `0.8`) will require more link tests per primary ray — and whether that same opening will show the larger drop in full-frame beauty time.',
+            placeholder: 'Briefly describe the shutter geometry, state which gate opening is harder, and predict whether link-test savings will translate directly to frame time...'
           }
         ]
       },
       {
-        title: 'Describe your traversal change',
-        body: 'Open `creature.cuh` below to review your edit, then summarize your `studentVisitsGroup` rejection rule and why skipping a 5-link group box never drops a closer hit.',
+        title: 'Describe the traversal strategies compared',
+        body: 'Open `creature.cuh` below if you want to check exact function names or box-intersection logic.',
         command: {
-          label: 'Open your edited traversal file to review',
+          label: 'Open your traversal file to review',
           code: '.\\Edit-CourseFile.ps1 .\\labs\\nightshift\\creature.cuh'
         },
         priorNotes: [
@@ -186,9 +186,9 @@ window.PUBLICATION_BRIEFS = {
           {
             type: 'textarea',
             key: 'groups',
-            label: 'My traversal change',
-            prompt: 'Give your rejection rule in plain words or a short snippet. Explain when it is safe to skip a group box even if the ray intersects it (`entry > closest`).',
-            placeholder: 'Describe how studentVisitsGroup tests the 5-link group box against closest...'
+            label: 'Traversal strategies compared',
+            prompt: 'Introduce both ray-traversal paths in order: **(1) `reference`** (tests colony and per-worm bounding boxes, then tests all 20 links of every surviving worm) and **(2) `student`** (`studentVisitsGroup` in `src/creature.cuh` — wraps every 5 consecutive links in a group box and skips the group whenever the ray misses the box or enters farther than `closest`, explaining why skipping is safe and why moving boxes are updated each frame).',
+            placeholder: '1. reference: ...\n2. student (5-link group boxes, entry > closest rejection rule, and per-frame box updates): ...'
           }
         ]
       },
@@ -278,8 +278,8 @@ window.PUBLICATION_BRIEFS = {
     ].join('\n'),
     stages: [
       {
-        title: 'State the decision & stress prediction',
-        body: 'Pull your Week 8 Day 1 contract and Day 4 stress-test notes. State who would use your optimization, what single bottleneck you changed, and which held-out stress input could erase the win.',
+        title: 'State the problem, baseline, and optimization',
+        body: 'State the engineering decision, introduce both the baseline and your single targeted optimization in order, and name the held-out stress workload where the baseline could catch up.',
         priorNotes: [
           { id: '8/0', step: 1, label: 'Week 8 · Day 1 notes (capstone contract)' },
           { id: '8/3', step: 1, label: 'Week 8 · Day 4 notes (stress & held-out test)' }
@@ -288,9 +288,9 @@ window.PUBLICATION_BRIEFS = {
           {
             type: 'textarea',
             key: 'decision',
-            label: 'The decision and my contribution',
-            prompt: 'Who would use this result? What was the baseline, what single algorithmic/kernel change did you make, and what mechanism should improve?',
-            placeholder: 'State the target decision, baseline, your edit, and expected mechanism...'
+            label: 'Problem, baseline, and optimization',
+            prompt: 'Introduce **(1) the target decision & baseline** (what problem is being solved and how the baseline executes), **(2) your single targeted optimization** (what you implemented in `src/`), and **(3) the bottleneck mechanism** it should improve.',
+            placeholder: '1. Decision & baseline: ...\n2. My optimization: ...\n3. Target bottleneck & expected mechanism: ...'
           },
           {
             type: 'textarea',
