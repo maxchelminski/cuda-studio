@@ -15,13 +15,56 @@ window.AIChecker = (() => {
   ];
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
+
+  function renderMath(tex, displayMode = false) {
+    const clean = String(tex ?? "").trim();
+    if (!clean) return "";
+    if (typeof window !== "undefined" && window.katex && typeof window.katex.renderToString === "function") {
+      try {
+        return window.katex.renderToString(clean, {displayMode, throwOnError: false, strict: false});
+      } catch {}
+    }
+    // Lightweight offline fallback if KaTeX CDN is unavailable
+    let out = esc(clean)
+      .replace(/\\(?:text|mathrm|mathbf|mathit)\{([^{}]*)\}/g, "$1")
+      .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)")
+      .replace(/\\times\b/g, "×")
+      .replace(/\\cdot\b/g, "·")
+      .replace(/\\div\b/g, "÷")
+      .replace(/\\pm\b/g, "±")
+      .replace(/\\leq?\b/g, "≤")
+      .replace(/\\geq?\b/g, "≥")
+      .replace(/\\neq?\b/g, "≠")
+      .replace(/\\approx\b/g, "≈")
+      .replace(/\\(?:to|rightarrow)\b/g, "→")
+      .replace(/\\leftarrow\b/g, "←")
+      .replace(/\\lceil\b/g, "⌈")
+      .replace(/\\rceil\b/g, "⌉")
+      .replace(/\\lfloor\b/g, "⌊")
+      .replace(/\\rfloor\b/g, "⌋")
+      .replace(/\\infty\b/g, "∞")
+      .replace(/\\sum\b/g, "∑")
+      .replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>")
+      .replace(/\^([A-Za-z0-9])/g, "<sup>$1</sup>")
+      .replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>")
+      .replace(/_([A-Za-z0-9])/g, "<sub>$1</sub>")
+      .replace(/\\([a-zA-Z]+)/g, "$1");
+    return `<span class="ai-math${displayMode ? " is-display" : ""}">${out}</span>`;
+  }
+
   const inline = s => {
-    const codes = [];
-    return esc(s)
-      .replace(/`([^`\n]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`)
+    const tokens = [];
+    const stash = html => `\u0000${tokens.push(html) - 1}\u0000`;
+    let text = String(s ?? "")
+      .replace(/`([^`\n]+)`/g, (_, c) => stash(`<code>${esc(c)}</code>`))
+      .replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => stash(renderMath(tex, true)))
+      .replace(/\\\[([\s\S]+?)\\\]/g, (_, tex) => stash(renderMath(tex, true)))
+      .replace(/\\\(([^\n]+?)\\\)/g, (_, tex) => stash(renderMath(tex, false)))
+      .replace(/(^|[^\\$])\$([^\s$](?:[^$\n]*[^\s$])?)\$(?!\d)/g, (_, pre, tex) => pre + stash(renderMath(tex, false)));
+    return esc(text)
       .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
       .replace(/(^|[^\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?=[^\w*]|$)/g, "$1<em>$2</em>")
-      .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+      .replace(/\u0000(\d+)\u0000/g, (_, i) => tokens[i]);
   };
 
   const validModelIds = new Set(MODELS.map(m => m.id));

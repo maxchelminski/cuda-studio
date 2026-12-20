@@ -2893,6 +2893,32 @@
   color: var(--rust-ink);
 }
 
+.ai-msg .katex,
+.ai-verdict .katex {
+  white-space: normal;
+  font-size: 1.04em;
+  color: inherit;
+}
+
+.ai-msg .katex-display,
+.ai-verdict .katex-display {
+  margin: 0.45em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.15em 0;
+}
+
+.ai-math {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+}
+
+.ai-math.is-display {
+  display: block;
+  text-align: center;
+  margin: 0.45em 0;
+}
+
 .ai-chat-form {
   display: flex;
   gap: 0.45rem;
