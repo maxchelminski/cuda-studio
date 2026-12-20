@@ -209,14 +209,37 @@ if (!h.hasStepNote(saved, 2)) fail("hasStepNote returned false for saved step");
 const parsed = h.parseNoteBlocks(saved);
 if (parsed.length !== 1 || parsed[0].type !== "step" || parsed[0].num !== 2) fail("parseNoteBlocks discriminated union failed");
 
-// 5. Validate Portfolio milestones & Markdown export (with auto-included credits)
+// 5. Validate Portfolio milestones, table editor, runs.txt parser & Markdown export
 const pubBriefs = vm.runInContext("PUBLICATION_BRIEFS", ctx);
 const pubExport = vm.runInContext("PublicationExport", ctx);
+const pubPortfolio = vm.runInContext("Portfolio", ctx);
+const VALID_PUB_FIELD_TYPES = new Set(["input", "textarea", "table"]);
 for (const [id, brief] of Object.entries(pubBriefs)) {
   if (!Array.isArray(brief.stages) || brief.stages.length < 3) fail(`Portfolio ${id} missing sequential stages`);
-  const md = pubExport.markdown(brief, { title: "Test study" });
+  for (const field of pubExport.allFields(brief)) {
+    if (!VALID_PUB_FIELD_TYPES.has(field.type)) fail(`Portfolio ${id} field "${field.key}" has invalid type "${field.type}"`);
+  }
+  const md = pubExport.markdown(brief, { title: "Test study", [brief.envKey || "rerun"]: "Test GPU · sm_120" });
   if (!md.includes("# Test study")) fail(`Portfolio ${id} markdown missing title`);
   if (brief.exportFooter && !md.includes("## Reproduce")) fail(`Portfolio ${id} markdown missing auto-generated Reproduce & Credits footer`);
+  if (brief.envKey && !md.includes("Test GPU · sm_120")) fail(`Portfolio ${id} markdown missing auto-injected hardware line`);
+}
+const sampleRun = [
+  "=== digits 1797 ===",
+  "NVIDIA GeForce GPU  sm_120  runtime 12080  driver API 13050  median of 9 CUDA event measurements",
+  "Row-major C[360,1437] = A[360,64] B[64,1437]; FP64 dot checks 1028/517320",
+  "naive               0.0720 ms (min 0.0680, max 0.0920)  917.2 GFLOP/s",
+  "  naive: rel_L2=5.1e-08 max_abs=2.3e-07",
+  "  nearest-image label agreement 352/360",
+  "student             0.0360 ms (min 0.0320, max 0.0510)  1834.4 GFLOP/s",
+  "  student: rel_L2=5.2e-08 max_abs=2.4e-07",
+  "  nearest-image label agreement 352/360",
+  "tile16              0.0380 ms (min 0.0350, max 0.0550)  1737.8 GFLOP/s",
+  "cuBLAS FP32         0.0150 ms (min 0.0140, max 0.0210)  4402.5 GFLOP/s"
+].join("\n");
+const parsedRun = pubPortfolio._helpers.parseWeek2Runs(sampleRun);
+if (parsedRun.timingRows.length !== 1 || parsedRun.timingRows[0][5] !== "2.00×" || parsedRun.checkRows[0][3] !== "352/360" || !parsedRun.envLine.includes("sm_120")) {
+  fail("Portfolio parseWeek2Runs failed unit check");
 }
 
 if (errors.length) {

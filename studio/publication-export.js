@@ -47,9 +47,26 @@
     const blocks = [`# ${heading(title(brief, values))}`];
     if (incomplete) blocks.push('_Draft in progress._');
     blocks.push(...sections);
-    if (typeof brief?.exportFooter === 'string' && brief.exportFooter.trim()) {
-      blocks.push(brief.exportFooter.trim());
+
+    // Append auto-detected hardware/environment line cleanly inside the auto-generated footer
+    const envKey = brief?.envKey;
+    const envVal = envKey && own(values, envKey) ? singleLine(values[envKey]) : '';
+    const footer = typeof brief?.exportFooter === 'string' ? brief.exportFooter.trim() : '';
+    if (footer) {
+      if (envVal) {
+        const lines = footer.split('\n');
+        const insertAt = lines.findIndex(l => l.startsWith('- '));
+        const envBullet = `- **Measured hardware & runtime:** ${envVal}`;
+        if (insertAt !== -1) lines.splice(insertAt, 0, envBullet);
+        else lines.push('', envBullet);
+        blocks.push(lines.join('\n'));
+      } else {
+        blocks.push(footer);
+      }
+    } else if (envVal) {
+      blocks.push(`## Hardware & Environment\n\n${envVal}`);
     }
+
     return blocks.join('\n\n') + '\n';
   }
 

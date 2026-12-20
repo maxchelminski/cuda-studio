@@ -5,18 +5,21 @@ window.PUBLICATION_BRIEFS = {
     pitch: 'A reader draws an 8×8 digit. Finding its closest match in a gallery takes only 64 multiply-adds per candidate. Does shared-memory tiling still beat a naive kernel at K = 64, and how does the answer change when you stretch K to 256?',
     folder: 'build\\portfolio\\week2-digit-search',
     exportFilename: 'README.md',
+    envKey: 'rerun',
+    runsImport: 'week2',
     deliverables: [
       { file: 'runs.txt', how: 'Auto-saved in Step 3' },
-      { file: 'digits-sources.zip', how: 'Auto-packaged in Step 3' },
-      { file: 'README.md', how: 'Downloaded in Step 5 (credits & replay auto-included)' }
+      { file: 'src/', how: 'Your learner.cuh, gemm.cuh & full CMake project (Step 3)' },
+      { file: 'build-and-run.ps1', how: 'Standalone Windows+CUDA replay script (Step 3)' },
+      { file: 'README.md', how: 'Downloaded in Step 5 (GPU info, credits & replay auto-included)' }
     ],
     exportFooter: [
       '## Reproduce & Credits',
       '',
-      '- **Raw benchmark output:** `runs.txt` (9 CUDA-event timings per method on device buffers, FP64 dot checks, and nearest-image label agreement).',
-      '- **Source & replay archive:** `digits-sources.zip` — contains the edited `labs/compute/learner.cuh`, `labs/compute/gemm.cuh`, build files, dataset checksum record, and step-by-step `REPRODUCE.md`.',
-      '- **Starter vs. author work:** Baseline (`naive`), reference tiled (`tile16`), cuBLAS wrappers, and timing harness come from CUDA Studio; `student_gemm` in `labs/compute/learner.cuh` (and its launch grid in `labs/compute/gemm.cuh`) are the author’s edits.',
-      '- **Dataset credit:** E. Alpaydin and C. Kaynak, *Optical Recognition of Handwritten Digits*, UCI Machine Learning Repository (CC BY 4.0, DOI `10.24432/C50P49`). Conversion and checksum details are bundled inside `digits-sources.zip` (`labs/compute/data/DIGITS-CREDIT.md`).'
+      '- **Standalone replay:** Run `.\\build-and-run.ps1` from inside this folder on a Windows machine with NVIDIA CUDA Toolkit, Visual Studio C++ Build Tools, CMake, and Ninja — it compiles `src/` cleanly and regenerates `runs.txt`.',
+      '- **Inspect the code:** See [`src/learner.cuh`](src/learner.cuh) (`student_gemm`) and [`src/gemm.cuh`](src/gemm.cuh) (`student_grid` launch); raw 9-trial CUDA-event timings and FP64 checks are in [`runs.txt`](runs.txt).',
+      '- **Starter vs. author work:** Baseline (`naive`), reference tiled (`tile16`), cuBLAS wrappers, and timing harness come from CUDA Studio; `student_gemm` in `src/learner.cuh` and its launch grid in `src/gemm.cuh` are the author’s edits.',
+      '- **Dataset credit:** E. Alpaydin and C. Kaynak, *Optical Recognition of Handwritten Digits*, UCI Machine Learning Repository (CC BY 4.0, DOI `10.24432/C50P49`). Conversion and checksum details are in [`src/data/DIGITS-CREDIT.md`](src/data/DIGITS-CREDIT.md).'
     ].join('\n'),
     stages: [
       {
@@ -28,6 +31,7 @@ window.PUBLICATION_BRIEFS = {
         ],
         fields: [
           {
+            type: 'textarea',
             key: 'retrieval',
             label: 'Your hypothesis before running',
             prompt: 'What does a normalized dot product measure between two 8×8 digits? Across `360×1437×64` (real digits), `360×1437×64` (random), and `360×1437×256` (random), where do you expect tiling to gain the most, and why?',
@@ -37,13 +41,19 @@ window.PUBLICATION_BRIEFS = {
       },
       {
         title: 'Describe your kernel edit',
-        body: 'Summarize what you changed in `labs/compute/learner.cuh` (`student_gemm`) and `labs/compute/gemm.cuh` (`student_grid`) relative to the starter `naive` kernel. If you touched either file since Day 5, rebuild once with `powershell -ExecutionPolicy Bypass -File .\\Build-Native.ps1` before Step 3.',
+        body: 'Open your edited files below to jog your memory, then summarize what you changed in `learner.cuh` (`student_gemm`) and `gemm.cuh` (`student_grid`) compared to the starter `naive` kernel. If you edit either file, rebuild once with `powershell -ExecutionPolicy Bypass -File .\\Build-Native.ps1` before Step 3.',
+        command: {
+          label: 'Open your edited kernel & launch files to review',
+          code: String.raw`.\Edit-CourseFile.ps1 .\labs\compute\learner.cuh
+.\Edit-CourseFile.ps1 .\labs\compute\gemm.cuh`
+        },
         priorNotes: [
           { id: '2/2', step: 2, label: 'Week 2 · Day 3 · Step 2 notes (shared-memory tiling)' },
           { id: '2/3', step: 2, label: 'Week 2 · Day 4 · Step 2 notes (2-output GEMM)' }
         ],
         fields: [
           {
+            type: 'textarea',
             key: 'tile',
             label: 'My kernel change',
             prompt: 'Explain your shared-memory tile loads, two-column register reuse (if included), and launch-grid change in plain words. Trace one reused value from `A` and one partial edge tile (why out-of-bounds threads pad with `0.0f` and still hit both `__syncthreads()` barriers).',
@@ -52,68 +62,70 @@ window.PUBLICATION_BRIEFS = {
         ]
       },
       {
-        title: 'Run all three workloads & package your folder',
-        body: 'Run this single PowerShell block from the course root. It creates `build\\portfolio\\week2-digit-search\\`, runs all three benchmarks while automatically saving the complete raw console output to `runs.txt`, and packages your current `learner.cuh`, `gemm.cuh`, build files, dataset credit, and `REPRODUCE.md` into `digits-sources.zip` in that exact same folder.',
+        title: 'Run benchmarks & build your standalone folder',
+        body: 'Run this single command from the course root. It builds the standalone folder `build\\portfolio\\week2-digit-search\\` (containing `src/` with your `learner.cuh` & `gemm.cuh`, `build-and-run.ps1`, and `runs.txt`). Then click **Import `runs.txt`** below to auto-fill the tables in Steps 3 & 4 and your GPU/driver info automatically.',
         command: {
-          label: 'Run benchmarks + create build\\portfolio\\week2-digit-search\\',
-          code: String.raw`& .\Course-Environment.ps1 -RuntimeOnly
-$out = New-Item -ItemType Directory -Force 'build\portfolio\week2-digit-search'
-$lab = '.\build\compute\Release\compute_lab.exe'
-@(
-  "=== digits 1797 ===";       & $lab digits 1797
-  "=== gemm 360 1437 64 ===";  & $lab gemm 360 1437 64
-  "=== gemm 360 1437 256 ==="; & $lab gemm 360 1437 256
-) | Tee-Object -FilePath (Join-Path $out 'runs.txt')
-$zip = Join-Path $out 'digits-sources.zip'
-if (Test-Path $zip) { Remove-Item $zip -Force }
-python -B labs/publication-example/pack_sources.py 2 --output $zip`
+          label: 'Run all 3 workloads & build build\\portfolio\\week2-digit-search\\',
+          code: 'powershell -ExecutionPolicy Bypass -File .\\scripts\\build-portfolio.ps1 -Week 2'
         },
+        runsImport: true,
         fields: [
           {
+            type: 'table',
             key: 'shapes',
             label: 'Measurements by input',
-            prompt: 'Report one row per workload using median GPU ms (CUDA events on device buffers), the min–max spread across the 9 `student` samples, and `naive / student` speedup at matched strict FP32 precision. Keep `cuBLAS TF32 allowed` separate if you mention it.',
-            template: '| Input (M × N × K) | naive (ms) | student median (min–max ms) | tile16 (ms) | cuBLAS FP32 (ms) | naive / student |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| digits 1797 (360 × 1437 × 64) | | | | | |\n| random (360 × 1437 × 64) | | | | | |\n| random (360 × 1437 × 256) | | | | | |\n\n- Comparing `digits 1797` vs. `random 360×1437×64` isolates:\n- Comparing `random 360×1437×64` vs. `random 360×1437×256` isolates:',
-            placeholder: 'Click "Insert table template" above to fill in your three measured rows...'
+            prompt: 'Click **Import `runs.txt`** above to fill every cell automatically (or type values directly — `naive / student` updates automatically). Keep `cuBLAS TF32 allowed` separate if you mention it in your takeaway.',
+            columns: ['Input (M × N × K)', 'naive (ms)', 'student median (min–max ms)', 'tile16 (ms)', 'cuBLAS FP32 (ms)', 'naive / student'],
+            defaultRows: [
+              ['digits 1797 (360 × 1437 × 64)', '', '', '', '', ''],
+              ['random (360 × 1437 × 64)', '', '', '', '', ''],
+              ['random (360 × 1437 × 256)', '', '', '', '', '']
+            ],
+            autoRatio: { numCol: 1, denCol: 2, outCol: 5 },
+            notesLabel: 'What each comparison isolates',
+            notesPrompt: 'In 1–2 sentences: what does comparing `digits 1797` vs. `random 360×1437×64` isolate, and what does `K = 64` vs. `K = 256` isolate?',
+            notesPlaceholder: 'Comparing digits vs. random at 360×1437×64 isolates data distribution; comparing K=64 vs. K=256 isolates inner dot-product length...'
           }
         ]
       },
       {
         title: 'Verify accuracy & write your verdict',
-        body: 'Check the printed `FP64 dot checks`, `student` `rel_L2` errors, and `nearest-image label agreement` in `runs.txt`, then judge whether the numbers actually support your Step 1 prediction.',
+        body: 'Confirm that every `FP64 dot checks` count, `student` `rel_L2` error, and `nearest-image label agreement` passed in `runs.txt` (auto-filled when you import `runs.txt`), then judge whether your Step 1 prediction held up.',
         fields: [
           {
+            type: 'table',
             key: 'scores',
             label: 'Numerical and retrieval checks',
-            prompt: 'Record `FP64 dot checks` coverage and `student` `rel_L2` for all three runs, plus `nearest-image label agreement` on `digits 1797` (random matrices have no digit labels). What mistake could label agreement alone miss?',
-            template: '- digits 1797: FP64 checks = , student rel_L2 = , nearest-image label agreement = /360\n- random 360×1437×64: FP64 checks = , student rel_L2 = \n- random 360×1437×256: FP64 checks = , student rel_L2 = \n- What label agreement alone could miss: ',
-            placeholder: 'Paste your FP64 check coverage, rel_L2 errors, and label agreement...'
+            prompt: 'Auto-filled from `runs.txt` (or fill in directly). Random matrices have no digit labels (`n/a`).',
+            columns: ['Input (M × N × K)', 'FP64 dot checks', 'student rel_L2', 'Nearest-image label agreement'],
+            defaultRows: [
+              ['digits 1797 (360 × 1437 × 64)', '', '', ''],
+              ['random (360 × 1437 × 64)', '', '', 'n/a'],
+              ['random (360 × 1437 × 256)', '', '', 'n/a']
+            ],
+            notesLabel: 'What label agreement alone could miss',
+            notesPrompt: 'Why do you check `rel_L2` against FP64 even when `nearest-image label agreement` looks identical?',
+            notesPlaceholder: 'Label agreement only checks the top-1 argmax; small score drift or silent errors on non-winning entries would be missed without rel_L2...'
           },
           {
+            type: 'textarea',
             key: 'verdict',
             label: 'What the experiment settled',
             prompt: 'Where did your Step 1 prediction hold or fail? If `student` and `naive` min–max ranges overlapped heavily, state only what the evidence supports, and name one competing explanation or next shape you would test.',
-            placeholder: 'Compare your results against Step 1, note any overlapping timing jitter, and name the next shape/bottleneck to test...'
+            placeholder: 'Compare your results against Step 1, note any overlapping timing jitter, and name the next shape or bottleneck to test...'
           }
         ]
       },
       {
         title: 'Title & export README.md',
-        body: 'Give your case study a concrete title that states your finding, optionally paste the hardware/driver header from the top of `runs.txt`, and download `README.md` into `build\\portfolio\\week2-digit-search\\`. Dataset credits (Alpaydin & Kaynak, CC BY 4.0) and reproduction links (`runs.txt` + `digits-sources.zip`) are appended automatically.',
+        body: 'Give your case study a concrete title that states your finding, then download `README.md` directly into `build\\portfolio\\week2-digit-search\\`. Your GPU/driver environment (auto-read from `runs.txt`), dataset credits (Alpaydin & Kaynak, CC BY 4.0), and standalone replay instructions are added automatically.',
         fields: [
           {
+            type: 'input',
             key: 'title',
-            kind: 'input',
             label: 'Case study title',
-            prompt: 'Name the result you can defend (e.g. "Shared-memory tiling speeds up 8×8 digit search at K = 64 and widens at K = 256").',
+            prompt: 'Name the result you can defend (e.g. "Shared-memory tiling beats naive GEMM even at K = 64, and widens at K = 256").',
             placeholder: 'Your headline result...'
-          },
-          {
-            key: 'rerun',
-            label: 'Hardware & run environment (optional)',
-            required: false,
-            prompt: 'Paste the first GPU/driver line from `runs.txt` (plus any custom `K` if you changed `256`). Credits and replay steps are added automatically on download.',
-            placeholder: 'e.g. NVIDIA GPU (sm_...), CUDA runtime ..., driver ..., built via Build-Native.ps1'
           }
         ]
       }
@@ -126,19 +138,21 @@ python -B labs/publication-example/pack_sources.py 2 --output $zip`
     pitch: 'In Sluice 09 the same colony squeezes under a moving shutter. Can a reader see where your group-box traversal skips work, and does that saving predict how long the finished frame takes?',
     folder: 'build\\portfolio\\week4-sluice09',
     exportFilename: 'README.md',
+    envKey: 'capture',
+    runsImport: 'week4',
     deliverables: [
       { file: 'runs.txt', how: 'Auto-saved in Step 3' },
       { file: 'student-beauty.png, reference-work.png, student-work.png', how: 'Auto-saved in Step 3' },
-      { file: 'sluice-sources.zip', how: 'Auto-packaged in Step 3' },
+      { file: 'src/ & run-study.ps1', how: 'Your creature.cuh, renderer & standalone replay script (Step 3)' },
       { file: 'README.md', how: 'Downloaded in Step 5 (credits & replay auto-included)' }
     ],
     exportFooter: [
       '## Reproduce & Credits',
       '',
-      '- **Raw measurements & image panels:** `runs.txt` (primary-ray link counts, exact-hit checks, and 9-trial beauty benchmarks at gates `0.25` and `0.8`), plus `student-beauty.png`, `reference-work.png`, and `student-work.png`.',
-      '- **Source & replay archive:** `sluice-sources.zip` — contains the edited `labs/nightshift/creature.cuh`, headless renderer, texture assets, and `REPRODUCE.md`.',
-      '- **Starter vs. author work:** Sluice 09 scene, reference traversal, and harness come from CUDA Studio; `studentVisitsGroup` in `labs/nightshift/creature.cuh` is the author’s edit.',
-      '- **Asset credit:** *Painted Concrete* material by Dimitrios Savva and Dario Barresi (CC0, Poly Haven); source and conversion details are bundled in `sluice-sources.zip` (`labs/nightshift/assets/painted-concrete-source.txt`).'
+      '- **Standalone replay:** Run `.\\run-study.ps1` from inside this folder (Python 3.10+ and NVIDIA CUDA Toolkit NVRTC).',
+      '- **Inspect the code & captures:** See [`src/creature.cuh`](src/creature.cuh) (`studentVisitsGroup`), raw measurements in [`runs.txt`](runs.txt), and side-by-side renders (`student-beauty.png`, `reference-work.png`, `student-work.png`).',
+      '- **Starter vs. author work:** Sluice 09 scene, reference traversal, and harness come from CUDA Studio; `studentVisitsGroup` in `src/creature.cuh` is the author’s edit.',
+      '- **Asset credit:** *Painted Concrete* material by Dimitrios Savva and Dario Barresi (CC0, Poly Haven); conversion details are in [`src/assets/painted-concrete-source.txt`](src/assets/painted-concrete-source.txt).'
     ].join('\n'),
     stages: [
       {
@@ -150,6 +164,7 @@ python -B labs/publication-example/pack_sources.py 2 --output $zip`
         ],
         fields: [
           {
+            type: 'textarea',
             key: 'gate',
             label: 'Prediction under compression',
             prompt: 'Which gate opening (`0.25` vs. `0.8`) do you expect to leave more link tests per primary ray — and will that same opening show the larger drop in full-frame beauty time? Explain the geometry you have in mind.',
@@ -159,12 +174,17 @@ python -B labs/publication-example/pack_sources.py 2 --output $zip`
       },
       {
         title: 'Describe your traversal change',
-        body: 'Summarize your `studentVisitsGroup` edit in `labs/nightshift/creature.cuh` and why skipping a 5-link group box never drops a valid closer hit.',
+        body: 'Open `creature.cuh` below to review your edit, then summarize your `studentVisitsGroup` rejection rule and why skipping a 5-link group box never drops a closer hit.',
+        command: {
+          label: 'Open your edited traversal file to review',
+          code: '.\\Edit-CourseFile.ps1 .\\labs\\nightshift\\creature.cuh'
+        },
         priorNotes: [
           { id: '4/creature', step: 3, label: 'Sluice 09 · Step 3 notes (creature.cuh edit)' }
         ],
         fields: [
           {
+            type: 'textarea',
             key: 'groups',
             label: 'My traversal change',
             prompt: 'Give your rejection rule in plain words or a short snippet. Explain when it is safe to skip a group box even if the ray intersects it (`entry > closest`).',
@@ -173,55 +193,46 @@ python -B labs/publication-example/pack_sources.py 2 --output $zip`
         ]
       },
       {
-        title: 'Measure both openings, capture panels & package your folder',
-        body: 'Run this single PowerShell block from the course root. It creates `build\\portfolio\\week4-sluice09\\`, logs both gate benchmarks (`0.25` and `0.8`) to `runs.txt`, exports all three identically framed PNG panels (`student-beauty.png`, `reference-work.png`, `student-work.png` — change `$gate` if you prefer `0.8`), and packages `sluice-sources.zip` in the same folder.',
+        title: 'Run benchmarks, export panels & build your standalone folder',
+        body: 'Run this single command from the course root. It creates `build\\portfolio\\week4-sluice09\\` with `runs.txt`, all three PNG panels (`student-beauty.png`, `reference-work.png`, `student-work.png`), `src/`, and `run-study.ps1`. Click **Import `runs.txt`** afterward to auto-fill Step 4’s table.',
         command: {
-          label: 'Run benchmarks + export 3 PNGs + package build\\portfolio\\week4-sluice09\\',
-          code: String.raw`& .\Course-Environment.ps1 -RuntimeOnly
-$out = New-Item -ItemType Directory -Force 'build\portfolio\week4-sluice09'
-$scene = '.\labs\nightshift\nightshift.py'
-$counter = '.\labs\nightshift\creature_counts.py'
-$shot = @('--width','640','--height','360','--time','2','--yaw','0','--pitch','0')
-@(
-  foreach ($g in '0.25','0.8') {
-    "=== gate $g counter ==="; python -B $counter @shot --control $g
-    if ($LASTEXITCODE) { throw 'Hit check failed.' }
-    "=== gate $g beauty ===";  python -B $scene @shot --scene creature --control $g --features 7 --samples 1 --view beauty --bench --trials 9
-    if ($LASTEXITCODE) { throw 'Beauty check failed.' }
-  }
-) | Tee-Object -FilePath (Join-Path $out 'runs.txt')
-$gate = '0.25'
-foreach ($panel in 'student-beauty','reference-work','student-work') {
-  $mode, $view = $panel.Split('-')
-  python -B $scene @shot --scene creature --control $gate --features 7 --samples 1 --mode $mode --view $view --save (Join-Path $out ($panel + '.png'))
-  if ($LASTEXITCODE) { throw 'Frame export failed.' }
-}
-$zip = Join-Path $out 'sluice-sources.zip'
-if (Test-Path $zip) { Remove-Item $zip -Force }
-python -B labs/publication-example/pack_sources.py 4 --output $zip`
+          label: 'Run both gates, export 3 PNGs & build build\\portfolio\\week4-sluice09\\',
+          code: 'powershell -ExecutionPolicy Bypass -File .\\scripts\\build-portfolio.ps1 -Week 4 -Gate 0.25'
         },
+        runsImport: true,
         fields: [
           {
+            type: 'textarea',
             key: 'panels',
             label: 'Three views of one shot',
-            prompt: 'Reference your three local PNGs (`student-beauty.png`, `reference-work.png`, `student-work.png`), state the gate opening, note that `Work` shows primary-ray link tests on a log color scale, and point out one spot where your edit saves work and one where it fades.',
+            prompt: 'State which gate opening you captured, note that `Work` encodes primary-ray link tests on a log scale, and point out one region where work drops noticeably and one where savings fade.',
             template: '![Student beauty](student-beauty.png)\n![Reference work](reference-work.png)\n![Student work](student-work.png)\n\n- Gate opening captured: 0.25 (640×360, time=2, yaw=0, pitch=0)\n- Region where Work drops noticeably:\n- Region where savings fade (and why in Beauty):',
-            placeholder: 'Click "Insert table template" above to link the three PNGs and write your caption...'
+            placeholder: 'Click "Insert template" above to link the three PNGs and write your caption...'
           }
         ]
       },
       {
         title: 'Compare link counts against full-frame GPU time',
-        body: 'Tabulate primary-ray link counts alongside `gpu_p50_ms` and `gpu_p95_ms` (remember GPU time covers creature preparation + rendering, while host time adds readback), then explain any gap between link-test reduction and frame speedup.',
+        body: 'Compare primary-ray link counts alongside `gpu_p50_ms` and `gpu_p95_ms` (remember GPU time covers preparation + rendering, while host time adds readback), then explain any gap between link-test savings and frame speedup.',
         fields: [
           {
+            type: 'table',
             key: 'cost',
             label: 'From link counts to frame time',
-            prompt: 'Group `reference` and `student` by gate (`0.25` and `0.8`) with mean/max primary link tests, GPU `p50`/`p95` ms, and exact-hit / differing-pixel checks. Which observation surprised you?',
-            template: '| Gate | Mode | Mean / max primary link tests | GPU p50 / p95 (ms) | Exact-hit & differing pixels |\n| --- | --- | ---: | ---: | --- |\n| 0.25 | reference | | | |\n| 0.25 | student | | | |\n| 0.8 | reference | | | |\n| 0.8 | student | | | |\n\n- Most surprising observation:',
-            placeholder: 'Fill in your two-opening table from runs.txt...'
+            prompt: 'Auto-filled from `runs.txt` (or fill in directly). Compare `reference` and `student` across both openings.',
+            columns: ['Gate & Mode', 'Mean / max primary link tests', 'GPU p50 / p95 (ms)', 'Exact-hit & differing pixels'],
+            defaultRows: [
+              ['0.25 · reference', '', '', ''],
+              ['0.25 · student', '', '', ''],
+              ['0.8 · reference', '', '', ''],
+              ['0.8 · student', '', '', '']
+            ],
+            notesLabel: 'Most surprising observation',
+            notesPrompt: 'Which change between gates `0.25` and `0.8` surprised you most?',
+            notesPlaceholder: 'Compare how much link counts dropped vs. how much full-frame GPU p50 changed...'
           },
           {
+            type: 'textarea',
             key: 'bounds',
             label: 'Where the shortcut stops helping',
             prompt: 'Name one rendering stage outside the primary-ray link counter (e.g., preparation, shadows, reflections, or shading) and explain how it caps full-frame speedup.',
@@ -231,21 +242,14 @@ python -B labs/publication-example/pack_sources.py 4 --output $zip`
       },
       {
         title: 'Title & export README.md',
-        body: 'Give your field report a clear title, optionally paste your GPU/driver line from `runs.txt`, and download `README.md` into `build\\portfolio\\week4-sluice09\\`. Sluice 09 & Poly Haven CC0 texture credits and replay instructions are appended automatically.',
+        body: 'Give your field report a clear title and download `README.md` directly into `build\\portfolio\\week4-sluice09\\`. Credits and standalone replay instructions are appended automatically.',
         fields: [
           {
+            type: 'input',
             key: 'title',
-            kind: 'input',
             label: 'Case study title',
             prompt: 'Name the result you can defend.',
             placeholder: 'Your headline result...'
-          },
-          {
-            key: 'capture',
-            label: 'Hardware & camera note (optional)',
-            required: false,
-            prompt: 'Paste your GPU/driver info and any non-default gate or camera angle you captured. Credits and replay links are added automatically on download.',
-            placeholder: 'e.g. GPU model, driver, CUDA runtime, gate 0.25...'
           }
         ]
       }
@@ -258,17 +262,18 @@ python -B labs/publication-example/pack_sources.py 4 --output $zip`
     pitch: 'A stranger should be able to challenge your strongest capstone result. Give them the input most likely to break it, the check that catches a real bug, and a direct route from a fresh run to a verdict.',
     folder: 'build\\portfolio\\week8-capstone',
     exportFilename: 'README.md',
+    envKey: 'replay',
     deliverables: [
       { file: 'runs.txt', how: 'Raw timings & checks for both workloads' },
       { file: 'witness.txt', how: 'Smallest bug-catching witness input & expected check' },
-      { file: 'reproduce.ps1 (or reproduce.md)', how: 'Exact project-relative replay commands' },
-      { file: 'README.md', how: 'Downloaded in Step 5 (reproduction footer auto-included)' }
+      { file: 'reproduce.ps1 & src/', how: 'Standalone replay script & your edited source' },
+      { file: 'README.md', how: 'Downloaded in Step 4 (reproduction footer auto-included)' }
     ],
     exportFooter: [
       '## Reproduce & Provenance',
       '',
-      '- **Replay commands:** `reproduce.ps1` / `reproduce.md` (project-relative paths, no machine-specific paths).',
-      '- **Raw outputs:** `runs.txt` (matched baseline vs. candidate pairs across both representative and held-out stress workloads) and `witness.txt` (minimal defect witness and passing corrected output).',
+      '- **Standalone replay:** Run `.\\reproduce.ps1` from inside this folder (project-relative paths only).',
+      '- **Raw outputs:** [`runs.txt`](runs.txt) (matched baseline vs. candidate pairs across representative and held-out stress workloads) and [`witness.txt`](witness.txt) (minimal defect witness and passing corrected output).',
       '- **Attribution:** Clearly distinguishes the author’s single targeted optimization from starter harness and library code.'
     ].join('\n'),
     stages: [
@@ -281,12 +286,14 @@ python -B labs/publication-example/pack_sources.py 4 --output $zip`
         ],
         fields: [
           {
+            type: 'textarea',
             key: 'decision',
             label: 'The decision and my contribution',
             prompt: 'Who would use this result? What was the baseline, what single algorithmic/kernel change did you make, and what mechanism should improve?',
             placeholder: 'State the target decision, baseline, your edit, and expected mechanism...'
           },
           {
+            type: 'textarea',
             key: 'stress',
             label: 'Two workloads and a prediction',
             prompt: 'Name your representative input and your held-out stress input. What single variable did you change, what stayed fixed, and where did you expect the baseline to catch up?',
@@ -302,6 +309,7 @@ python -B labs/publication-example/pack_sources.py 4 --output $zip`
         ],
         fields: [
           {
+            type: 'textarea',
             key: 'witness',
             label: 'A check that catches a real mistake',
             prompt: 'Give the smallest witness input, expected answer or tolerance, observed failure on the planted bug, and passing result after fixing it. Why would a weaker check have missed it?',
@@ -311,20 +319,28 @@ python -B labs/publication-example/pack_sources.py 4 --output $zip`
       },
       {
         title: 'Record matched-pair evidence & limits',
-        body: 'Create `build\\portfolio\\week8-capstone\\` and save your raw matched-pair runs (`runs.txt`), witness output (`witness.txt`), and replay script (`reproduce.ps1`), then summarize the evidence and its exact operating boundary.',
+        body: 'Save your matched-pair runs (`runs.txt`), witness (`witness.txt`), edited code (`src/`), and `reproduce.ps1` inside `build\\portfolio\\week8-capstone\\`, then fill in the table and operating boundary below.',
         priorNotes: [
           { id: '8/2', step: 2, label: 'Week 8 · Day 3 notes (work counter & edit)' },
           { id: '8/3', step: 3, label: 'Week 8 · Day 4 notes (matched-pair timings)' }
         ],
         fields: [
           {
+            type: 'table',
             key: 'evidence',
             label: 'What the runs show',
-            prompt: 'Report baseline vs. corrected median time, min–max spread, one countable work metric, quality/error check, and timing scope for both workloads.',
-            template: '| Workload | Baseline median (min–max) | Candidate median (min–max) | Work metric | Quality / error check |\n| --- | ---: | ---: | ---: | --- |\n| Representative | | | | |\n| Held-out stress | | | | |\n\n- Timing scope & repetition count:',
-            placeholder: 'Click "Insert table template" above to record both workloads...'
+            prompt: 'Record baseline vs. corrected median time, min–max spread, one countable work metric, and quality/error check for both workloads.',
+            columns: ['Workload', 'Baseline median (min–max)', 'Candidate median (min–max)', 'Work metric', 'Quality / error check'],
+            defaultRows: [
+              ['Representative', '', '', '', ''],
+              ['Held-out stress', '', '', '', '']
+            ],
+            notesLabel: 'Timing scope & repetition count',
+            notesPrompt: 'State whether times are kernel-only CUDA events or host wall clock, and how many paired trials ran.',
+            notesPlaceholder: 'e.g. Median of 9 interleaved CUDA-event trials on device buffers...'
           },
           {
+            type: 'textarea',
             key: 'limit',
             label: 'The boundary of the claim',
             prompt: 'Where would you still choose the baseline, or which crossover remains untested? Put explicit numbers on the range you actually measured.',
@@ -334,21 +350,14 @@ python -B labs/publication-example/pack_sources.py 4 --output $zip`
       },
       {
         title: 'Title & export README.md',
-        body: 'Give your capstone report a clear verdict title, note your hardware/toolkit versions and data provenance, and download `README.md` into `build\\portfolio\\week8-capstone\\`.',
+        body: 'Give your capstone report a clear verdict title and download `README.md` into `build\\portfolio\\week8-capstone\\`.',
         fields: [
           {
+            type: 'input',
             key: 'title',
-            kind: 'input',
             label: 'Case study title',
             prompt: 'Name the decision and condition you can defend.',
             placeholder: 'Your headline decision...'
-          },
-          {
-            key: 'replay',
-            label: 'Hardware, versions & first-run check (optional)',
-            required: false,
-            prompt: 'List GPU, toolkit/compiler versions, external input credits (if any), and the one check a reader should see pass on their first run.',
-            placeholder: 'GPU, CUDA toolkit, compiler, input provenance, and expected first-run PASS check...'
           }
         ]
       }

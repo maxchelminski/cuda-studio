@@ -151,6 +151,7 @@ window.AIChecker = (() => {
   // Discriminated union payload:
   // { kind: "note", day, guide, stepIdx, spec, noteText, priorNotes }
   // { kind: "prediction", day, guide, card, guess, actual }
+  // { kind: "portfolio", day, brief, stage, stageIdx, draft, allDraft }
   function buildVerificationPrompt(payload) {
     const systemRules = [
       "You are a concise, technically exact CUDA & C++ course verifier.",
@@ -162,11 +163,33 @@ window.AIChecker = (() => {
       "- For open-ended lab measurements (timings, file paths, hardware-specific counts), check that the numbers, units, and reasoning are self-consistent rather than demanding one machine's exact milliseconds."
     ].join("\n");
 
-    const lessonCtx = summarizeGuide(payload.day, payload.guide);
+    const lessonCtx = payload.kind === "portfolio"
+      ? [
+          `Portfolio case study: ${payload.brief?.title || ""}`,
+          payload.brief?.pitch ? `Goal: ${payload.brief.pitch}` : "",
+          payload.day?.title ? `Checkpoint lesson: ${payload.day.title}` : ""
+        ].filter(Boolean).join("\n")
+      : summarizeGuide(payload.day, payload.guide);
     let taskBlock = "";
     let answerBlock = "";
 
-    if (payload.kind === "note") {
+    if (payload.kind === "portfolio") {
+      const stage = payload.stage || {};
+      const fieldPrompts = (stage.fields || [])
+        .map(f => `- ${f.label}: ${f.prompt || ""}${f.notesPrompt ? ` (${f.notesPrompt})` : ""}`)
+        .join("\n");
+      const otherDrafts = Object.entries(payload.allDraft || {})
+        .filter(([k, v]) => v && !(stage.fields || []).some(f => f.key === k))
+        .map(([k, v]) => `[${k}]: ${String(v).slice(0, 320)}`)
+        .join("\n");
+      taskBlock = [
+        `Step ${(payload.stageIdx ?? 0) + 1}: ${stage.title || ""}`,
+        stage.body ? `Instructions: ${stage.body}` : "",
+        fieldPrompts ? `What this step asks for:\n${fieldPrompts}` : "",
+        otherDrafts ? `Student's other drafted sections (for consistency check):\n${otherDrafts}` : ""
+      ].filter(Boolean).join("\n");
+      answerBlock = `Student's draft for Step ${(payload.stageIdx ?? 0) + 1}:\n"""\n${String(payload.draft || "").trim()}\n"""`;
+    } else if (payload.kind === "note") {
       const stepCtx = summarizeStep(payload.day, payload.guide, payload.stepIdx);
       const spec = payload.spec || {};
       const evidence = window.LESSON_EVIDENCE?.[payload.day?.id];
