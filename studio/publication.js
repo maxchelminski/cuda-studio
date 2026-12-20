@@ -33,7 +33,7 @@ window.PUBLICATION_BRIEFS = {
           {
             type: 'textarea',
             key: 'retrieval',
-            label: 'Your hypothesis before running',
+            label: 'Hypothesis',
             prompt: 'What does a normalized dot product measure between two 8×8 digits? Across `360×1437×64` (real digits), `360×1437×64` (random), and `360×1437×256` (random), where do you expect tiling to gain the most, and why?',
             placeholder: 'State what normalized dot products measure, whether you expect tiling to pay off at K = 64, and what you expect to change at K = 256...'
           }
@@ -311,7 +311,7 @@ window.PUBLICATION_BRIEFS = {
           {
             type: 'textarea',
             key: 'witness',
-            label: 'A check that catches a real mistake',
+            label: 'Verification & defect witness',
             prompt: 'Give the smallest witness input, expected answer or tolerance, observed failure on the planted bug, and passing result after fixing it. Why would a weaker check have missed it?',
             placeholder: 'Describe the witness input, planted failure, and repaired pass...'
           }
@@ -328,7 +328,7 @@ window.PUBLICATION_BRIEFS = {
           {
             type: 'table',
             key: 'evidence',
-            label: 'What the runs show',
+            label: 'Benchmark results',
             prompt: 'Record baseline vs. corrected median time, min–max spread, one countable work metric, and quality/error check for both workloads.',
             columns: ['Workload', 'Baseline median (min–max)', 'Candidate median (min–max)', 'Work metric', 'Quality / error check'],
             defaultRows: [
@@ -342,7 +342,7 @@ window.PUBLICATION_BRIEFS = {
           {
             type: 'textarea',
             key: 'limit',
-            label: 'The boundary of the claim',
+            label: 'Operating limits',
             prompt: 'Where would you still choose the baseline, or which crossover remains untested? Put explicit numbers on the range you actually measured.',
             placeholder: 'State the exact tested envelope and where the baseline wins or ties...'
           }
