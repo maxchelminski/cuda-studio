@@ -1342,15 +1342,18 @@ const LessonReader = (function() {
 
   function renderNotepadDialog(d) {
     const aiSplit = window.AIChecker ? window.AIChecker.renderSplitButton("notepad-ai") : "";
-    return `<dialog class="notepad-dialog" id="step-notepad" aria-labelledby="notepad-title">
+    return `<aside class="notepad-dialog is-floating" id="step-notepad" role="dialog" aria-modal="false" aria-labelledby="notepad-title" hidden>
       <div class="notepad-layout">
         <div class="notepad-surface notepad-main">
-          <div class="notepad-header">
+          <div class="notepad-header" data-notepad-drag title="Drag to move notepad">
             <div>
               <p class="notepad-kicker" id="notepad-kicker">${escape(d.title)}</p>
               <h2 id="notepad-title">Step notepad</h2>
             </div>
-            <button type="button" class="notepad-close" data-close-notepad aria-label="Close notepad">&times;</button>
+            <div class="notepad-header-actions">
+              <button type="button" class="notepad-dock-btn" data-dock-notepad title="Snap to right edge" aria-label="Snap to right edge">&#8677;</button>
+              <button type="button" class="notepad-close" data-close-notepad aria-label="Close notepad">&times;</button>
+            </div>
           </div>
           <div class="notepad-guidance">
             <strong>What to save for this step</strong>
@@ -1389,7 +1392,7 @@ const LessonReader = (function() {
           </div>
         </aside>
       </div>
-    </dialog>`;
+    </aside>`;
   }
 
   function practiceRail(d) {
@@ -1647,11 +1650,34 @@ const LessonReader = (function() {
         };
       }
 
+      function dockNotepadRight() {
+        dialog.style.left = "";
+        dialog.style.top = "72px";
+        dialog.style.right = "16px";
+        dialog.style.width = "";
+        dialog.style.height = "";
+      }
+
+      function clampNotepadInViewport() {
+        if (dialog.hidden) return;
+        const rect = dialog.getBoundingClientRect();
+        if (dialog.style.left) {
+          const maxLeft = Math.max(8, window.innerWidth - Math.min(rect.width, window.innerWidth - 16) - 8);
+          const maxTop = Math.max(56, window.innerHeight - 80);
+          dialog.style.left = `${Math.max(8, Math.min(parseFloat(dialog.style.left) || 8, maxLeft))}px`;
+          dialog.style.top = `${Math.max(56, Math.min(parseFloat(dialog.style.top) || 72, maxTop))}px`;
+        }
+      }
+
       function showChatPane(open) {
         if (!chatPane) return;
         chatPane.hidden = !open;
         dialog.classList.toggle("has-chat", open);
-        if (open) chatInputEl?.focus();
+        if (open) {
+          if (dialog.style.width) dialog.style.width = "";
+          clampNotepadInViewport();
+          chatInputEl?.focus();
+        }
       }
 
       async function runNotepadAI() {
@@ -1798,6 +1824,7 @@ const LessonReader = (function() {
         const spec = prompts[stepIdx];
         const part = guide.practice[stepIdx];
         if (!spec || !part) return;
+        const wasHidden = dialog.hidden;
         activeStepIdx = stepIdx;
         activeTrigger = trigger;
         resetNotepadAI();
@@ -1812,21 +1839,48 @@ const LessonReader = (function() {
           ? `Loaded from your saved Step ${stepNum} note. Changes auto-save.`
           : "Auto-saved to this lesson's notes as you type.";
         refreshSavedIndicators();
-        if (typeof dialog.showModal === "function") {
-          if (!dialog.open) dialog.showModal();
-        } else {
-          dialog.setAttribute("open", "");
-        }
+        dialog.hidden = false;
+        if (wasHidden && !dialog.style.left) dockNotepadRight();
+        clampNotepadInViewport();
         textEl.focus();
       }
 
       function closeNotepad() {
-        if (typeof dialog.close === "function") {
-          if (dialog.open) dialog.close();
-        } else {
-          dialog.removeAttribute("open");
-        }
+        dialog.hidden = true;
         if (activeTrigger && typeof activeTrigger.focus === "function") activeTrigger.focus();
+      }
+
+      // Dragging support on the notepad header
+      const dragHandle = dialog.querySelector("[data-notepad-drag]");
+      if (dragHandle) {
+        let dragState = null;
+        dragHandle.addEventListener("pointerdown", e => {
+          if (e.target.closest("button")) return;
+          const rect = dialog.getBoundingClientRect();
+          dialog.style.left = `${rect.left}px`;
+          dialog.style.top = `${rect.top}px`;
+          dialog.style.right = "auto";
+          dragState = {dx: e.clientX - rect.left, dy: e.clientY - rect.top, pid: e.pointerId};
+          dragHandle.setPointerCapture?.(e.pointerId);
+          dialog.classList.add("is-dragging");
+          e.preventDefault();
+        });
+        dragHandle.addEventListener("pointermove", e => {
+          if (!dragState) return;
+          const maxLeft = Math.max(8, window.innerWidth - 140);
+          const maxTop = Math.max(56, window.innerHeight - 64);
+          const left = Math.max(8, Math.min(e.clientX - dragState.dx, maxLeft));
+          const top = Math.max(56, Math.min(e.clientY - dragState.dy, maxTop));
+          dialog.style.left = `${left}px`;
+          dialog.style.top = `${top}px`;
+        });
+        const endDrag = () => {
+          if (!dragState) return;
+          dragState = null;
+          dialog.classList.remove("is-dragging");
+        };
+        dragHandle.addEventListener("pointerup", endDrag);
+        dragHandle.addEventListener("pointercancel", endDrag);
       }
 
       for (const btn of root.querySelectorAll("[data-open-notepad]")) {
@@ -1835,8 +1889,14 @@ const LessonReader = (function() {
       for (const btn of dialog.querySelectorAll("[data-close-notepad]")) {
         btn.onclick = closeNotepad;
       }
-      dialog.addEventListener("click", event => {
-        if (event.target === dialog) closeNotepad();
+      for (const btn of dialog.querySelectorAll("[data-dock-notepad]")) {
+        btn.onclick = dockNotepadRight;
+      }
+      dialog.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !dialog.hidden) {
+          event.stopPropagation();
+          closeNotepad();
+        }
       });
       textEl.oninput = syncFromPopup;
       templateBtn.onclick = () => {

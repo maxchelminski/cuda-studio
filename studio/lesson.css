@@ -2038,39 +2038,91 @@
   color: var(--ok-ink);
 }
 
-/* Step notepad popup modal */
+/* Step notepad floating non-blocking side panel */
 .reader .notepad-dialog {
-  width: min(680px, calc(100vw - 2rem));
-  max-width: 100%;
-  max-height: min(88vh, 760px);
+  width: min(500px, calc(100vw - 2rem));
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100vh - 88px);
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.44);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.36);
   overflow: hidden;
 }
 
-.reader .notepad-dialog::backdrop {
-  background: rgba(5, 11, 9, 0.64);
-  backdrop-filter: blur(3px);
+.reader .notepad-dialog.is-floating {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  z-index: 840;
+  min-width: 340px;
+  min-height: 360px;
+  resize: both;
+}
+
+.reader .notepad-dialog.is-floating[hidden] {
+  display: none !important;
+}
+
+.reader .notepad-dialog.is-floating.is-dragging {
+  box-shadow: 0 24px 58px rgba(0, 0, 0, 0.48);
 }
 
 .reader .notepad-surface {
   display: flex;
   flex-direction: column;
-  max-height: min(88vh, 760px);
+  height: 100%;
+  max-height: calc(100vh - 88px);
   overflow-y: auto;
-  padding: 1.2rem 1.35rem 1.25rem;
+  padding: 1.05rem 1.2rem 1.1rem;
 }
 
 .reader .notepad-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.85rem;
+  gap: 0.85rem;
+  margin-bottom: 0.8rem;
+}
+
+.reader .notepad-dialog.is-floating .notepad-header {
+  cursor: grab;
+  user-select: none;
+}
+
+.reader .notepad-dialog.is-floating.is-dragging .notepad-header {
+  cursor: grabbing;
+}
+
+.reader .notepad-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: none;
+}
+
+.reader .notepad-dock-btn {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.reader .notepad-dock-btn:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+  border-color: var(--line-strong);
 }
 
 .reader .notepad-kicker {
@@ -2791,17 +2843,18 @@
 
 /* Expandable 2-column Step Notepad + Side AI Chat */
 .reader .notepad-dialog.has-chat {
-  width: min(1060px, calc(100vw - 2rem));
+  width: min(880px, calc(100vw - 2rem));
 }
 
 .reader .notepad-layout {
   display: flex;
   align-items: stretch;
-  max-height: min(88vh, 780px);
+  height: 100%;
+  max-height: calc(100vh - 88px);
 }
 
 .reader .notepad-main {
-  flex: 1 1 560px;
+  flex: 1 1 460px;
   min-width: 0;
 }
 
@@ -2812,7 +2865,7 @@
   border-left: 1px solid var(--line);
   background: var(--bg);
   min-width: 0;
-  max-height: min(88vh, 780px);
+  max-height: calc(100vh - 88px);
 }
 
 .reader .notepad-chat-head {

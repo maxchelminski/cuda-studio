@@ -268,7 +268,7 @@ window.LESSON_NOTE_PROMPTS = {
     1: {
       prompt: "Build your multi-method GEMM benchmark table across all three workloads.",
       guidance: "Put each method on its own line with shape, precision policy, median GPU ms, GFLOP/s, `rel_L2`, and `FP64 dot checks`.",
-      template: "Workload 1 (512^3):\n- student: \n- tile16: \n- cuBLAS FP32: \nWorkload 2 (1024^3):\n- student: \n- tile16: \n- cuBLAS FP32: \nWorkload 3 (digits):\n- student: \n- cuBLAS FP32: "
+      template: "Workload 1 (256^3) | FP64 dot checks: \n- naive: \n- student: \n- tile16: \n- cuBLAS FP32: \n- cuBLAS TF32-allowed: \nWorkload 2 (1024^3) | FP64 dot checks: \n- naive: \n- student: \n- tile16: \n- cuBLAS FP32: \n- cuBLAS TF32-allowed: \nWorkload 3 (digits 1797) | FP64 dot checks: \n- naive: \n- student: \n- tile16: \n- cuBLAS FP32: \n- cuBLAS TF32-allowed: "
     },
     2: {
       prompt: "Show one verified GFLOP/s unit conversion from your measured table.",
