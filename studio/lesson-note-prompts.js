@@ -267,8 +267,8 @@ window.LESSON_NOTE_PROMPTS = {
     },
     1: {
       prompt: "Build your multi-method GEMM benchmark table across all three workloads.",
-      guidance: "Put each method on its own line with shape, precision policy, median GPU ms, GFLOP/s, `rel_L2`, and `FP64 dot checks`.",
-      template: "Workload 1 (256^3) | FP64 dot checks: \n- naive: \n- student: \n- tile16: \n- cuBLAS FP32: \n- cuBLAS TF32-allowed: \nWorkload 2 (1024^3) | FP64 dot checks: \n- naive: \n- student: \n- tile16: \n- cuBLAS FP32: \n- cuBLAS TF32-allowed: \nWorkload 3 (digits 1797) | FP64 dot checks: \n- naive: \n- student: \n- tile16: \n- cuBLAS FP32: \n- cuBLAS TF32-allowed: "
+      guidance: "For each workload, put the matrix shape and `FP64 dot checks` on the header line, then list each method (`naive`, `student`, `tile16`, `cuBLAS FP32`, and `cuBLAS TF32-allowed` flagged separately) with its median GPU ms and `rel_L2` error (plus `nearest-image label agreement` on digits).",
+      template: "Workload 1 (256x256x256) | FP64 dot checks: \n- naive: \n- student: \n- tile16: \n- cuBLAS FP32: \n- cuBLAS TF32-allowed (separate precision): \nWorkload 2 (1024x1024x1024) | FP64 dot checks: \n- naive: \n- student: \n- tile16: \n- cuBLAS FP32: \n- cuBLAS TF32-allowed (separate precision): \nWorkload 3 (digits 1797, shape: ) | FP64 dot checks: \n- naive: \n- student: \n- tile16: \n- cuBLAS FP32: \n- cuBLAS TF32-allowed (separate precision): "
     },
     2: {
       prompt: "Show one verified GFLOP/s unit conversion from your measured table.",

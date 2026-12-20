@@ -1351,7 +1351,7 @@ const LessonReader = (function() {
               <h2 id="notepad-title">Step notepad</h2>
             </div>
             <div class="notepad-header-actions">
-              <button type="button" class="notepad-dock-btn" data-dock-notepad title="Snap to right edge" aria-label="Snap to right edge">&#8677;</button>
+              <button type="button" class="notepad-dock-btn" data-dock-notepad title="Snap to left edge" aria-label="Snap to left edge">&#8676;</button>
               <button type="button" class="notepad-close" data-close-notepad aria-label="Close notepad">&times;</button>
             </div>
           </div>
@@ -1650,10 +1650,10 @@ const LessonReader = (function() {
         };
       }
 
-      function dockNotepadRight() {
-        dialog.style.left = "";
+      function dockNotepadLeft() {
+        dialog.style.left = "16px";
         dialog.style.top = "72px";
-        dialog.style.right = "16px";
+        dialog.style.right = "";
         dialog.style.width = "";
         dialog.style.height = "";
       }
@@ -1840,7 +1840,7 @@ const LessonReader = (function() {
           : "Auto-saved to this lesson's notes as you type.";
         refreshSavedIndicators();
         dialog.hidden = false;
-        if (wasHidden && !dialog.style.left) dockNotepadRight();
+        if (wasHidden && !dialog.style.left) dockNotepadLeft();
         clampNotepadInViewport();
         textEl.focus();
       }
@@ -1890,7 +1890,7 @@ const LessonReader = (function() {
         btn.onclick = closeNotepad;
       }
       for (const btn of dialog.querySelectorAll("[data-dock-notepad]")) {
-        btn.onclick = dockNotepadRight;
+        btn.onclick = dockNotepadLeft;
       }
       dialog.addEventListener("keydown", event => {
         if (event.key === "Escape" && !dialog.hidden) {
