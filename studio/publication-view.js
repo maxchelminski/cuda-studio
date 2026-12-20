@@ -482,7 +482,8 @@ const Portfolio = (() => {
       syncTableField(key);
     }
 
-    root.addEventListener("input", e => {
+    const pubHost = root.querySelector(".pub-layout") || root;
+    pubHost.addEventListener("input", e => {
       const cell = e.target.closest("input.pub-cell-input[data-tbl-key]");
       if (cell) {
         syncTableField(cell.dataset.tblKey, Number(cell.dataset.col), cell.closest("tr"));
