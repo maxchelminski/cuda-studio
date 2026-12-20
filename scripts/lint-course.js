@@ -81,6 +81,7 @@ const bootFiles = [
   "studio/lesson-reading.js",
   "studio/lesson-drills.js",
   "studio/lesson-evidence.js",
+  "studio/lesson-summaries.js",
   "studio/lesson-note-prompts.js",
   "studio/lesson-challenges.js",
   "studio/lesson-reinforcement.js",
@@ -96,6 +97,7 @@ const weeks = vm.runInContext("[PRIMER, ...COURSE_WEEKS]", ctx);
 const studiosAll = vm.runInContext("STUDIO_LESSONS", ctx);
 const LR = vm.runInContext("LessonReader", ctx);
 const guides = vm.runInContext("({...PRIMER_GUIDES, ...LESSON_GUIDES_EARLY, ...LESSON_GUIDES_LATE})", ctx);
+const summaries = vm.runInContext("LESSON_SUMMARIES", ctx);
 const prompts = vm.runInContext("LESSON_NOTE_PROMPTS", ctx);
 const drills = vm.runInContext("LESSON_DRILLS", ctx);
 const preds = vm.runInContext("({...PREDICTIONS_PRIMER, ...PREDICTIONS_EARLY, ...PREDICTIONS_LATE})", ctx);
@@ -150,6 +152,10 @@ let totalPromptedSteps = 0;
 for (const d of allDays) {
   const g = guides[d.id];
   if (!g) { fail(`Missing guide for ${d.id}`); continue; }
+  const sum = summaries[d.id];
+  if (!Array.isArray(sum) || !sum.length || !sum.every(s => typeof s === "string" && s.trim())) {
+    fail(`Missing or invalid LESSON_SUMMARIES for ${d.id}`);
+  }
   const p = prompts[d.id];
   if (!p) { fail(`Missing LESSON_NOTE_PROMPTS for ${d.id}`); continue; }
   for (const k of Object.keys(p).map(Number)) {

@@ -1547,18 +1547,24 @@ const LessonReader = (function() {
           <details class="lesson-reveal"><summary>Show answer &amp; explanation</summary><p><strong>${inline(d.check.options[d.check.answer])}.</strong> ${inline(d.check.explanation)}</p></details>
           ${LessonPractice.drills(d, r, inline, escape)}
           ${predictions(d, "finish")}
+          ${Array.isArray(window.LESSON_SUMMARIES?.[d.id]) && window.LESSON_SUMMARIES[d.id].length ? `<section class="lesson-summary-card">
+            <p class="summary-kicker">Key takeaways</p>
+            <h2>What to remember from today</h2>
+            <ul class="summary-list">${window.LESSON_SUMMARIES[d.id].map(line => `<li>${inline(line)}</li>`).join("")}</ul>
+          </section>` : ""}
           <section class="lesson-save">
             <h2>Save your lesson notes</h2>
             <p class="save-lead">Notes you save from the step notepads during <strong>Guided Exercise</strong> assemble here automatically. Review them, open any step below if you want guided prompts, or edit directly.</p>
             ${renderFinishStepPills(d.id, guide, r.note)}
-            <details class="evidence-guide"><summary>Checklist: what good notes look like</summary><ul>${LESSON_EVIDENCE[d.id].map(line => `<li>${inline(line)}</li>`).join("")}</ul></details>
             <label for="note">Your assembled lesson notes</label>
             <textarea id="note" placeholder="Use the step notepads in Guided Exercise — or click any step above — to save structured notes here.">${escape(r.note)}</textarea>
             <p class="small dim" id="saved">${ui.storageFailed ? "Browser storage unavailable — export from Notebook." : "Auto-saved in this browser as you type."}</p>
             ${d.id === "0/0" ? LessonDiagnostic.view() : ""}
-            <button type="button" id="complete" class="${r.done ? "sub" : ""}">${r.done ? "✓ Completed · click to reopen" : "Mark session complete"}</button>
           </section>
           ${ui.portfolio}${ui.handoff}
+          <div class="finish-complete-bar">
+            <button type="button" id="complete" class="${r.done ? "sub" : ""}">${r.done ? "✓ Completed · click to reopen" : "Mark session complete"}</button>
+          </div>
           ${ui.sequence}
         </div>
       </section>
