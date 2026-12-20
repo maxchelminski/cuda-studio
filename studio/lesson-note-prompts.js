@@ -276,9 +276,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "Reference check: 2 * 512^3 / 0.001 / 1e9 = 268.44 GFLOP/s\nMy row check: 2 * ( * * ) / ( s) / 1e9 =  GFLOP/s"
     },
     3: {
-      prompt: "Save both swapped rectangular checks and your 5-minute walkthrough bullets.",
-      guidance: "Record `FP64 dot checks` on both non-square shapes (swapping `M` and `N`), then jot down the 3–4 bullet points for your reproducible summary.",
-      template: "Non-square checks (M/N swapped):\n1: \n2: \n5-minute summary bullets:\n- Compared methods & shapes: \n- Headline speedup & error: \n- Key takeaway: "
+      prompt: "Save both swapped rectangular checks and your two Step 2 benchmark comparisons.",
+      guidance: "Record `FP64 dot checks` for `17×19×5` and `19×17×5`, then write two short comparisons from your Step 2 table (`digits 1797` and either `256³` or `1024³`) citing median ms, precision mode, error checks, and any case where another method won or timing ranges overlapped.",
+      template: "Non-square checks (FP64 dot checks):\n- 17x19x5: \n- 19x17x5: \nStep 2 comparisons:\n- digits 1797 (methods, median ms, precision, rel_L2 + label agreement): \n- square GEMM 256^3 or 1024^3 (methods, median ms, precision, rel_L2): \n- Where another method won or timing ranges overlapped: "
     }
   },
   "3/0": {
