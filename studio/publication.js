@@ -40,10 +40,10 @@ window.PUBLICATION_BRIEFS = {
         ]
       },
       {
-        title: 'Describe your kernel edit',
-        body: 'Open your edited files below to jog your memory, then summarize what you changed in `learner.cuh` (`student_gemm`) and `gemm.cuh` (`student_grid`) compared to the starter `naive` kernel. If you edit either file, rebuild once with `powershell -ExecutionPolicy Bypass -File .\\Build-Native.ps1` before Step 3.',
+        title: 'Describe the kernels being compared',
+        body: 'An outside reader won’t know the course starter files, so introduce the implementations from scratch in order before showing timings. Open your files below to double-check exact indexing or grid sizes (if you edit either file, rebuild once with `powershell -ExecutionPolicy Bypass -File .\\Build-Native.ps1` before Step 3).',
         command: {
-          label: 'Open your edited kernel & launch files to review',
+          label: 'Open your kernel & launch files to review',
           code: String.raw`.\Edit-CourseFile.ps1 .\labs\compute\learner.cuh
 .\Edit-CourseFile.ps1 .\labs\compute\gemm.cuh`
         },
@@ -55,9 +55,9 @@ window.PUBLICATION_BRIEFS = {
           {
             type: 'textarea',
             key: 'tile',
-            label: 'My kernel change',
-            prompt: 'Explain your shared-memory tile loads, two-column register reuse (if included), and launch-grid change in plain words. Trace one reused value from `A` and one partial edge tile (why out-of-bounds threads pad with `0.0f` and still hit both `__syncthreads()` barriers).',
-            placeholder: 'Describe how your 16×16 block loads A and B tiles, reuses values, and handles partial edge tiles...'
+            label: 'Kernel design & implementations compared',
+            prompt: 'Describe all four strict-FP32 implementations in order for an outside reader: **(1) `naive`** (1 output/thread directly from global memory), **(2) `tile16`** (reference 16×16 shared-memory tiled kernel, 1 output/thread), **(3) `student`** (your custom kernel in `src/learner.cuh` and launch grid in `src/gemm.cuh`: block/grid span, how `A` and `B` tiles load into `__shared__` memory, how one loaded value of `A` is reused across outputs, and how partial edge tiles pad out-of-bounds loads with `0.0f` while every thread hits both `__syncthreads()` barriers), and **(4) `cuBLAS FP32`** (NVIDIA’s strict-FP32 library baseline).',
+            placeholder: '1. naive: ...\n2. tile16 (reference): ...\n3. student (my custom kernel — block/grid dimensions, shared-memory tiles, A reuse, partial edge tiles & barriers): ...\n4. cuBLAS FP32: ...'
           }
         ]
       },
