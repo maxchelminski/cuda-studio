@@ -197,9 +197,9 @@ window.CodeSandbox = (() => {
       params: ["offsets", "columns", "values", "x", "row"],
       starter: [
         "    float sum = 0.0f;",
-        "    // TODO 1: Read the half-open slice [start, end) from offsets[row] and offsets[row + 1]",
+        "    // TODO 1: Define int start (from offsets[row]) and int end (from offsets[row + 1])",
         "    ",
-        "    // TODO 2: Loop k from start to end - 1 and accumulate values[k] * x[columns[k]]",
+        "    // TODO 2: Loop k from start while k < end, adding values[k] * x[columns[k]] to sum",
         "    ",
         "    return sum;"
       ].join("\n"),
