@@ -3660,3 +3660,108 @@
   font-size: 0.9rem;
   line-height: 1.5;
 }
+
+/* Interactive fill-in worksheet table inside Guided Exercise steps */
+.ws-table-card {
+  margin: 0.9rem 0 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+}
+
+.ws-table-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.85rem;
+  margin-bottom: 0.65rem;
+}
+
+.ws-table-head strong {
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.ws-table-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.ws-reset-btn {
+  padding: 0.22rem 0.6rem;
+  font-size: 0.78rem;
+}
+
+.ws-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.ws-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 420px;
+  margin: 0 !important;
+}
+
+.ws-table th {
+  padding: 0.48rem 0.65rem;
+  text-align: left;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+
+.ws-table thead th {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  background: var(--surface-soft);
+  border-bottom-color: var(--line-strong);
+}
+
+.ws-table td {
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+
+.ws-table th:last-child,
+.ws-table td:last-child {
+  border-right: 0;
+}
+
+.ws-table tbody tr:last-child th,
+.ws-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ws-cell-input {
+  display: block;
+  width: 100%;
+  min-width: 96px;
+  padding: 0.48rem 0.6rem;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent;
+  color: var(--ink);
+  font: 400 0.84rem/1.35 var(--mono);
+  box-shadow: none;
+}
+
+.ws-cell-input:focus {
+  outline: none;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.ws-table-status {
+  margin: 0.45rem 0 0 !important;
+}

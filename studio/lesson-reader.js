@@ -1404,6 +1404,47 @@ const LessonReader = (function() {
     return (window.LESSON_NOTE_PROMPTS && window.LESSON_NOTE_PROMPTS[dayId]) || {};
   }
 
+  function worksheetTableKey(dayId, stepIdx) {
+    return `fieldwork.table.${dayId}.${stepIdx}`;
+  }
+
+  function loadWorksheetTable(dayId, stepIdx) {
+    try {
+      const raw = window.localStorage.getItem(worksheetTableKey(dayId, stepIdx));
+      return raw ? JSON.parse(raw) : {};
+    } catch { return {}; }
+  }
+
+  function renderWorksheetTable(dayId, stepIdx, spec) {
+    if (!spec || !Array.isArray(spec.columns) || !Array.isArray(spec.rows)) return "";
+    const saved = loadWorksheetTable(dayId, stepIdx);
+    const cols = spec.columns;
+    const rowsHtml = spec.rows.map((label, rIdx) => {
+      const inputs = cols.slice(1).map((col, cOffset) => {
+        const cIdx = cOffset + 1;
+        const val = saved[`${rIdx}:${cIdx}`] ?? "";
+        return `<td><input type="text" class="ws-cell-input" data-ws-day="${escape(dayId)}" data-ws-step="${stepIdx}" data-r="${rIdx}" data-c="${cIdx}" aria-label="${escape(label)} — ${escape(col)}" value="${escape(val)}" placeholder="—"></td>`;
+      }).join("");
+      return `<tr><th scope="row">${escape(label)}</th>${inputs}</tr>`;
+    }).join("");
+    return `<div class="ws-table-card" data-ws-table="${escape(dayId)}:${stepIdx}">
+      <div class="ws-table-head">
+        <strong>${inline(spec.title || "Interactive table")}</strong>
+        <div class="ws-table-actions">
+          <button type="button" class="text-action" data-ws-copy="${stepIdx}">Copy to Step ${stepIdx + 1} note</button>
+          <button type="button" class="sub ws-reset-btn" data-ws-reset="${escape(dayId)}:${stepIdx}">Reset</button>
+        </div>
+      </div>
+      <div class="ws-table-scroll">
+        <table class="ws-table">
+          <thead><tr>${cols.map(c => `<th scope="col">${escape(c)}</th>`).join("")}</tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+      <p class="small dim ws-table-status" data-ws-status="${escape(dayId)}:${stepIdx}">Auto-saved in this browser as you type.</p>
+    </div>`;
+  }
+
   function renderStepNoteBar(dayId, stepIdx, fullNote) {
     const spec = stepNotePrompts(dayId)[stepIdx];
     if (!spec) return "";
@@ -1558,13 +1599,16 @@ const LessonReader = (function() {
       const stepSolution = help.solution === i && d.solution
         ? `<details class="lesson-reveal"><summary>Worked answer for step ${i + 1} · open after trying</summary><p>${inline(d.solution)}</p></details>`
         : "";
+      const stepWorksheet = part.worksheetTable
+        ? renderWorksheetTable(d.id, i, part.worksheetTable)
+        : "";
       const priorNotes = renderPriorNoteRefs(d.id, i);
       const stepNote = renderStepNoteBar(d.id, i, r.note);
       const stepChallenge = part.challenging
         ? `<p class="step-challenging"><strong>Heads-up · Challenging step</strong> — ${inline(typeof part.challenging === "string" ? part.challenging : "This is a big jump if it’s your first time writing this CUDA pattern. Expect to debug a couple of indexing or barrier bugs, and don’t hesitate to check the hint or reference after an honest try.")}</p>`
         : "";
       return `<li class="practice-item"><div class="task-heading"><span class="step-number" aria-hidden="true">${i + 1}</span><h3>${inline(part.title)}</h3></div>
-        ${stepChallenge}${instructionLead(part, d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, d)}</div>`).join("")}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepLinks}${stepEmbed}${stepSandbox}${priorNotes}${predictions(d, "practice." + i)}${instructionTail(part)}${stepHint}${stepCode}${stepSolution}${stepNote}
+        ${stepChallenge}${instructionLead(part, d)}${(part.actions || []).map(action => `<div class="sub-action"><h4>${inline(action.title)}</h4>${instruction(action, d)}</div>`).join("")}${extra.map(block => snippet(block.text, "PowerShell commands", true)).join("")}${stepLinks}${stepEmbed}${stepSandbox}${stepWorksheet}${priorNotes}${predictions(d, "practice." + i)}${instructionTail(part)}${stepHint}${stepCode}${stepSolution}${stepNote}
         <label class="step-check"><input type="checkbox" data-step="${i}" ${(r.steps || []).includes(i) ? "checked" : ""}> <span>Mark step ${i + 1} complete</span></label></li>`;
     }).join("");
     const hideHelp = isShellHelpHidden();
@@ -2070,6 +2114,54 @@ const LessonReader = (function() {
         });
       }
       noteEl.addEventListener("input", refreshSavedIndicators);
+    }
+
+    // Interactive fill-in worksheet tables (auto-saved in localStorage + 1-click copy into step note)
+    for (const card of root.querySelectorAll("[data-ws-table]")) {
+      const [dayId, stepStr] = card.dataset.wsTable.split(":");
+      const stepIdx = Number(stepStr);
+      const statusEl = card.querySelector("[data-ws-status]");
+      const saveAll = () => {
+        const data = {};
+        for (const inp of card.querySelectorAll("input.ws-cell-input")) {
+          if (inp.value.trim()) data[`${inp.dataset.r}:${inp.dataset.c}`] = inp.value;
+        }
+        try { window.localStorage.setItem(worksheetTableKey(dayId, stepIdx), JSON.stringify(data)); } catch {}
+        if (statusEl) statusEl.textContent = "Saved in this browser.";
+      };
+      card.addEventListener("input", e => {
+        if (e.target.matches("input.ws-cell-input")) saveAll();
+      });
+      const resetBtn = card.querySelector("[data-ws-reset]");
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          for (const inp of card.querySelectorAll("input.ws-cell-input")) inp.value = "";
+          try { window.localStorage.removeItem(worksheetTableKey(dayId, stepIdx)); } catch {}
+          if (statusEl) statusEl.textContent = "Cleared.";
+        };
+      }
+      const copyBtn = card.querySelector("[data-ws-copy]");
+      if (copyBtn) {
+        copyBtn.onclick = () => {
+          const rows = Array.from(card.querySelectorAll("tbody tr")).map(tr => {
+            const label = tr.querySelector("th")?.textContent?.trim() || "";
+            const vals = Array.from(tr.querySelectorAll("input.ws-cell-input")).map(i => i.value.trim() || "—");
+            return `- ${label}: ${vals.join(" | ")}`;
+          });
+          const summary = rows.join("\n");
+          const noteBox = root.querySelector("#note");
+          const part = guides[d.id]?.practice?.[stepIdx];
+          const spec = stepNotePrompts(d.id)[stepIdx];
+          if (noteBox && part) {
+            const existing = extractStepNote(noteBox.value, stepIdx + 1);
+            const nextText = existing.trim() ? `${existing.trim()}\n\n${summary}` : summary;
+            noteBox.value = upsertStepNote(noteBox.value, stepIdx + 1, part.title, nextText, spec?.prompt || "");
+            noteBox.dispatchEvent(new Event("input", {bubbles: true}));
+            if (window.FloatingNotebook) window.FloatingNotebook.refresh();
+            notice(`Copied table into Step ${stepIdx + 1} note.`);
+          }
+        };
+      }
     }
 
     // Open non-blocking draggable/resizable floating notebook panel (from prior-note buttons or rail button)

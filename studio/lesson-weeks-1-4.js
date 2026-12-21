@@ -351,7 +351,22 @@
           "**Check person 1:** Confirm `Vertex 1 degree` matches `y[0]` from Step 2.",
           "**Check the whole club:** Confirm `Minimum`, `Maximum`, `Count` (34 members), and `Sum` (total friends across all 34 members) match Step 2’s `row nnz min/median/max` and `nnz`."
         ]},
-        {...step("Compare dense vs. CSR storage in bytes", "Use the expanded 34 × 34 karate-club matrix, assuming 4 bytes per FP32 value and 4 bytes per integer index. Build a table with separate rows for the dense matrix, CSR `values`, CSR `columns`, and CSR `offsets`, showing element count and byte total for each (list the input `x` and output `y` vectors separately). How would the dense-to-CSR memory ratio scale if the network grew to 10× as many people while average degree stayed the same?"), hint:"A dense matrix reserves one 4-byte float for every `(row, col)` cell. CSR stores one value and one column index per expanded nonzero, plus `rows + 1` row offsets."}
+        {...step("Compare dense vs. CSR storage in bytes", "Compare how much memory the 34 × 34 karate-club graph (`156` expanded nonzeros) takes in **dense** format versus **CSR** format, assuming **4 bytes** per `float` and **4 bytes** per `int` (no need to draw the 34 × 34 grid — just compute the counts and bytes):"), list: [
+          "**Fill in the storage table below** with the element count and byte total (`elements × 4`) for the dense matrix, each of the three CSR arrays (`values`, `columns`, `offsets`), the CSR total, and the separate `x` and `y` vectors.",
+          "**Check how memory scales:** If the network grew to **10× as many people** while average degree stayed the same, how would dense storage grow compared to CSR storage?"
+        ], worksheetTable: {
+          title: "34 × 34 karate-club memory table (4 bytes per float/int)",
+          columns: ["Array / buffer", "Elements", "Bytes (× 4 B)"],
+          rows: [
+            "Dense matrix (34 × 34)",
+            "CSR values",
+            "CSR columns",
+            "CSR offsets",
+            "CSR total",
+            "Input vector x (separate)",
+            "Output vector y (separate)"
+          ]
+        }, hint:"A dense `34 × 34` matrix stores every cell (`34 × 34` floats). CSR stores `1` value and `1` column index per expanded nonzero (`156` each), plus `rows + 1` (`35`) row offsets. Vectors `x` and `y` each hold `34` floats."}
       ]
     },
     "3/1": {
