@@ -1427,6 +1427,7 @@ const LessonReader = (function() {
       }).join("");
       return `<tr><th scope="row">${escape(label)}</th>${inputs}</tr>`;
     }).join("");
+    const hasCheck = Array.isArray(spec.answers) && spec.answers.length > 0;
     return `<div class="ws-table-card" data-ws-table="${escape(dayId)}:${stepIdx}">
       <div class="ws-table-head">
         <strong>${inline(spec.title || "Interactive table")}</strong>
@@ -1441,7 +1442,11 @@ const LessonReader = (function() {
           <tbody>${rowsHtml}</tbody>
         </table>
       </div>
-      <p class="small dim ws-table-status" data-ws-status="${escape(dayId)}:${stepIdx}">Auto-saved in this browser as you type.</p>
+      <div class="ws-table-foot">
+        ${hasCheck ? `<button type="button" class="ws-check-btn" data-ws-check="${escape(dayId)}:${stepIdx}">Check table</button>` : ""}
+        <p class="small dim ws-table-status" data-ws-status="${escape(dayId)}:${stepIdx}">Auto-saved in this browser as you type.</p>
+      </div>
+      <div class="ws-feedback" data-ws-feedback="${escape(dayId)}:${stepIdx}" hidden></div>
     </div>`;
   }
 
@@ -2116,11 +2121,20 @@ const LessonReader = (function() {
       noteEl.addEventListener("input", refreshSavedIndicators);
     }
 
-    // Interactive fill-in worksheet tables (auto-saved in localStorage + 1-click copy into step note)
+    // Interactive fill-in worksheet tables (auto-saved in localStorage + cell-level check + 1-click copy into step note)
     for (const card of root.querySelectorAll("[data-ws-table]")) {
       const [dayId, stepStr] = card.dataset.wsTable.split(":");
       const stepIdx = Number(stepStr);
       const statusEl = card.querySelector("[data-ws-status]");
+      const feedbackEl = card.querySelector("[data-ws-feedback]");
+      const checkBtn = card.querySelector("[data-ws-check]");
+      const tblSpec = guides[d.id]?.practice?.[stepIdx]?.worksheetTable;
+      const parseCellNum = raw => {
+        const cleaned = String(raw ?? "").replace(/,/g, "").replace(/\b(?:bytes?|b|floats?|ints?|elements?)\b/gi, "").trim();
+        if (!cleaned) return NaN;
+        const n = Number(cleaned);
+        return Number.isFinite(n) ? n : NaN;
+      };
       const saveAll = () => {
         const data = {};
         for (const inp of card.querySelectorAll("input.ws-cell-input")) {
@@ -2130,13 +2144,57 @@ const LessonReader = (function() {
         if (statusEl) statusEl.textContent = "Saved in this browser.";
       };
       card.addEventListener("input", e => {
-        if (e.target.matches("input.ws-cell-input")) saveAll();
+        if (e.target.matches("input.ws-cell-input")) {
+          e.target.classList.remove("is-ok", "is-bad");
+          saveAll();
+        }
       });
+      if (checkBtn && tblSpec?.answers) {
+        checkBtn.onclick = () => {
+          const misses = [];
+          let total = 0, correct = 0;
+          for (const inp of card.querySelectorAll("input.ws-cell-input")) {
+            const r = Number(inp.dataset.r), c = Number(inp.dataset.c);
+            const expected = tblSpec.answers?.[r]?.[c - 1];
+            if (expected === undefined || expected === null) continue;
+            total++;
+            const got = parseCellNum(inp.value);
+            const ok = Number.isFinite(got) && Math.abs(got - expected) <= 1e-6;
+            inp.classList.toggle("is-ok", ok);
+            inp.classList.toggle("is-bad", !ok);
+            if (ok) {
+              correct++;
+            } else {
+              const rowLabel = tblSpec.rows?.[r] || `Row ${r + 1}`;
+              const colLabel = tblSpec.columns?.[c] || `Col ${c}`;
+              const why = tblSpec.explanations?.[r]?.[c - 1] || `Check your calculation for ${rowLabel} (${colLabel}).`;
+              misses.push(`<li><strong>${escape(rowLabel)} · ${escape(colLabel)}:</strong> ${inline(why)}</li>`);
+            }
+          }
+          if (feedbackEl) {
+            feedbackEl.hidden = false;
+            if (!misses.length) {
+              feedbackEl.className = "ws-feedback is-ok";
+              feedbackEl.innerHTML = `<p><strong>✓ All ${total} cells match.</strong> You can click <strong>Copy to Step ${stepIdx + 1} note</strong> above to save the table in your notes.</p>`;
+              checkBtn.textContent = "Check table";
+            } else {
+              feedbackEl.className = "ws-feedback is-bad";
+              feedbackEl.innerHTML = `<p><strong>${correct} of ${total} cells correct.</strong> Fix the highlighted red cell${misses.length === 1 ? "" : "s"} and click <strong>Check again</strong>:</p><ul>${misses.join("")}</ul>`;
+              checkBtn.textContent = "Check again";
+            }
+          }
+        };
+      }
       const resetBtn = card.querySelector("[data-ws-reset]");
       if (resetBtn) {
         resetBtn.onclick = () => {
-          for (const inp of card.querySelectorAll("input.ws-cell-input")) inp.value = "";
+          for (const inp of card.querySelectorAll("input.ws-cell-input")) {
+            inp.value = "";
+            inp.classList.remove("is-ok", "is-bad");
+          }
           try { window.localStorage.removeItem(worksheetTableKey(dayId, stepIdx)); } catch {}
+          if (feedbackEl) { feedbackEl.hidden = true; feedbackEl.innerHTML = ""; }
+          if (checkBtn) checkBtn.textContent = "Check table";
           if (statusEl) statusEl.textContent = "Cleared.";
         };
       }

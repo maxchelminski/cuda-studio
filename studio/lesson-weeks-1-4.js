@@ -365,6 +365,24 @@
             "CSR total",
             "Input vector x (separate)",
             "Output vector y (separate)"
+          ],
+          answers: [
+            [1156, 4624],
+            [156, 624],
+            [156, 624],
+            [35, 140],
+            [347, 1388],
+            [34, 136],
+            [34, 136]
+          ],
+          explanations: [
+            ["Dense stores every cell: `34 × 34` floats.", "Multiply dense element count by `4` bytes per FP32 float."],
+            ["One `float` per symmetrically expanded nonzero (`2 × 78` edges).", "Multiply `values` count by `4` bytes per float."],
+            ["One `int` column index per expanded nonzero (matches `values`).", "Multiply `columns` count by `4` bytes per int."],
+            ["One start offset per row plus the final end sentinel: `rows + 1 = 34 + 1`.", "Multiply `offsets` count by `4` bytes per int."],
+            ["Sum the three CSR arrays’ element counts (`values + columns + offsets`).", "Sum the three CSR arrays’ byte totals (`values + columns + offsets`)."],
+            ["Input vector `x` has one float per column (`34`).", "Multiply `x` length by `4` bytes per float."],
+            ["Output vector `y` has one float per row (`34`).", "Multiply `y` length by `4` bytes per float."]
           ]
         }, hint:"A dense `34 × 34` matrix stores every cell (`34 × 34` floats). CSR stores `1` value and `1` column index per expanded nonzero (`156` each), plus `rows + 1` (`35`) row offsets. Vectors `x` and `y` each hold `34` floats."}
       ]
