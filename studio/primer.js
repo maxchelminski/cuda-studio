@@ -23,7 +23,7 @@ globalThis.PRIMER = {
 
   day(
     "Turn a frame time into FPS",
-    70,
+    45,
     "Edit, compile, and run your first C++ function, then learn how to read both test output and a real compiler error.",
     "If a game runs at 50 frames per second (FPS), how many milliseconds does one frame take on average?",
     "A .cpp file is plain source text. A compiler translates it into an executable program, and Windows starts running that program at main(). Curly braces { } group lines of code together, and a semicolon ; ends each statement.\n\nIn float fps(float milliseconds), the first float is the return type (what the function sends back), and float milliseconds is the input parameter. Adding f to a number like 1000.0f makes it a 32-bit single-precision float.\n\nOpen Course PowerShell.cmd in your cloned cuda-studio folder and run the build command from Guided Exercise. The starter compiles right away and prints TRY on two tests because fps() still returns its input unchanged. Open 01_frames.cpp with Edit-CourseFile.ps1, edit fps(), save with Ctrl+S, and rerun the same PowerShell command. PASS means your output matched the expected value; TRY means the program ran but returned the wrong number; a compiler error stops before any tests run.",
@@ -45,7 +45,7 @@ globalThis.PRIMER = {
 
   day(
     "Count slow frames in a trace",
-    90,
+    45,
     "Loop over a std::vector of frame times, keep a running counter, and test strict (>) vs. inclusive (>=) thresholds.",
     "Why can a single very long frame make a game feel stuttery even when the average FPS looks high?",
     "std::vector<int> stores an ordered list of integers, like {10, 16, 25, 17}. A range-based for loop visits each value in order. Declaring int count = 0; before the loop gives you a counter that persists across every iteration.\n\nIn the function signature const std::vector<int>& samples, the & avoids making a copy of the vector, and const guarantees your function only reads it without modifying it.",
@@ -67,7 +67,7 @@ globalThis.PRIMER = {
 
   day(
     "Put a matrix in one line of memory",
-    100,
+    75,
     "Map 2D matrix coordinates (row, col) to 1D row-major array indices and trace how matrix multiplication walks through memory.",
     "In a 2 × 3 matrix stored row-by-row in a flat array, how many array positions separate column 1 of row 0 from column 1 of row 1?",
     "C++ arrays and vectors start at index 0. To store a 2D matrix in one flat std::vector (row-major order), lay out all of row 0 first, then row 1 right after it, and so on. To reach (row, col), skip `row` complete rows and step right by `col`.\n\nUsing a.at(i) reads index i while checking that i is in bounds. Inside matrix multiplication, increasing k by 1 steps across a row of A (stride 1) but jumps down a column of B (stride = width of B).",
@@ -89,7 +89,7 @@ globalThis.PRIMER = {
 
   day(
     "Pass a buffer to a function",
-    100,
+    75,
     "Read from an input pointer, write scaled results through an output pointer, and use guard values to catch out-of-bounds writes.",
     "If a std::vector has 4 elements, what are its valid indices, and what happens if you call .at(4)?",
     "A pointer stores the memory address of an element. Given a pointer to the start of a contiguous buffer (such as vec.data()), `input[i]` reads the element at offset i. `const float* input` allows reading only; `float* output` allows writing.\n\nA raw pointer does not know how long the buffer is, so the caller passes the length `n` separately. Always keep the owning std::vector alive and unresized while a pointer into it is being used.",

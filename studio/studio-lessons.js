@@ -29,7 +29,7 @@
   window.STUDIO_LESSONS = [
     {
       id: "4/lighting", wi: 4, afterDay: 3, scene: "lighting",
-      title: "After the last train · keep the sign in the puddle", track: "Night Shift · ray tracing", minutes: 75,
+      title: "After the last train · keep the sign in the puddle", track: "Night Shift · ray tracing", minutes: 110,
       prerequisites: ["1/2", "4/2"],
       objective: "Skip platform bays that a ray cannot reach while keeping the train, its shadows, and the reflected destination sign identical.",
       recall: "In the 2D worm swarm, a tile could skip a capsule whenever their bounding boxes did not overlap. Now think in 3D: if a glowing sign sits outside a camera pixel’s direct line of sight, how can its lettering still show up in that pixel?",
@@ -55,7 +55,7 @@
     },
     {
       id: "4/creature", wi: 4, afterDay: 4, scene: "creature",
-      title: "Sluice 09 · keep a moving silhouette intact", track: "Night Shift · visibility", minutes: 90,
+      title: "Sluice 09 · keep a moving silhouette intact", track: "Night Shift · visibility", minutes: 110,
       prerequisites: ["4/1", "4/3"],
       objective: "Cut down the number of exact ray–link intersection tests on a moving colony of 76 worms, and verify that every pixel still hits the exact same surface at two different gate openings.",
       recall: "Picture one thin worm strand along the outer silhouette of the colony. As the sluice gate opens and the strand moves, what must its bounding box enclose so that strand never gets clipped? Also think back to the 2D worm swarm: what happened to culling efficiency when capsules overlapped densely?",
@@ -82,7 +82,7 @@
     },
     {
       id: "6/textile", wi: 6, afterDay: 4, scene: "textile",
-      title: "Selvedge · pull the yarn and keep the tear", track: "Night Shift · fabric appearance", minutes: 75,
+      title: "Selvedge · pull the yarn and keep the tear", track: "Night Shift · fabric appearance", minutes: 110,
       prerequisites: ["6/2", "6/3"],
       objective: "Keep a hand-made tear anchored to a curved fabric sample as the camera orbits, then speed up surface intersection without altering a single visible stitch or the tear opening.",
       recall: "In the cloth simulation earlier this week, tearing the mesh meant breaking a constraint between vertices so they stopped pulling on each other. Here, you tear a sleeve on a rigid test form and then rotate the camera around it. In what coordinate system should the renderer store that tear so it stays in place on the fabric?",
@@ -108,7 +108,7 @@
     },
     {
       id: "8/soundstage", wi: 8, afterDay: 0, scene: "soundstage",
-      title: "Signal / Soundstage · visit the nearer box first", track: "Night Shift · capstone rehearsal", minutes: 90,
+      title: "Signal / Soundstage · visit the nearer box first", track: "Night Shift · capstone rehearsal", minutes: 110,
       prerequisites: ["4/2", "7/4"],
       objective: "Practice building a capstone-ready performance report: change BVH traversal order on a 6,036-triangle radio and validate the nearest hits against an independent double-precision CPU check.",
       recall: "Finding a closer hit lets a ray skip everything farther away. Sketch two child bounding boxes that a ray enters at distances 2 and 8. If your traversal visits the farther box (at 8) first, explain how it still produces the exact same image — and why it can end up doing more work.",

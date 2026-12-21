@@ -1,7 +1,7 @@
 window.PUBLICATION_BRIEFS = {
   '2/4': {
     title: 'Does tiling pay for a handwritten digit search?',
-    minutes: 35,
+    minutes: 145,
     pitch: 'A reader draws an 8×8 digit. Finding its closest match in a gallery takes only 64 multiply-adds per candidate. Does shared-memory tiling still beat a naive kernel at K = 64, and how does the answer change when you stretch K to 256?',
     folder: 'build\\portfolio\\week2-digit-search',
     exportFilename: 'README.md',
@@ -134,7 +134,7 @@ window.PUBLICATION_BRIEFS = {
 
   '4/4': {
     title: 'What does the shutter hide?',
-    minutes: 40,
+    minutes: 145,
     pitch: 'In Sluice 09 the same colony squeezes under a moving shutter. Can a reader see where your group-box traversal skips work, and does that saving predict how long the finished frame takes?',
     folder: 'build\\portfolio\\week4-sluice09',
     exportFilename: 'README.md',
@@ -258,7 +258,7 @@ window.PUBLICATION_BRIEFS = {
 
   '8/4': {
     title: 'The case that could overturn my optimization',
-    minutes: 40,
+    minutes: 145,
     pitch: 'A stranger should be able to challenge your strongest capstone result. Give them the input most likely to break it, the check that catches a real bug, and a direct route from a fresh run to a verdict.',
     folder: 'build\\portfolio\\week8-capstone',
     exportFilename: 'README.md',
