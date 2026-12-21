@@ -351,7 +351,7 @@
           "**Check person 1:** Confirm `Vertex 1 degree` matches `y[0]` from Step 2.",
           "**Check the whole club:** Confirm `Minimum`, `Maximum`, `Count` (34 members), and `Sum` (total friends across all 34 members) match Step 2’s `row nnz min/median/max` and `nnz`."
         ]},
-        {...step("Compare dense vs. CSR storage in bytes", "Compare how much memory the 34 × 34 karate-club graph (`156` expanded nonzeros) takes in **dense** format versus **CSR** format, assuming **4 bytes** per `float` and **4 bytes** per `int` (no need to draw the 34 × 34 grid — just compute the counts and bytes):"), list: [
+        {...step("Compare dense vs. CSR storage in bytes", "Compare how much memory the 34 × 34 karate-club graph (`156` expanded nonzeros) takes in **dense** format versus **CSR** format, assuming **4 bytes** per `float` and **4 bytes** per `int`:"), list: [
           "**Fill in the storage table below** with the element count and byte total (`elements × 4`) for the dense matrix, each of the three CSR arrays (`values`, `columns`, `offsets`), the CSR total, and the separate `x` and `y` vectors.",
           "**Check how memory scales:** If the network grew to **10× as many people** while average degree stayed the same, how would dense storage grow compared to CSR storage?"
         ], worksheetTable: {
