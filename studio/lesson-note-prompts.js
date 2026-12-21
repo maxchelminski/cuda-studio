@@ -283,9 +283,9 @@ window.LESSON_NOTE_PROMPTS = {
   },
   "3/0": {
     0: {
-      prompt: "Save your hand-encoded CSR arrays and matrix-vector product `y`.",
-      guidance: "Write `values`, `columns`, and `row_offsets` (including the final end offset), then record the 4-entry product `y`.",
-      template: "values:      [ ]\ncolumns:     [ ]\nrow_offsets: [ ]\nProduct y:   [ ]"
+      prompt: "Save your hand-encoded CSR arrays for `A` and product `y = Ax` (`x = [1, 2, 3, 4]`).",
+      guidance: "For `A = [[0, 2, 0, 0], [0, 0, 0, 0], [1, 0, 0, 3], [0, 0, 0, 0]]`, write `values`, `columns`, and `row_offsets` (including the final end offset), then record the 4-entry product `y = Ax` for `x = [1, 2, 3, 4]`.",
+      template: "A = [[0, 2, 0, 0], [0, 0, 0, 0], [1, 0, 0, 3], [0, 0, 0, 0]]\nvalues:      [ ]\ncolumns:     [ ]\nrow_offsets: [ ]\nProduct y = Ax (x = [1, 2, 3, 4]): [ ]"
     },
     1: {
       prompt: "Record the `karate.mtx` dimensions, undirected edges, and expanded nonzero count.",
