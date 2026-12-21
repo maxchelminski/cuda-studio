@@ -1,22 +1,22 @@
 window.LESSON_CHALLENGES = {
   "0/0": {
-    "prompt": "In `01_frames.cpp`, add a small helper function `float frame_ms(float rate)` next to `fps` that converts FPS back into milliseconds per frame. Call `fps(frame_ms(80.0f))`, predict both the intermediate `frame_ms` value and the final `fps` result, add a `check` line for each, and rerun exercise 1.",
-    "hint": "Use `1000.0f` milliseconds per second and assume a positive rate. Model your function signature and return statement on the worked `seconds_to_ms` example. Add the new checks before `main` returns and include them in its final pass/fail expression.",
+    "prompt": "Write a small helper function `float frame_ms(float rate)` that converts FPS back into milliseconds per frame, then compute both `frame_ms(80.0f)` and `fps(frame_ms(80.0f))`. (Optional in the lab: add it next to `fps` in `01_frames.cpp` with `check` lines and rerun exercise 1.)",
+    "hint": "Use `1000.0f` milliseconds per second and assume a positive rate. Model your function signature and return statement on `fps`.",
     "check": "At 80 FPS, one frame takes `12.5` ms, and passing `12.5` into `fps` returns `80`. Both numbers have exact binary `float` representations."
   },
   "0/1": {
-    "prompt": "You’ve already counted late frames—now sum up how late they are. In `02_loop.cpp`, write `int total_lateness(const std::vector<int>& samples, int budget)` to return the total milliseconds past the budget across all late frames. In `main`, add a check calling `total_lateness` on `[14, 16, 19, 22]` with a `16 ms` budget, predicting each frame’s excess first. Save, rerun exercise 2, then run the challenge command below to test both saved functions on more cases.",
-    "hint": "Initialize a running sum to `0`. Whenever a frame exceeds `budget`, add `ms - budget` (just the excess, not the whole frame time). Include the new check in `main`’s final pass/fail return.",
-    "check": "`total_lateness` should return `9` ms (`0 + 0 + 3 + 6`). Seeing `got 9, expected 9` is a pass. The command also checks `count_over` on the same input, which returns `2` late frames (`19` and `22` ms)—both checks should pass.",
+    "prompt": "You’ve already counted late frames—now sum up how late they are. Define `int total_lateness(const std::vector<int>& samples, int budget)` to return the total milliseconds past `budget` across all late frames, then trace each frame’s excess and the total for `[14, 16, 19, 22]` with a `16 ms` budget. (Optional in the lab: implement it in `02_loop.cpp` and run `-Study lateness`.)",
+    "hint": "Initialize a running sum to `0`. Whenever a frame exceeds `budget`, add `ms - budget` (just the excess, not the whole frame time).",
+    "check": "`total_lateness` returns `9` ms (`0 + 0 + 3 + 6`). On the same input, `count_over` returns `2` late frames (`19` and `22` ms).",
     "command": "powershell -ExecutionPolicy Bypass -File .\\labs\\primer\\run.ps1 -Study lateness"
   },
   "0/2": {
-    "prompt": "In `03_matrix.cpp`, add a tiny non-square matrix multiply to `main`: let `A` be the 1×2 row `[−1, 2]`, and let `B` be the 2×3 matrix with rows `[4, 0, 2]` and `[3, −2, 5]`. Predict all three output entries by hand, add three `check` calls using `dot_cell`, and rerun exercise 3.",
-    "hint": "Store `B` flat one full row at a time (`{4, 0, 2, 3, -2, 5}`). Pass `2` for `inner`, `3` for `out_cols`, and `0` for `row` in all three calls, and include all three checks in `main`’s return condition.",
-    "check": "The three output entries are `2`, `−4`, and `8`. If your code accidentally used a row stride of 2 for `B`, it would pull the wrong entries for `B`’s second row."
+    "prompt": "Multiply the `1×2` row `A = [−1, 2]` by the `2×3` matrix `B` with rows `[4, 0, 2]` and `[3, −2, 5]` by hand and compute all three output entries. (Optional in the lab: add three `check` calls using `dot_cell` in `03_matrix.cpp` and rerun exercise 3.)",
+    "hint": "Row-major `B` is stored flat as `{4, 0, 2, 3, -2, 5}` with row stride `3` (`out_cols = 3`, `inner = 2`).",
+    "check": "The three output entries are `2`, `−4`, and `8`. Using a row stride of `2` instead of `3` for `B` pulls the wrong entries from `B`’s second row."
   },
   "0/3": {
-    "prompt": "In `04_buffers.cpp`, right before `main` returns, test scaling a buffer in place. Start with `float v[] = {90, 2, -1, 4, 91};` and call `scale(v + 1, v + 1, 3, -2.0f)` so both input and output pointers start at `v[1]`. Predict all five entries of `v`, then add checks to verify them.",
+    "prompt": "Trace scaling a buffer in place: start with `float v[] = {90, 2, -1, 4, 91};` and call `scale(v + 1, v + 1, 3, -2.0f)` so both input and output pointers start at `v[1]`. Predict all five entries of `v` after the call. (Optional in the lab: verify with checks in `04_buffers.cpp`.)",
     "hint": "Both pointers point to index 1, so each loop iteration reads `v[1 + i]`, multiplies by `-2.0f`, and writes right back to that same slot without touching the neighbors.",
     "check": "The array finishes as `[90, −4, 2, −8, 91]`. The three middle entries hold the scaled products, while the two outer guard values (`90` and `91`) stay untouched."
   },
@@ -26,7 +26,7 @@ window.LESSON_CHALLENGES = {
     "check": "Worker 2 gets slots `2, 10, 18`; worker 0 gets `0, 8, 16`; worker 7 gets `7, 15`. As a loop, start at `i = worker_id`, increment by `8` each pass, and stop when `i >= 19`. This pattern is called a grid-stride loop."
   },
   "1/0": {
-    "prompt": "In the CPU coverage study, add `{9, 2}` (width 9, height 2) to the shape list in `main`. Predict how many `4 × 2` blocks launch and how many threads fall out of bounds, calculate the block coordinates and local thread coordinates of pixel `(8, 1)`, and rerun `-Study coverage`.",
+    "prompt": "For a `9 × 2` image (width 9, height 2) covered by `4 × 2` thread blocks, calculate how many blocks launch, how many threads fall out of bounds, and the block coordinates `(blockIdx.x, blockIdx.y)` and local thread coordinates `(threadIdx.x, threadIdx.y)` of pixel `(8, 1)`. (Optional in the lab: add `{9, 2}` to `study_coverage.cpp` and rerun `-Study coverage`.)",
     "hint": "With `4 × 2` blocks, divide pixel coordinates by block dimensions (integer division) to get block coordinates, and take the remainder (`%`) to get local thread coordinates.",
     "check": "Three blocks launch `24` threads to cover `18` pixels, leaving `6` out-of-bounds threads. Pixel `(8, 1)` sits at flat index `17`, handled by block `(2, 0)` and local thread `(0, 1)`."
   },
@@ -41,7 +41,7 @@ window.LESSON_CHALLENGES = {
     "check": "Median frame time is `6 ms`, and total elapsed time is `100 ms`, giving `120 FPS`. The GPU kernel is only `3 ms` of that `34 ms` hitch, so GPU kernel timing alone cannot explain the other `31 ms`."
   },
   "1/3": {
-    "prompt": "Adapt the binary reduction tree to compute the maximum of `[−4, −9, −2, −8, −5]`. Sketch each round by hand (or try it in a scratch copy of `balanced`), then check what happens if you pad the input up to 8 elements using `0`.",
+    "prompt": "Adapt the binary reduction tree to compute the maximum of `[−4, −9, −2, −8, −5]`. Sketch each round by hand, then check what happens if you pad the input up to 8 elements using `0`.",
     "hint": "Either pass an unpaired element straight up to the next round, or pad with a value smaller than any legal input (such as `-INFINITY` or `INT_MIN`). Each internal node keeps the larger of its two inputs.",
     "check": "Without zero padding, round 1 produces `−4, −2, −5`, round 2 produces `−2, −5`, and round 3 returns `−2`. Padding with `0` breaks the max reduction and returns a wrong answer of `0`."
   },
@@ -56,7 +56,7 @@ window.LESSON_CHALLENGES = {
     "check": "The cosine score rows are `[1, 1, 0]` and `[0, 0, 1]`, giving winners row `0` and row `2`. Notice that an exact score tie can flip the predicted digit label depending on tie-breaking if the two tied rows have different labels."
   },
   "2/1": {
-    "prompt": "Enter dimensions `2, 3, 6, 3` in the matrix-chain explorer (representing matrices of shape `2×3`, `3×6`, and `6×3`). For both `(AB)C` and `A(BC)`, compute the scalar multiplications and the number of elements in the intermediate matrix. Does minimizing multiplies break the tie? Decide which order you’d pick and why, then check the explorer.",
+    "prompt": "Given matrix-chain dimensions `[2, 3, 6, 3]` (matrices of shape `2×3`, `3×6`, and `6×3`), compute the scalar multiplications and the number of elements in the intermediate matrix for both `(AB)C` and `A(BC)`. Does minimizing multiplications break the tie? Decide which order you’d pick and why.",
     "hint": "Write down the intermediate shape for each order, add the multiplies for both steps, and count how many floats the intermediate matrix has to store.",
     "check": "Both orders cost `72` scalar multiplications, while `AB` has `12` intermediate entries and `BC` has only `9`. Smaller intermediate storage breaks the arithmetic tie, though you’d still need real timings to claim one runs faster."
   },
@@ -156,9 +156,9 @@ window.LESSON_CHALLENGES = {
     "check": "The cell divergences are `+3`, `−2`, and `−1`, summing to `0` because every interior face velocity cancels between its two neighboring cells. Adding a constant `7` to every pressure leaves all pressure differences `(p_right − p_left)` identical, so the velocity correction doesn’t change at all."
   },
   "5/4": {
-    "prompt": "Run `python -B labs/flow/vortex_refinement.py --sizes 24 48 --nu 0.2 --time 0.5`. Before looking at the first output line, predict the exact analytic amplitude ratio and energy ratio, and explain why they match the earlier run that used a different viscosity (`ν = 0.1`, `t = 1.0`).",
+    "prompt": "For a 2D Taylor–Green vortex with viscosity `ν = 0.2` at time `t = 0.5`, compute the exact analytic amplitude ratio (`exp(−2νt)`) and energy ratio (`exp(−4νt)`), and explain why they match a run using a different viscosity and time (`ν = 0.1`, `t = 1.0`). (Optional in the lab: confirm against `python -B labs/flow/vortex_refinement.py --sizes 24 48 --nu 0.2 --time 0.5`.)",
     "hint": "Both analytic decay formulas depend on the product `νt` inside the exponent. Numerical RMS errors depend on grid spacing and time step separately.",
-    "check": "Both runs have the same product `νt = 0.1`, so the analytic amplitude ratio is `exp(−0.2) ≈ 0.81873` and the analytic energy ratio is `exp(−0.4) ≈ 0.67032`—matching the script’s printed header."
+    "check": "Both runs have the same product `νt = 0.1`, so the analytic amplitude ratio is `exp(−0.2) ≈ 0.81873` and the analytic energy ratio is `exp(−0.4) ≈ 0.67032`."
   },
   "6/0": {
     "prompt": "A compressed cloth edge has endpoints at `x = 0` and `x = 1`, rest length `2`, and equal inverse masses. Compute the new endpoint positions after one full undamped distance correction. Then recompute the positions if the right endpoint (`x = 1`) is pinned.",
