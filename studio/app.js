@@ -138,15 +138,11 @@ const pre = t => `<pre tabindex="0"><code>${esc(t)}</code></pre>`;
 const crumb = (href, label, rest) => `<div class="bread">${link(href, label)} &nbsp;/&nbsp; ${esc(rest)}</div>`;
 const h = (k, t, desc) => `<p class="kicker">${esc(k)}</p><h1>${esc(t)}</h1><p class="lede">${esc(desc)}</p>`;
 
-function formatTime(minutes) {
-  const hours = Math.floor(minutes / 60), remaining = minutes % 60;
-  return [hours && `${hours} h`, remaining && `${remaining} min`].filter(Boolean).join(" ");
-}
-
 function courseRow(d) {
   const completed = Boolean(rec(d).done), started = (rec(d).steps || []).length;
   const status = completed ? "✓ Complete" : started ? `${started}/${d.steps.length} steps` : "";
-  return `<a class="daylink ${d.scene ? "studio-row" : ""} ${completed ? "is-done" : ""}" href="${route(d)}"><b class="meta">${esc(shortTitle(d))}</b><span>${esc(d.title)}${window.PUBLICATION_BRIEFS[d.id] ? ' <em class="portfolio-marker">Portfolio milestone</em>' : ""}</span><small>${status ? esc(status) + " · " : ""}${d.id === "0/0" ? "Self-paced" : d.minutes + " min"} &rarr;</small></a>`;
+  const dial = window.EffortDial ? window.EffortDial.render(d.minutes) : "";
+  return `<a class="daylink ${d.scene ? "studio-row" : ""} ${completed ? "is-done" : ""}" href="${route(d)}"><b class="meta">${esc(shortTitle(d))}</b><span>${esc(d.title)}${window.PUBLICATION_BRIEFS[d.id] ? ' <em class="portfolio-marker">Portfolio milestone</em>' : ""}</span><small>${status ? `<span>${esc(status)}</span>` : ""}${dial}<span aria-hidden="true">&rarr;</span></small></a>`;
 }
 
 function overview() {
@@ -350,9 +346,9 @@ function course() {
   const d = next(), count = done();
   const rawWeek = location.hash.split("/")[1];
   const openWeek = /^[0-8]$/.test(rawWeek || "") ? Number(rawWeek) : d.wi;
-  root.innerHTML = h("Syllabus", "Course map", "Work through the sessions in order from top to bottom. Time estimates are flexible study budgets—move on whenever you understand the concept, your checks pass, and you've saved your notes.") +
-  `<section class="panel tint map-resume"><div><p class="kicker">${count === days.length ? "Course complete" : "Up next"}</p><h2>${esc(d.title)}</h2><p class="small">${esc(title(d))} · ${d.id === "0/0" ? "Self-paced" : d.minutes + " min"}</p></div><a class="btn" href="${route(d)}">${count === days.length ? "Revisit the capstone" : count || Object.keys(state.records).length ? "Continue learning" : "Begin the on-ramp"} &rarr;</a></section>
-  <p class="small dim" style="margin-top:.85rem">${days.length} sessions · ~${formatTime(days.reduce((n, item) => n + item.minutes, 0))} total · ${count} completed</p><div class="section">${weeks.map((w, wi) => {
+  root.innerHTML = h("Syllabus", "Course map", "Work through the sessions in order from top to bottom. Clock dials show relative session length—move on whenever you understand the concept, your checks pass, and you've saved your notes.") +
+  `<section class="panel tint map-resume"><div><p class="kicker">${count === days.length ? "Course complete" : "Up next"}</p><h2>${esc(d.title)}</h2><p class="small map-resume-meta">${esc(title(d))} · ${window.EffortDial ? window.EffortDial.render(d.minutes, {showLabel: true}) : ""}</p></div><a class="btn" href="${route(d)}">${count === days.length ? "Revisit the capstone" : count || Object.keys(state.records).length ? "Continue learning" : "Begin the on-ramp"} &rarr;</a></section>
+  <p class="small dim" style="margin-top:.85rem">${days.length} sessions · ${count} completed</p><div class="section">${weeks.map((w, wi) => {
     const part = days.filter(item => item.wi === wi), path = WEEK_PATH[wi];
     const weekDone = part.filter(item => rec(item).done).length;
     return `<details class="week" ${wi === openWeek ? "open" : ""}><summary><span class="meta">${wi ? "Week " + wi : "On-ramp"}</span><span class="week-title">${esc(w.title)}</span><span class="week-count">${weekDone}/${part.length} done</span></summary><p>${esc(w.focus)}</p>

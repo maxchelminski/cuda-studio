@@ -1079,10 +1079,74 @@ details.week > p {
 }
 
 .daylink small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   text-align: right;
   color: var(--muted);
   font-size: 0.84rem;
   white-space: nowrap;
+}
+
+/* Abstract relative session-length clock dial */
+.effort-dial {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  vertical-align: middle;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1;
+}
+
+.effort-dial-svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  display: block;
+}
+
+.effort-dial-ring {
+  fill: var(--surface-soft);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+
+.effort-dial-wedge {
+  fill: var(--accent);
+  fill-opacity: 0.28;
+}
+
+.effort-dial-tick {
+  stroke: var(--muted);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.effort-dial-hand {
+  stroke: var(--accent);
+  stroke-width: 1.85;
+  stroke-linecap: round;
+}
+
+.effort-dial-pivot {
+  fill: var(--accent);
+}
+
+.effort-dial-label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.map-resume-meta,
+.pub-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .dim {

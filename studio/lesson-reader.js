@@ -1,3 +1,32 @@
+// Abstract relative-length clock dial (single source of truth across lessons, course map, and portfolio).
+window.EffortDial = (() => {
+  "use strict";
+  function tier(minutes) {
+    const m = Number(minutes) || 60;
+    if (m <= 50) return "Short";
+    if (m <= 80) return "Light";
+    if (m <= 130) return "Moderate";
+    if (m <= 195) return "Standard";
+    if (m <= 215) return "Long";
+    return "Deep";
+  }
+  function render(minutes, {showLabel = false} = {}) {
+    const m = Number(minutes) || 60;
+    const frac = Math.max(0.14, Math.min(0.92, m / 260));
+    const deg = frac * 360;
+    const rad = (deg - 90) * Math.PI / 180;
+    const ex = +(12 + 9 * Math.cos(rad)).toFixed(2);
+    const ey = +(12 + 9 * Math.sin(rad)).toFixed(2);
+    const hx = +(12 + 6.8 * Math.cos(rad)).toFixed(2);
+    const hy = +(12 + 6.8 * Math.sin(rad)).toFixed(2);
+    const largeArc = deg > 180 ? 1 : 0;
+    const label = tier(m);
+    const tip = `Relative session length: ${label}`;
+    return `<span class="effort-dial" title="${tip}" aria-label="${tip}"><svg class="effort-dial-svg" viewBox="0 0 24 24" aria-hidden="true"><circle class="effort-dial-ring" cx="12" cy="12" r="9.5"/><path class="effort-dial-wedge" d="M 12 12 L 12 3 A 9 9 0 ${largeArc} 1 ${ex} ${ey} Z"/><line class="effort-dial-tick" x1="12" y1="2.5" x2="12" y2="5"/><line class="effort-dial-hand" x1="12" y1="12" x2="${hx}" y2="${hy}"/><circle class="effort-dial-pivot" cx="12" cy="12" r="1.4"/></svg>${showLabel ? `<span class="effort-dial-label">${label}</span>` : ""}</span>`;
+  }
+  return Object.freeze({ tier, render });
+})();
+
 const LessonReader = (function() {
   "use strict";
   const guides = {...window.PRIMER_GUIDES, ...window.LESSON_GUIDES_EARLY, ...window.LESSON_GUIDES_LATE};
@@ -1524,7 +1553,7 @@ const LessonReader = (function() {
 
     return `${ui.crumb}
       <div class="reader-heading">
-        <p class="reader-meta"><span class="meta-pill">${escape(d.track)}</span><span>${d.id === "0/0" ? "Self-paced intro" : d.minutes + " min"}</span>${r.done ? '<span class="done-pill">✓ Completed</span>' : ""}</p>
+        <p class="reader-meta"><span class="meta-pill">${escape(d.track)}</span>${window.EffortDial.render(d.minutes, {showLabel: true})}${r.done ? '<span class="done-pill">✓ Completed</span>' : ""}</p>
         <h1>${escape(d.title)}</h1>
         <p class="reader-intro">${inline(guide.intro)}</p>
       </div>

@@ -35,7 +35,8 @@ const Portfolio = (() => {
   function checkpoint(d, {esc, link}) {
     const brief = window.PUBLICATION_BRIEFS[d.id];
     if (!brief) return "";
-    return `<section class="panel tint"><p class="kicker">Optional portfolio milestone · ${brief.minutes} min</p>
+    const dial = window.EffortDial ? ` · ${window.EffortDial.render(brief.minutes, {showLabel: true})}` : "";
+    return `<section class="panel tint"><p class="kicker pub-kicker">Optional portfolio milestone${dial}</p>
       <h2>${esc(brief.title)}</h2><p>${esc(brief.pitch)}</p>
       <p>${link(projectRoute(d.id), "Build this case study →")}</p></section>`;
   }
@@ -46,7 +47,10 @@ const Portfolio = (() => {
       <ul class="links">${Object.entries(window.PUBLICATION_BRIEFS).map(([id, brief]) => {
         const d = byId.get(id);
         const count = Object.keys(draft(id, rec(d).publication)).length;
-        return `<li>Week ${d.wi} · ${link(projectRoute(id), brief.title)} <small class="dim">${esc(count ? "· draft started" : "· " + brief.minutes + " min")}</small></li>`;
+        const meta = count
+          ? `<small class="dim">· draft started</small>`
+          : (window.EffortDial ? window.EffortDial.render(brief.minutes) : "");
+        return `<li>Week ${d.wi} · ${link(projectRoute(id), brief.title)} ${meta}</li>`;
       }).join("")}</ul></section>`;
   }
 
@@ -378,8 +382,9 @@ const Portfolio = (() => {
       `<li><code>${esc(item.file)}</code><span class="small dim"> — ${esc(item.how)}</span></li>`
     ).join("");
 
+    const headerDial = window.EffortDial ? ` · ${window.EffortDial.render(brief.minutes, {showLabel: true})}` : "";
     root.innerHTML = crumb("#day/" + d.id, "Week " + d.wi + " checkpoint", "Portfolio") +
-      h("Optional case study · " + brief.minutes + " min", brief.title, brief.pitch) +
+      `<p class="kicker pub-kicker">Optional case study${headerDial}</p><h1>${esc(brief.title)}</h1><p class="lede">${esc(brief.pitch)}</p>` +
       `<div class="layout section portfolio pub-layout">
         <div class="stack pub-stages">${stagesHtml}</div>
         <aside class="stack pub-rail">
