@@ -147,17 +147,17 @@ const LessonReader = (function() {
 
   function fileOpenSnippets(day, texts, existingCmd = "") {
     const combined = (texts || []).join("\n");
-    const matches = combined.match(/(?:labs[\\/][\w./\\-]+|[\w-]+\.(?:cpp|hpp|cuh?|py|sh|mtx))\b/gi) || [];
+    const matches = combined.match(/(?:labs[\\/][\w./\\-]+|[\w-]+\.(?:cpp|hpp|cuh?|py|sh))\b/gi) || [];
     const seen = new Set();
     const existingNorm = String(existingCmd || "").replace(/\//g, "\\").toLowerCase();
     const commands = [];
     for (const token of matches) {
       const resolved = resolveCourseFile(token, day);
-      if (!resolved || seen.has(resolved)) continue;
+      if (!resolved || /\.mtx$/i.test(resolved) || seen.has(resolved)) continue;
       seen.add(resolved);
       const winRel = resolved.replace(/\//g, "\\").toLowerCase();
-      // Skip if this block already has an Edit-CourseFile.ps1 command for this exact file.
-      if (existingNorm.includes("edit-coursefile.ps1") && existingNorm.includes(winRel)) continue;
+      // Skip if this block already opens or prints this exact file.
+      if ((existingNorm.includes("edit-coursefile.ps1") || existingNorm.includes("get-content")) && existingNorm.includes(winRel)) continue;
       commands.push({file: resolved.split("/").pop(), cmd: editCmd(resolved)});
     }
     if (!commands.length) return "";
