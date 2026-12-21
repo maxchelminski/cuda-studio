@@ -680,11 +680,109 @@ const LessonReader = (function() {
     if (out) out.innerHTML = s.text;
   }
 
+  // Interactive CSR explorer for Week 3 Day 1 (3x3 clickable matrix -> packed values, columns, offsets)
+  const CSR_DEFAULT_MATRIX = [[0, 4, 0], [0, 0, 0], [2, 0, 3]];
+  const CSR_TOGGLE_VALS = [[5, 4, 6], [7, 5, 8], [2, 9, 3]];
+  const CSR_X = [10, 20, 30];
+
+  function renderCsrWidget() {
+    return `<figure class="gemm-figure csr-figure" data-csr-widget>
+      <figcaption>Interactive CSR explorer · click a row to trace its slice, or click any cell to toggle a nonzero</figcaption>
+      <div class="csr-controls">
+        <div class="cosine-presets" role="group" aria-label="Select matrix row">
+          <button type="button" class="cosine-btn" data-csr-row="0" aria-pressed="false">Row 0</button>
+          <button type="button" class="cosine-btn" data-csr-row="1" aria-pressed="false">Row 1</button>
+          <button type="button" class="cosine-btn" data-csr-row="2" aria-pressed="true">Row 2</button>
+        </div>
+        <button type="button" class="sub csr-reset-btn" data-csr-reset>Reset 3×3</button>
+      </div>
+      <div class="csr-board" data-csr-board></div>
+      <div class="gemm-readout csr-readout" data-csr-readout></div>
+    </figure>`;
+  }
+
+  function updateCsrWidget(fig, matrix, activeRow) {
+    const values = [], columns = [], offsets = [0];
+    for (let r = 0; r < matrix.length; r++) {
+      for (let c = 0; c < matrix[r].length; c++) {
+        if (matrix[r][c] !== 0) {
+          values.push(matrix[r][c]);
+          columns.push(c);
+        }
+      }
+      offsets.push(values.length);
+    }
+    const start = offsets[activeRow];
+    const end = offsets[activeRow + 1];
+
+    for (const btn of fig.querySelectorAll("[data-csr-row]")) {
+      const r = Number(btn.dataset.csrRow);
+      const empty = offsets[r] === offsets[r + 1];
+      btn.textContent = empty ? `Row ${r} (empty)` : `Row ${r}`;
+      btn.setAttribute("aria-pressed", String(r === activeRow));
+    }
+
+    const matRows = matrix.map((row, r) => `<tr>
+      <th scope="row" class="${r === activeRow ? "is-active-row" : ""}">Row ${r}</th>
+      ${row.map((v, c) => `<td class="${r === activeRow ? "is-active-row" : ""}"><button type="button" class="csr-cell ${v !== 0 ? "is-nz" : "is-zero"} ${r === activeRow && v !== 0 ? "is-hit" : ""}" data-csr-cell data-r="${r}" data-c="${c}" title="Click to toggle cell (${r}, ${c})">${v}</button></td>`).join("")}
+    </tr>`).join("");
+
+    const valCells = values.length
+      ? values.map((v, i) => `<span class="csr-slot ${i >= start && i < end ? "is-hit" : ""}"><em>${i}</em><b>${v}</b></span>`).join("")
+      : `<span class="small dim">(all zeros — no entries stored)</span>`;
+    const colCells = columns.length
+      ? columns.map((c, i) => `<span class="csr-slot ${i >= start && i < end ? "is-hit" : ""}"><em>${i}</em><b>${c}</b></span>`).join("")
+      : `<span class="small dim">(empty)</span>`;
+    const offCells = offsets.map((o, i) => {
+      const isStart = i === activeRow;
+      const isEnd = i === activeRow + 1;
+      const tag = isStart && isEnd ? "start/end" : isStart ? "start" : isEnd ? "end" : (i === matrix.length ? "total" : `r${i}`);
+      return `<span class="csr-slot ${isStart || isEnd ? "is-off-hit" : ""}"><em>${tag}</em><b>${o}</b></span>`;
+    }).join("");
+
+    const board = fig.querySelector("[data-csr-board]");
+    if (board) {
+      board.innerHTML = `<div class="csr-matrix-pane">
+        <div class="csr-pane-title">Original 3×3 matrix <span class="small dim">(click any cell)</span></div>
+        <table class="csr-mat-table">
+          <thead><tr><th></th><th>Col 0</th><th>Col 1</th><th>Col 2</th></tr></thead>
+          <tbody>${matRows}</tbody>
+        </table>
+      </div>
+      <div class="csr-arrays-pane">
+        <div class="csr-pane-title">Packed CSR arrays <span class="small dim">(zeros stripped)</span></div>
+        <div class="csr-arr-row"><span class="csr-arr-name"><code>offsets</code></span><div class="csr-arr-slots">${offCells}</div></div>
+        <div class="csr-arr-row"><span class="csr-arr-name"><code>values</code></span><div class="csr-arr-slots">${valCells}</div></div>
+        <div class="csr-arr-row"><span class="csr-arr-name"><code>columns</code></span><div class="csr-arr-slots">${colCells}</div></div>
+      </div>`;
+    }
+
+    const readout = fig.querySelector("[data-csr-readout]");
+    if (readout) {
+      if (start === end) {
+        readout.innerHTML = `<div><strong>Row ${activeRow} slice:</strong> <code>for (int i = ${start}; i &lt; ${end}; ++i)</code> → <strong>0 iterations</strong> (start equals end, so Row ${activeRow} owns no slots in <code>values</code>/<code>columns</code>).</div>
+          <div><strong>Product with <code>x = [${CSR_X.join(", ")}]</code>:</strong> <code>y[${activeRow}] = 0</code>. Try clicking a <code>0</code> in Row ${activeRow} to watch <code>offsets</code> shift live!</div>`;
+      } else {
+        const terms = [];
+        let sum = 0;
+        for (let i = start; i < end; i++) {
+          const v = values[i], c = columns[i], xv = CSR_X[c];
+          sum += v * xv;
+          terms.push(`${v} × x[${c}] (${v}×${xv})`);
+        }
+        const indices = Array.from({length: end - start}, (_, k) => start + k).join(", ");
+        readout.innerHTML = `<div><strong>Row ${activeRow} slice:</strong> <code>for (int i = ${start}; i &lt; ${end}; ++i)</code> → reads packed position${end - start === 1 ? "" : "s"} <code>${indices}</code> in <code>values</code> &amp; <code>columns</code>.</div>
+          <div><strong>Product with <code>x = [${CSR_X.join(", ")}]</code>:</strong> ${terms.join(" + ")} = <strong>${sum}</strong>.</div>`;
+      }
+    }
+  }
+
   function renderDiagram(spec) {
     if (!spec) return "";
     if (spec.widget === "gemm-shapes") return renderGemmWidget();
     if (spec.widget === "edge-tile") return renderEdgeTileWidget();
     if (spec.widget === "register-reuse") return renderRegisterReuseWidget();
+    if (spec.widget === "csr-explorer") return renderCsrWidget();
     const cap = spec.caption ? `<div class="diagram-caption">${inline(spec.caption)}</div>` : "";
     const note = spec.note ? `<p class="diagram-note">${inline(spec.note)}</p>` : "";
     if (spec.svg && SVG_DIAGRAMS[spec.svg]) {
@@ -2072,6 +2170,34 @@ const LessonReader = (function() {
       for (const btn of fig.querySelectorAll("[data-rr-step]")) btn.onclick = () => {
         updateRegisterReuseWidget(fig, Number(btn.dataset.rrStep));
       };
+    }
+
+    for (const fig of root.querySelectorAll("[data-csr-widget]")) {
+      let matrix = CSR_DEFAULT_MATRIX.map(r => r.slice());
+      let activeRow = 2;
+      const sync = () => updateCsrWidget(fig, matrix, activeRow);
+      sync();
+      fig.addEventListener("click", e => {
+        const rowBtn = e.target.closest("[data-csr-row]");
+        if (rowBtn) {
+          activeRow = Number(rowBtn.dataset.csrRow);
+          sync();
+          return;
+        }
+        const cellBtn = e.target.closest("[data-csr-cell]");
+        if (cellBtn) {
+          const r = Number(cellBtn.dataset.r), c = Number(cellBtn.dataset.c);
+          matrix[r][c] = matrix[r][c] === 0 ? CSR_TOGGLE_VALS[r][c] : 0;
+          activeRow = r;
+          sync();
+          return;
+        }
+        if (e.target.closest("[data-csr-reset]")) {
+          matrix = CSR_DEFAULT_MATRIX.map(r => r.slice());
+          activeRow = 2;
+          sync();
+        }
+      });
     }
 
     for (const fig of root.querySelectorAll("[data-gemm-widget]")) {

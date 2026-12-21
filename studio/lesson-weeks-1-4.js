@@ -335,21 +335,12 @@
     "3/0": {
       intro: "In a social network, each person is connected to only a handful of others. Storing a dense matrix wastes space on millions of zeros for pairs who never met. Today you will pack only the nonzero friendships into CSR format and verify every person’s degree from that compact representation.",
       sections: [
-        tablesSection("Locate any row with two CSR offsets", [
-          {
-            caption: "Row offsets",
-            headers: ["Row", "0", "1", "2", "end"],
-            rows: [[{text: "offset", head: true}, "0", "1", "1", "3"]]
-          },
-          {
-            caption: "Non-zero entries",
-            headers: ["Position", "0", "1", "2"],
-            rows: [
-              [{text: "column", head: true}, "1", "0", "2"],
-              [{text: "value", head: true}, "4", "2", "3"]
-            ]
-          }
-        ], "Compressed Sparse Row (CSR) format stores a matrix in three flat arrays: `values` holds the nonzero entries row by row, `columns` records which column (and thus which input element) each nonzero multiplies, and `offsets` marks where each row starts inside those arrays — plus one extra entry at the end giving the total nonzero count.", "Take the 3 × 3 matrix `[[0, 4, 0], [0, 0, 0], [2, 0, 3]]`: its arrays are `values = [4, 2, 3]`, `columns = [1, 0, 2]`, and `offsets = [0, 1, 1, 3]`. Because row 1 starts at position 1 and ends at position 1, it is empty. Multiplying by input `[10, 20, 30]`, row 2 reads positions 1 and 2 to compute `2 × 10 + 3 × 30 = 110`."),
+        {...diagramSection("Locate any row with two CSR offsets", {widget: "csr-explorer", afterBody: true},
+          "**1. Throw away the zeros first.** Compressed Sparse Row (CSR) format packs *only* the nonzero entries of a matrix into two flat arrays: `values` holds the nonzero numbers row by row, and `columns` records which 0-based column each nonzero came from. For the 3 × 3 matrix with Row 0 = `[0, 4, 0]`, Row 1 = `[0, 0, 0]`, and Row 2 = `[2, 0, 3]`, there are only 3 nonzeros, so `values = [4, 2, 3]` and `columns = [1, 0, 2]` (packed into positions `0, 1, 2`).",
+          "**2. Mark where each row starts inside `values`/`columns` (not the 3 × 3 grid).** Because the zeros are gone, we add a third array `offsets` (length `rows + 1`) holding **positions inside `values`/`columns`**. Walk down the rows counting how many nonzeros came before each row: Row 0 starts at `0` and has `1` nonzero, so Row 1 starts at `0 + 1 = 1`. Row 1 has `0` nonzeros, so Row 2 *still* starts at `1 + 0 = 1`. Row 2 has `2` nonzeros (positions `1` and `2`), and a final sentinel `1 + 2 = 3` marks the end — giving `offsets = [0, 1, 1, 3]`."
+        ), after: [
+          "**3. Read any row `r` with one loop:** `for (int i = offsets[r]; i < offsets[r + 1]; ++i)`. For Row 1, `offsets[1] = 1` and `offsets[2] = 1`, so `for (i = 1; i < 1; ++i)` runs **0 times** — that is how CSR represents an empty row without storing any zeros. Try clicking **Row 0 / Row 1 / Row 2** above, or click any cell in Row 1 to add a nonzero and watch `offsets` shift live from `[0, 1, 1, 3]` to `[0, 1, 2, 4]`."
+        ]},
         section("Compute graph degrees with a matrix–vector product", "Put a `1` at matrix entry `(i, j)` whenever person `i` and person `j` share a friendship. Multiplying that adjacency matrix by an all-ones vector sums each row, giving each person’s degree (number of friends). The bundled karate-club `.mtx` file lists each undirected friendship once, and the loader mirrors both directions `(i, j)` and `(j, i)` when building CSR — so the sum of all degrees equals twice the number of stored edges.")
       ],
       practice: [
