@@ -160,6 +160,7 @@ window.AIChecker = (() => {
       "- Judge only technical accuracy and completeness against the prompt and lesson context.",
       "- If the student's answer is correct and covers what was asked, give a 1–2 sentence confirmation.",
       "- If anything is wrong, unclear, or missing, state clearly what is off and what should be correct in 2–4 short sentences.",
+      "- When checking a step note, grade completeness against the Full note guidance (not extra background checks from the step instructions that the note guidance did not ask to record).",
       "- For open-ended lab measurements (timings, file paths, hardware-specific counts), check that the numbers, units, and reasoning are self-consistent rather than demanding one machine's exact milliseconds."
     ].join("\n");
 

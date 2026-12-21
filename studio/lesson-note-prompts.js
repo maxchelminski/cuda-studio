@@ -293,9 +293,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "karate.mtx header: \nExpanded CSR nnz & degree sum: \nDegree min / median / max: "
     },
     2: {
-      prompt: "Confirm your independent PowerShell degree tally matches `y[0]`.",
-      guidance: "Record `y[0]` from `compute_lab.exe` alongside the PowerShell count of lines mentioning vertex 1.",
-      template: "compute_lab y[0]:  | PowerShell vertex-1 count: "
+      prompt: "Confirm your independent PowerShell degree tally matches `y[0]` and the club totals.",
+      guidance: "Record `y[0]` from `compute_lab.exe` alongside the PowerShell `Vertex 1 degree`, plus the club-wide `Count` (34), `Sum` (156), `Minimum`, and `Maximum` degrees.",
+      template: "compute_lab y[0]:  | PowerShell Vertex 1 degree: \nClub totals — Count:  | Sum:  | Min:  | Max: "
     },
     3: {
       prompt: "Build the dense vs. CSR byte-storage table for the 34 × 34 karate graph.",
