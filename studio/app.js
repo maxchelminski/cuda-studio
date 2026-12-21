@@ -449,6 +449,8 @@ function dayView(d) {
     change(d, {done: complete ? Date.now() : 0, review: 0, lastReview: 0, nextReview: 0});
     e.target.className = complete ? "sub" : "";
     e.target.textContent = complete ? "✓ Completed · click to reopen" : "Mark session complete";
+    const homeBtn = root.querySelector("#finish-home-btn");
+    if (homeBtn) homeBtn.hidden = !complete;
     notice(complete ? "Marked complete! Your first dynamic review unlocks tomorrow." : "Session reopened.");
   };
 }

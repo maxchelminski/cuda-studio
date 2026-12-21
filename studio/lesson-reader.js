@@ -1740,6 +1740,7 @@ const LessonReader = (function() {
           ${ui.portfolio}${ui.handoff}
           <div class="finish-complete-bar">
             <button type="button" id="complete" class="${r.done ? "sub" : ""}">${r.done ? "✓ Completed · click to reopen" : "Mark session complete"}</button>
+            <a class="btn finish-home-btn" id="finish-home-btn" href="#studio"${r.done ? "" : " hidden"}>Back to home</a>
           </div>
           ${ui.sequence}
         </div>
