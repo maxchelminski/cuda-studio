@@ -395,14 +395,14 @@
       ],
       practice: [
         step("Compare active lanes on an uneven 4-row graph", "Suppose four rows have 1, 2, 4, and 65 nonzeros. Compare one thread per row against one 32-lane warp per row. For the 65-entry row under the warp mapping, write down each stride-32 pass through the row and note how many of the 32 lanes actually have an entry to process on that pass. Then find the largest number of multiply-adds any single thread must do sequentially under each mapping (count only the input-product loop here; we will account for combining partial sums across lanes separately)."),
-        {...step("Trace `spmv_warp` from input reads to the final write", "Open `labs/compute/solutions.cuh` and find `spmv_warp` (with `baseline::spmv` near the top of the same file):", edit("labs/compute/solutions.cuh")), afterList: [
+        {...step("Trace `spmv_warp` from input reads to the final write", "Open `labs/compute/solutions.cuh` and jump to `spmv_warp` (lines 55–68; `baseline::spmv` is at lines 13–22):", edit("labs/compute/solutions.cuh")), afterList: [
           "**Trace the input reads:** Assuming our 65-entry row begins at CSR offset 0, list the exact CSR entry indices read by lanes 0, 1, and 31.",
-          {text: "**Locate three key pieces in `spmv_warp`:**", items: [
+          {text: "**Locate three key pieces in `spmv_warp` (lines 55–68):**", items: [
             "The warp-shuffle code that sums partial results across lanes.",
             "Which lane writes the finished value to `y`.",
             "The bounds guard that handles a warp assigned past the last matrix row."
           ]},
-          "**Compare with scalar SpMV:** Look at `baseline::spmv` in the same file to see who performs those same additions when each thread owns a full row."
+          "**Compare with scalar SpMV:** Check `baseline::spmv` (lines 13–22) in the same file to see who performs those same additions when each thread owns a full row."
         ]},
         step("Benchmark scalar vs. warp SpMV across two matrices", "Run the PowerShell loop below once to test both `karate.mtx` and `bcsstk14.mtx` at 1, 16, and 256 RHS vectors. Record the `scalar CSR` and `warp per row` median times alongside each matrix’s `nnz` and `row nnz min/median/max`. Remember that file parsing, CSR construction, and upload happen before these GPU kernel timers.", lines("foreach ($matrix in 'karate','bcsstk14') {","    foreach ($rhs in 1,16,256) {","        .\\build\\compute\\Release\\compute_lab.exe spmv \"labs/compute/data/$matrix.mtx\" $rhs","        if ($LASTEXITCODE) { throw 'SpMV check failed' }","    }","}"), "Each timing line’s median (in milliseconds) covers all RHS vectors in that run. Under each kernel, the harness divides every row’s numerical error by its local tolerance and prints the largest ratio as `worst row error / local allowance` (anything above `1.0` fails). Record that worst ratio and its `(RHS, row)` location next to each time."),
         guided("Optional: implement an 8-lane subwarp SpMV", "Keep the CSR input and expected outputs identical, and redesign `student_spmv` so groups of 8 lanes cooperate on one `(row, RHS)` output instead of 1 lane or 32 lanes. Sketch a 32-lane warp on paper, mark which four groups work on different outputs simultaneously, and trace what happens in a partly full final block.", [
