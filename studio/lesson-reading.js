@@ -112,7 +112,7 @@
       assigned(0, "Read only the 1-paragraph Abstract to see what the 34-node karate-club network represents—skip the rest of the paper.")
     ),
     "3/1": plan(
-      assigned(1, "Open the PDF and Ctrl+F `CSR (scalar)` and `CSR (vector)` (Section 3.3). Compare the two short ~10-line kernels to see how 1 thread per row differs from 1 warp (32 threads) per row, then stop."),
+      assigned(1, "Open the PDF to Section 4.3 (`CSR kernel`, pages 15–17). Compare Figure 20 (`spmv_csr_scalar_kernel`, page 16 — 1 thread per row) with Figure 22 (`spmv_csr_vector_kernel`, page 17 — 1 warp of 32 threads per row) and the short paragraph right below Figure 22 on thread divergence vs. short rows, then stop."),
       assigned(0, "Check only the top metadata table on the SuiteSparse page (rows, columns, stored nonzeros, and `Symmetric: yes`) so you can compare stored triangles vs. full symmetric nonzeros.")
     ),
     "3/2": plan(
@@ -122,7 +122,7 @@
       assigned(1, "Open the PDF to slides 8–12 (`Reduction #1` and `Reduction #2`) to see how threads combine partial sums in shared memory before writing one result per block, then stop.")
     ),
     "3/4": plan(
-      assigned(2, "Open the PDF and Ctrl+F `CSR` in the Results/Discussion section (Section 4) to see one real example of how row-length skew affects scalar vs. vector CSR.")
+      assigned(2, "Open the PDF to Section 5.2.1 (`Unstructured Matrices — Single Precision`, pages 24–26) and check Figure 31 (page 25) plus the `CSR (vector)` paragraph on page 26 comparing long-row matrices (≥50 nonzeros/row) against short-row ones (`Epidemiology` and `Webbase`, <4 nonzeros/row). Then read the 1-paragraph CSR recap in Section 6.1 (page 29) and stop.")
     ),
 
     "4/0": plan(
