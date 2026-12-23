@@ -409,11 +409,24 @@
           "**2. High RHS on `bcsstk14.mtx` lets scalar tie or edge ahead:** At **256 RHS** (`462,336` outputs), scalar launches 3,612 blocks and saturates every SM. Meanwhile, `bcsstk14`’s CSR arrays take only ~508 KB total — small enough to stay hot in a modern GPU’s **L1/L2 cache** across all 256 RHS vectors (unlike Bell & Garland’s uncached 2008 GPU, where uncoalesced scalar reads paid full DRAM latency).",
           "**3. Pass-2 tail waste + warp-shuffle tax:** Because `bcsstk14`’s rows cluster tightly around median **37** (max 48), scalar warps see minimal divergence, while a 32-lane warp fills pass 1 (`32/32`) and then leaves ~27 of 32 lanes idle on pass 2 (`~5` leftover entries) plus pays 5 `__shfl_down_sync` reduction steps per output. Full 32-lane warps pull decisively ahead on larger DRAM-bound or heavily skewed matrices (hundreds+ nonzeros per row) — and this pass-2 waste is exactly why Step 4 tests an **8-lane subwarp**."
         ]}},
-        {...guided("Optional: implement an 8-lane subwarp SpMV", "Right now, `student_spmv` assigns **1 thread** to each output `y[index]` (just like `scalar CSR`), while `spmv_warp` assigns **32 threads** to each output. In this optional step, you will put `student_spmv` in the middle: **8 threads cooperate on each output `y[index]`**, so multiple independent outputs sit side by side inside every 32-lane warp.", [
+        {...guided("Optional: implement an 8-lane subwarp SpMV", "Redesign `student_spmv` so **each 8-lane subwarp** computes **its own** complete `(row, RHS)` output — halfway between 1 thread per output (`scalar CSR`) and 32 threads per output (`spmv_warp`). Inside a 32-lane hardware warp, lanes `0–7` cooperate on output `0`, lanes `8–15` on output `1`, lanes `16–23` on output `2`, and lanes `24–31` on output `3` (where `row = index % rows` and `rhs = index / rows`). Watch the partial tail case (such as a 5-row, 1-RHS matrix): Hardware Warp 0 handles outputs `0–3`, while Hardware Warp 1 has valid work in lanes `0–7` (output `4`) and out-of-bounds lanes `8–31` inside the *same* 32-lane warp.", [
           {...step("Edit `student_spmv` in `learner.cuh`", "Open `labs/compute/learner.cuh` and find `student_spmv` (line 44 in the starter file; lower if you edited `student_gemm`). Walk through the 11-line starter from top to bottom:", edit(learner)), afterList: [
-            "**Compute this thread’s output (`index`) and worker number (`lane`):** Replace `const int index = blockIdx.x * blockDim.x + threadIdx.x;` with three `const int` variables: `tid = blockIdx.x * blockDim.x + threadIdx.x` (global thread ID), `index = tid / 8` (which output `y[index]` this 8-thread group computes — threads `0..7` get `0`, `8..15` get `1`, etc.), and `lane = tid % 8` (which worker `0..7` this thread is inside its group).",
-            "**Guard the CSR loop without returning early:** Delete `if (index >= rows * copies) return;`. Declare `float sum = 0;` *before* checking bounds, then wrap `row`, `base`, and the `for` loop inside `if (index < rows * copies) { ... }`. Inside the `for` loop, start at `p = offsets[row] + lane` and step by `p += 8` so the 8 lanes split that row’s entries.",
-            "**Combine the 8 partial sums right after that `if` block:** Each lane now holds part of the row’s total in `sum`. Add a 3-step loop (`for (int delta = 4; delta > 0; delta /= 2)`) calling `sum += __shfl_down_sync(0xffffffffu, sum, delta);` — each step adds `sum` from `delta` lanes higher (`delta = 4` pairs lanes `0–3` with `4–7`, `delta = 2` folds into `0–1`, and `delta = 1` puts the full 8-lane sum in `lane == 0`). Keeping all 32 warp lanes out of an early `return` ensures every lane safely reaches `__shfl_down_sync` even on a partial final warp.",
+            {text: "**Compute this thread’s output (`index`) and subwarp lane (`lane`):** Replace `const int index = blockIdx.x * blockDim.x + threadIdx.x;` with three `const int` lines:", items: [
+              "`tid = blockIdx.x * blockDim.x + threadIdx.x` (global thread ID).",
+              "`index = tid / 8` (which output `y[index]` this 8-lane subwarp computes — threads `0..7` get `0`, `8..15` get `1`, etc.).",
+              "`lane = tid % 8` (which worker `0..7` this thread is inside its subwarp)."
+            ]},
+            {text: "**Guard the CSR loop without returning early:**", items: [
+              "Delete `if (index >= rows * copies) return;`.",
+              "Declare `float sum = 0;` *above* the bounds check.",
+              "Wrap `row`, `base`, and the `for` loop inside `if (index < rows * copies) { ... }`.",
+              "Inside the `for` loop, start at `p = offsets[row] + lane` and step by `p += 8` so the 8 lanes split that row’s entries."
+            ]},
+            {text: "**Reduce the 8 partial sums right after that `if` block:**", items: [
+              "Add `for (int delta = 4; delta > 0; delta /= 2)` calling `sum += __shfl_down_sync(0xffffffffu, sum, delta);`.",
+              "`delta = 4` pairs lanes `0–3` with `4–7`, `delta = 2` folds into `0–1`, and `delta = 1` leaves the full 8-lane sum in `lane == 0`.",
+              "Skipping an early `return` keeps all 32 warp lanes alive for `__shfl_down_sync` on a partial final warp."
+            ]},
             "**Write once from lane 0:** Replace `y[index] = sum;` with `if (index < rows * copies && lane == 0) y[index] = sum;`, then save `learner.cuh`."
           ]},
           {...step("Update the launch grid in `other_labs.cuh` and rebuild", "Open `labs/compute/other_labs.cuh` (lines 35–37 and line 57):", lines(edit("labs/compute/other_labs.cuh"),rebuild)), afterList: [
