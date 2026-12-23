@@ -81,7 +81,7 @@
           actions: [
             {
               title: "Open 01_frames.cpp in your editor",
-              body: ["Run this command in Course PowerShell to open `01_frames.cpp` in VS Code (add `-Editor Notepad++` if you want Notepad++). Find the `// STUDENT` comment inside `fps()`."],
+              body: ["Run this command in Course PowerShell to open `01_frames.cpp` in VS Code (add `-Editor Notepad++` if you want Notepad++). Find the `// STUDENT` comment inside `fps()` (lines 8–11)."],
               command: edit("01_frames.cpp")
             },
             {
@@ -91,7 +91,7 @@
             },
             {
               title: "Update the first test to 25 ms",
-              body: ["In `main()`, find `bool first = check(...);`. Change the label from `\"20 ms frame\"` to `\"25 ms frame\"`, change `fps(20.0f)` to `fps(25.0f)`, and replace `50.0f` with the FPS you calculated for 25 ms (written as a float, e.g., `40.0f`).", "Save and rerun. Copy the passing 25 ms output line into your notes under Check & Save."]
+              body: ["In `main()` (line 15), find `bool first = check(...);`. Change the label from `\"20 ms frame\"` to `\"25 ms frame\"`, change `fps(20.0f)` to `fps(25.0f)`, and replace `50.0f` with the FPS you calculated for 25 ms (written as a float, e.g., `40.0f`).", "Save and rerun. Copy the passing 25 ms output line into your notes under Check & Save."]
             }
           ]
         },
@@ -173,7 +173,7 @@
         },
         {
           title: "Implement count_over()",
-          body: ["Open `02_loop.cpp` using the command below. Inside `count_over`, replace `return 0;` with a loop that initializes an integer counter to 0 before the loop, increments it (`++count;`) whenever `sample > budget`, and returns it after the loop."],
+          body: ["Open `02_loop.cpp` using the command below. Inside `count_over` (lines 12–15), replace `return 0;` with a loop that initializes an integer counter to 0 before the loop, increments it (`++count;`) whenever `sample > budget`, and returns it after the loop."],
           command: edit("02_loop.cpp"),
           actions: [{
             title: "Save and rerun Exercise 2",
@@ -184,7 +184,7 @@
         {
           title: "Add a multi-tie test and test > vs. >=",
           body: [
-            "Now add a fourth test `bool d` right after `bool c` in `main()` to test a trace with *two* exact ties: `count_over({16, 17, 16, 18}, 16)`. Work out the strict expected count yourself, give the check a clear label, and update the final return line to `return a && b && c && d ? 0 : 1;`.",
+            "Now add a fourth test `bool d` right after `bool c` in `main()` (line 22) to test a trace with *two* exact ties: `count_over({16, 17, 16, 18}, 16)`. Work out the strict expected count yourself, give the check a clear label, and update the final return line to `return a && b && c && d ? 0 : 1;`.",
             "Save and run to verify all four checks pass. Then temporarily change `>` to `>=` inside `count_over()` (leaving the expected values unchanged) and rerun. Predict which checks will turn into `TRY` — you'll see both `exact tie` (`b`) and your new two-tie check (`d`) catch the off-by-one boundary error. Restore `>`, save, and rerun so all four pass."
           ],
           command: run(2)
@@ -258,12 +258,12 @@
           actions: [
             {
               title: "Fix index_of() in 03_matrix.cpp",
-              body: ["Open `03_matrix.cpp` and replace the return expression in `index_of(int row, int col, int width)` using `row`, `width`, and `col`, then save."],
+              body: ["Open `03_matrix.cpp` and replace the return expression in `index_of(int row, int col, int width)` (lines 4–7) using `row`, `width`, and `col`, then save."],
               command: edit("03_matrix.cpp")
             },
             {
               title: "Rerun and add a check for C(1,1)",
-              body: ["Run Exercise 3 to confirm the three starter checks pass. Then in `main()`, duplicate the `bool z = check(...)` line for a fourth variable (e.g., `bool w`), change the label to `\"C(1,1)\"`, change column `0` to `1` in `dot_cell(a, b, 1, 1, 3, 2)`, plug in your hand-computed value for C(1,1), and add `&& w` to the final `return` line. Save and rerun so all four lines print `PASS`."],
+              body: ["Run Exercise 3 to confirm the three starter checks pass. Then in `main()` (line 23), duplicate the `bool z = check(...)` line for a fourth variable (e.g., `bool w`), change the label to `\"C(1,1)\"`, change column `0` to `1` in `dot_cell(a, b, 1, 1, 3, 2)`, plug in your hand-computed value for C(1,1), and add `&& w` to the final `return` line. Save and rerun so all four lines print `PASS`."],
               command: run(3)
             },
             {
@@ -344,7 +344,7 @@
         },
         {
           title: "Implement scale() for n elements",
-          body: ["Open `04_buffers.cpp`. Inside `scale()`, replace the call to `copy_first(...)` with a `for` loop (`i` from `0` while `i < n`) that sets `output[i] = input[i] * factor;`."],
+          body: ["Open `04_buffers.cpp`. Inside `scale()` (lines 10–13), replace the call to `copy_first(...)` with a `for` loop (`i` from `0` while `i < n`) that sets `output[i] = input[i] * factor;`."],
           command: edit("04_buffers.cpp"),
           actions: [{
             title: "Save and rerun Exercise 4",
@@ -403,7 +403,7 @@
           {
             title: "Step B · Implement row_profile() in C++",
             body: [
-              "Open `labs/primer/ink_profile.hpp` with the command below and replace the `// STUDENT` comment inside `row_profile(...)`. You are given `pixels` (a flat row-major vector of length `width * height`), `width` (pixels per row), `height` (number of rows), `cutoff` (minimum ink value to count), and `counts` (already sized to hold `height` answers).",
+              "Open `labs/primer/ink_profile.hpp` with the command below and replace the `// STUDENT` comment inside `row_profile(...)` (lines 7–10). You are given `pixels` (a flat row-major vector of length `width * height`), `width` (pixels per row), `height` (number of rows), `cutoff` (minimum ink value to count), and `counts` (already sized to hold `height` answers).",
               "Write an outer loop over `row` (`0` to `height - 1`) and an inner loop over `col` (`0` to `width - 1`). For each row, start a fresh counter at `0`, look up the pixel at `pixels.at(row * width + col)`, add 1 if it is `>= cutoff`, and store the finished count in `counts.at(row)`."
             ],
             command: ".\\Edit-CourseFile.ps1 .\\labs\\primer\\ink_profile.hpp",
@@ -468,7 +468,7 @@
       practice: [
         {
           title: "Compute each worker's global index in 05_threads.cpp",
-          body: ["Open `05_threads.cpp` and find `int index = lane;` inside `simulate_launch`. Right now, every block reuses indices `0, 1, 2, 3` — so Block 1 overwrites Block 0's slots! Replace `lane` with an expression using `block`, `block_size`, and `lane` so every worker gets its unique 0-based global index across all blocks."],
+          body: ["Open `05_threads.cpp` and find `int index = lane;` inside `simulate_launch` (line 9). Right now, every block reuses indices `0, 1, 2, 3` — so Block 1 overwrites Block 0's slots! Replace `lane` with an expression using `block`, `block_size`, and `lane` so every worker gets its unique 0-based global index across all blocks."],
           command: edit("05_threads.cpp"),
           actions: [
             {
@@ -506,7 +506,7 @@
           actions: [
             {
               title: "Inspect add_student in first_kernel.cu",
-              body: ["Open `labs/launch/first_kernel.cu`. In `main()`, find `add_student<<<..., 256>>>` — the second number (`256`) is the number of threads per block. Now scroll up to the definition of `add_student` and read its `if` statement: which single thread is actually doing all the additions in this starter?"],
+              body: ["Open `labs/launch/first_kernel.cu`. In `main()` (line 51), find `add_student<<<..., 256>>>` — the second number (`256`) is the number of threads per block. Now scroll up to the definition of `add_student` (line 14) and read its `if` statement: which single thread is actually doing all the additions in this starter?"],
               command: ".\\Edit-CourseFile.ps1 .\\labs\\launch\\first_kernel.cu"
             },
             {
