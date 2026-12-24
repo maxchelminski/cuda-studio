@@ -81,9 +81,9 @@ window.LESSON_CHALLENGES = {
     "check": "`row_offsets = [0, 1, 1, 2]`, `columns = [2, 0]`, `values = [5, −2]`. Multiplying by `[4, 8, 3]` yields `[15, 0, −8]`. Multiplying by `[1, 1, 1]` returns each vertex’s sum of outgoing edge weights: `[5, 0, −2]`."
   },
   "3/1": {
-    "prompt": "Take a single sparse row with `10` nonzeros and compare two cooperative group sizes: `width = 8` threads vs. `width = 32` threads. Count the useful lane-iterations and total launched lane-iterations in the multiply loop for each width, then give one reason lane utilization alone might not predict which runs faster.",
-    "hint": "A group of size `width` takes `ceil(10 / width)` loop rounds. Count the multiply loop separately from the final warp-shuffle reduction.",
-    "check": "Both do `10` useful products. Width 8 takes 2 rounds (`16` lane-slots, `62.5%` active), while width 32 takes 1 round (`32` lane-slots, `31.25%` active). Even with higher utilization, width 8 needs an extra loop iteration, and memory coalescing plus shuffle cost also affect wall-clock time."
+    "prompt": "Take a single sparse row with `10` nonzeros and compare two cooperative group sizes: `width = 8` threads vs. `width = 32` threads. In the multiply loop, count (1) how many actual nonzero multiply-adds run and (2) how many total lane-slots execute (`rounds × width`) for each width, then give one reason lane utilization alone might not predict which runs faster.",
+    "hint": "A group of size `width` takes `ceil(10 / width)` loop rounds, executing `rounds × width` total lane-slots across all threads in the group. Count the multiply loop separately from the final warp-shuffle reduction.",
+    "check": "Both execute `10` actual nonzero multiply-adds. Width 8 takes 2 rounds (`2 × 8 = 16` lane-slots, `62.5%` active), while width 32 takes 1 round (`1 × 32 = 32` lane-slots, `31.25%` active). Even with higher utilization, width 8 needs an extra loop iteration, and memory coalescing plus shuffle cost also affect wall-clock time."
   },
   "3/2": {
     "prompt": "Use the same exclusive-scan idea to design a stable two-way partition on paper. Given letters `[A, B, C, D, E]` and boolean flags `[0, 1, 0, 1, 1]`, place all `0` (false) items first and all `1` (true) items second, keeping original order inside each group. Write the destination index formula for both cases.",

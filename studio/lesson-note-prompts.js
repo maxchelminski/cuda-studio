@@ -356,7 +356,7 @@ window.LESSON_NOTE_PROMPTS = {
     2: {
       prompt: "Tabulate `N`, max bound (`16N`), exact sum, and reduction timings up to 10× gallery.",
       guidance: "Verify that 10× gallery (`1,150,080` pixels) sums to `5,617,180` and note clearly that larger `N` repeats the gallery.",
-      template: "N=1         -> max 16N: , exact sum: , times: \nN=115,008   -> max 16N: , exact sum: , times: \nN=1,150,080 -> max 16N: , exact sum: , times: "
+      template: "N=1         -> max 16N: , exact sum: , times: \nN=257       -> max 16N: , exact sum: , times: \nN=115,008   -> max 16N: , exact sum: , times: \nN=1,150,080 -> max 16N: , exact sum: , times: "
     },
     3: {
       prompt: "Confirm the Python exact-sum check and explain why launching a GPU kernel for `N = 1` is slow.",
@@ -394,13 +394,13 @@ window.LESSON_NOTE_PROMPTS = {
     },
     1: {
       prompt: "Trace one pixel center through `baseline` in `kernels.cu` and `scene.py`.",
-      guidance: "Note the exact function call in `kernels.cu` that tests a capsule and writes the winning color, and how `scene.py` sets segment count (`worms × 24`).",
-      template: "kernels.cu baseline -> test call: , color write: \nSegments per worm in scene.py: "
+      guidance: "Note the `testSegment` and `writePixel` calls in `baseline`, the exact winner check line inside `testSegment`, and where `scene.py` assigns segment radius and 24 segments per worm.",
+      template: "kernels.cu baseline -> test call: , color write: \nWinner-update line in testSegment: \nscene.py -> radius lines & segments/worm: "
     },
     2: {
       prompt: "Log `kernel_p50_ms` for all four resolution / worm-count benchmarks.",
       guidance: "Keep all 4 rows cleanly labeled with resolution, worm count, and `baseline` `kernel_p50_ms`.",
-      template: "320x180,  4 worms -> baseline kernel_p50_ms: \n640x360,  4 worms -> baseline kernel_p50_ms: \n320x180,  8 worms -> baseline kernel_p50_ms: \n320x180, 16 worms -> baseline kernel_p50_ms: "
+      template: "320x180, 4 worms -> baseline kernel_p50_ms: \n640x360, 4 worms -> baseline kernel_p50_ms: \n320x180, 8 worms -> baseline kernel_p50_ms: \n640x360, 8 worms -> baseline kernel_p50_ms: "
     },
     3: {
       prompt: "Compare brute-force test scaling (`width × height × worms × 24`) against measured GPU times.",
@@ -459,9 +459,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "Before-edit baseline (locked shot):\n- reference gpu_p50_ms: \n- student   gpu_p50_ms: "
     },
     2: {
-      prompt: "Save your hand slab-intersection interval for `[2,8]`, `[5,9]`, `[3,7]`.",
-      guidance: "Write `[t_enter, t_exit]` and state whether a closest known hit at distance `4` allows rejecting the bay box.",
-      template: "Overlap interval [t_enter, t_exit]: [ , ]\nCan reject if closest = 4? (yes/no & why): "
+      prompt: "Save your hand slab-intersection interval for `[2,8]`, `[5,9]`, `[3,7]` at `closest = 4` and `6`.",
+      guidance: "Write `[t_enter, t_exit]` and state whether the bay can be skipped when `closest = 4` and when `closest = 6`.",
+      template: "Overlap interval [t_enter, t_exit]: [ , ]\nCan skip if closest = 4? (yes/no & why): \nCan skip if closest = 6? (yes/no & why): "
     },
     3: {
       prompt: "Record frozen Beauty diff pixel counts at both camera angles and save `lighting-after.csv`.",
@@ -552,14 +552,14 @@ window.LESSON_NOTE_PROMPTS = {
       template: "make_dipole positive & negative source locations: \npoisson 65 49 20 output:\n"
     },
     2: {
-      prompt: "Confirm your CPU `pressure_oracle.py` check passes against your hand drawing.",
-      guidance: "Save the passing output after completing the 5-point Jacobi update.",
-      template: "pressure_oracle.py output: "
+      prompt: "Confirm `pressure_oracle.py` passes and record your exported GPU dipole image range.",
+      guidance: "Save the passing `pressure_oracle.py` check against your hand sweeps plus the exported dipole PGM pressure range, lobes, and zero contour.",
+      template: "pressure_oracle.py output: \nGPU dipole PGM -> min/max pressure range: , positive/negative lobes & zero contour: "
     },
     3: {
-      prompt: "Calculate total sparse column IDs for a `256 × 256` 5-point stencil grid.",
-      guidance: "Count interior cells (`254 × 254`), multiply by 5 column IDs per row, and note why the matrix-free stencil avoids storing those indices.",
-      template: "Interior cells (254x254): \nColumn IDs stored (x5): \nWhy matrix-free stencil saves memory: "
+      prompt: "Calculate total sparse column IDs for `256 × 256` and trace Ink Tunnel's left-edge wrap.",
+      guidance: "Count interior cells (`254 × 254`), multiply by 5 column IDs per row, and contrast Ink Tunnel's periodic left-edge west neighbor with your fixed-zero outer ring.",
+      template: "Interior cells (254x254): \nColumn IDs stored (x5): \nInk Tunnel left-edge west neighbor vs. fixed-zero border: "
     }
   },
   "5/1": {
@@ -574,14 +574,14 @@ window.LESSON_NOTE_PROMPTS = {
       template: "poisson_shared thread (0,0) on 16x16 tile:\n- Iter 1 -> shared (sx, sy): , global (gx, gy): \n- Iter 2 -> shared (sx, sy): , global (gx, gy): "
     },
     2: {
-      prompt: "Log global vs. shared-halo Jacobi timings & CPU checks on both odd-sized grids.",
-      guidance: "Record the median runtime and CPU-agreement pass status for both grids at 20 sweeps.",
-      template: "Odd grid 1 -> global:  ms | shared:  ms | CPU check: \nOdd grid 2 -> global:  ms | shared:  ms | CPU check: "
+      prompt: "Log global vs. shared-halo Jacobi timings & CPU checks on `33 × 19` and `257 × 129`.",
+      guidance: "Record the median runtime and CPU-agreement pass status for both odd-sized grids at 20 sweeps.",
+      template: "33x19   (20 sweeps) -> global:  ms | shared:  ms | CPU check: \n257x129 (20 sweeps) -> global:  ms | shared:  ms | CPU check: "
     },
     3: {
-      prompt: "Record your periodic Ink Tunnel `student.cuh` verification and matched timing.",
-      guidance: "Confirm `STUDENT_SPAN = 1` with periodic wrap-around passes correctness and log baseline vs. student timing.",
-      template: "Ink Tunnel student.cuh check: \nMatched timing -> baseline:  ms | student:  ms"
+      prompt: "Record your periodic Ink Tunnel `student.cuh` verification and 7- vs. 8-sweep timings.",
+      guidance: "Confirm `STUDENT_SPAN = 1` with periodic wrap-around passes `--check` and log `baseline` vs. `student` `pressure_p50_ms` at 7 and 8 sweeps.",
+      template: "Ink Tunnel --check status: \n7 sweeps -> baseline:  ms | student:  ms\n8 sweeps -> baseline:  ms | student:  ms"
     }
   },
   "5/2": {
@@ -601,9 +601,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "Target residual: \nLast miss (sweeps= ): rel_res= \nFirst pass (sweeps= ): rel_res= , global ms= , shared ms= "
     },
     3: {
-      prompt: "Compare `65 × 49` vs. doubled `130 × 98` at 64 sweeps and note boundary/domain effects.",
-      guidance: "Record how both residual and solve time changed when doubling the grid dimensions at fixed sweep count.",
-      template: "64 sweeps on 65x49  -> rel_res: , ms: \n64 sweeps on 130x98 -> rel_res: , ms: \nWhy fixed sweeps converged less on the larger grid: "
+      prompt: "Compare `65 × 49` vs. `130 × 98` at 64 sweeps, plus Ink Tunnel `rms_div` at 7 and 8 sweeps.",
+      guidance: "Record how residual and solve time changed on the doubled grid, and separately log Ink Tunnel `baseline` `rms_div_before` and `rms_div_after` for 7 and 8 sweeps.",
+      template: "64 sweeps on 65x49  -> rel_res: , ms: \n64 sweeps on 130x98 -> rel_res: , ms: \nInk Tunnel baseline (5 frames):\n- 7 sweeps -> rms_div_before: , rms_div_after: \n- 8 sweeps -> rms_div_before: , rms_div_after: "
     }
   },
   "5/3": {
@@ -684,9 +684,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "cloth.cu baseline -> old pos buffer: , write target: , pin guard: \nViewer pull below pin observation: "
     },
     2: {
-      prompt: "Log `knit.py --check` and `compare_patch.py` (`max_pin_drift` & `rms_error`).",
-      guidance: "Confirm `max_pin_drift = 0` and record the 1-sweep baseline vs. gathered comparison metrics on the 3 × 3 mesh.",
-      template: "knit.py --check: \ncompare_patch.py (intact) -> max_pin_drift: , rms_error: "
+      prompt: "Log `knit.py --check`, `compare_patch.py` (`max_pin_drift`), and `--bench --frames 9` (`student`).",
+      guidance: "Confirm `max_pin_drift = 0` on the intact `3 × 3` patch, and from `knit.py --bench --frames 9` record `student`'s `max_position_delta` and `rms_strain`.",
+      template: "knit.py --check: \ncompare_patch.py (intact) -> max_pin_drift: , rms_error: \nknit.py --bench --frames 9 (student) -> max_position_delta: , rms_strain: "
     },
     3: {
       prompt: "Identify one same-color conflict pair missed by the even/odd candidate coloring.",
@@ -713,14 +713,14 @@ window.LESSON_NOTE_PROMPTS = {
   },
   "6/3": {
     0: {
-      prompt: "Compute fractional strain (`ΔL / L_rest`) and break outcome for Stitches A and B.",
-      guidance: "Under a strict `> 20%` threshold, show `ΔL`, strain, and break/intact for both stitches.",
-      template: "Stitch A (2 -> 2.5):   dL= , strain= , breaks (>20%)? \nStitch B (4 -> 4.5):   dL= , strain= , breaks (>20%)? "
+      prompt: "Compute fractional strain (`ΔL / L_rest`) and break outcome for Stitches A, B, and exact `0.20`.",
+      guidance: "Under a strict `> 20%` threshold, show `ΔL`, strain, and break/intact for Stitches A and B plus the boundary case at exact `0.20` strain.",
+      template: "Stitch A (2 -> 2.5):    dL= , strain= , breaks (>20%)? \nStitch B (4 -> 4.5):    dL= , strain= , breaks (>20%)? \nStitch C (exact 0.20):  breaks (>20%)? "
     },
     1: {
-      prompt: "Log your viewer `cuts` count and how `Mesh.cut` disables edges in `physics.py`.",
-      guidance: "Record the number of cut stitches from your drag, how strain redistributed around the slit, and which flag array `Mesh.cut` updates.",
-      template: "Cuts count:  | Strain redistribution note: \nHow Mesh.cut marks a cut in physics.py: "
+      prompt: "Log your native `cuts` count, `Mesh.cut` behavior, and browser `Compare both searches` counts.",
+      guidance: "Record the native drag `cuts` count, how `Mesh.cut` disables edges in `physics.py`, and whether the browser swatch's two edge searches returned identical hits with fewer binned candidates.",
+      template: "Native cuts count & strain redistribution: \nHow Mesh.cut marks a cut in physics.py: \nBrowser swatch Compare both searches -> same hits? , candidate counts: "
     },
     2: {
       prompt: "Save your predictions and `--check` output for the `2 × 2` tensile-tear fixture.",
@@ -784,9 +784,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "GPU model: \nCompute capability / arch: \nDriver version:  | Free VRAM: \nnvcc version: "
     },
     1: {
-      prompt: "Log your `1 << 24` vector-add median time and computed useful bandwidth (`GB/s`).",
-      guidance: "Confirm `12 bytes/elem` (`2` reads + `1` write), compute `(12 * N) / (ms * 1e6)`, and note your timing scope.",
-      template: "N = 16,777,216 (1<<24), 12 B/elem:\n- Median time:  ms\n- Useful bandwidth:  GB/s"
+      prompt: "Log your vector-add average time (`ms/launch`) and computed useful bandwidth (`GB/s`).",
+      guidance: "Record your chosen `N` (`1 << 24` or `1 << 22`), confirm `12 bytes/elem` (`2` reads + `1` write), and log average `ms/launch` and useful `GB/s`.",
+      template: "N =  (12 B/elem):\n- Avg time:  ms/launch\n- Useful bandwidth:  GB/s"
     },
     2: {
       prompt: "Record `1024³` `cuBLAS FP32` GFLOP/s and compute your GPU's Roofline ridge point.",
@@ -794,9 +794,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "cuBLAS FP32 (1024^3) -> median ms: , GFLOP/s: \nMeasured ridge point (GFLOP/s / GB/s):  FLOP/byte"
     },
     3: {
-      prompt: "Build your Roofline table placing `tile16` GEMM and 1-sweep global Jacobi.",
-      guidance: "For each kernel, state FLOPs, bytes moved, arithmetic intensity (`FLOP/byte`), and which side of the ridge point it sits on.",
-      template: "tile16 GEMM  -> FLOPs: , bytes: , AI (FLOP/B): , regime: \nGlobal Jacobi -> FLOPs/cell: , bytes/cell: , AI (FLOP/B): , regime: "
+      prompt: "Build your Roofline table placing `tile16` GEMM, 1-sweep Jacobi, and `reduce 115008`.",
+      guidance: "For each FP32 kernel, state FLOPs, bytes, arithmetic intensity, and regime; add a separate integer row for `reduce 115008` (`input GB/s` and integer adds/byte).",
+      template: "tile16 GEMM   -> FLOPs: , bytes: , AI (FLOP/B): , regime: \nGlobal Jacobi -> FLOPs/cell: , bytes/cell: , AI (FLOP/B): , regime: \nreduce 115008 (int, separate) -> input GB/s: , int adds/byte: "
     }
   },
   "7/1": {
@@ -845,9 +845,9 @@ window.LESSON_NOTE_PROMPTS = {
   },
   "7/3": {
     0: {
-      prompt: "Save your 4-chunk timeline finish times: serial vs. overlapped 2-slot pipeline.",
-      guidance: "With Upload=2 ms, Compute=5 ms, Download=1 ms per chunk, record when Chunk 4 finishes serially vs. overlapped.",
-      template: "4 chunks (2 ms H2D, 5 ms GPU, 1 ms D2H):\n- Serial finish time:  ms\n- Overlapped finish time:  ms"
+      prompt: "Save your 4-chunk timeline finish times (serial vs. overlapped) and 2-slot reuse time.",
+      guidance: "With Upload=2 ms, Compute=5 ms, Download=1 ms per chunk, record when Chunk 4 finishes serially vs. ideally overlapped, plus the earliest ms when Batch 2 can start uploading into Slot 0 with only 2 slots.",
+      template: "4 chunks (2 ms H2D, 5 ms GPU, 1 ms D2H):\n- Serial finish time:  ms\n- Ideal overlapped finish time:  ms\n- 2-slot earliest upload for Batch 2 into Slot 0:  ms"
     },
     1: {
       prompt: "Verify tail chunk size (`40` queries) and memory breakdown (gallery + per-slot host/device bytes).",
@@ -910,8 +910,8 @@ window.LESSON_NOTE_PROMPTS = {
     },
     4: {
       prompt: "Draft your tight 4-sentence Soundstage engineering defense.",
-      guidance: "(1) Which child box your edit visits first, (2) 257-ray packet & camera setting, (3) nearest-hit check & triangle-test drop, (4) measured GPU speedup and which angle gained less.",
-      template: "1) Child order change: \n2) Packet & camera: \n3) Correctness & triangle-test drop: \n4) GPU speedups & weaker angle: "
+      guidance: "(1) Which child box your edit visits first, (2) 257-ray packet & camera setting, (3) nearest-hit check & triangle-test drop, (4) a concrete scene or ray direction where near-first ordering offers almost no benefit and why.",
+      template: "1) Child order change: \n2) Packet & camera: \n3) Correctness & triangle-test drop: \n4) Case where near-first gives little benefit & why: "
     }
   },
   "8/0": {
@@ -1010,13 +1010,13 @@ window.LESSON_NOTE_PROMPTS = {
     },
     1: {
       prompt: "Score your report `0–2` on all 5 rubric items (total out of 10) and note revisions.",
-      guidance: "Score (1) rerun tiny example, (2) planted-bug failure, (3) work-count change, (4) paired timings, (5) honest limit—and confirm your total out of 10.",
-      template: "Rubric self-score (0–2 each):\n1) Rerun tiny example: \n2) Planted-bug rejection: \n3) Work-count explanation: \n4) Repeated paired timings: \n5) Honest limit / failure: \nTotal:  / 10\nRevision made: "
+      guidance: "Score (1) rerun tiny example, (2) planted-bug failure, (3) work-count change, (4) paired timings, (5) held-out case performance — and confirm your total out of 10.",
+      template: "Rubric self-score (0–2 each):\n1) Rerun tiny example: \n2) Planted-bug rejection: \n3) Work-count explanation: \n4) Repeated paired timings: \n5) Held-out case performance: \nTotal:  / 10\nRevision made: "
     },
     2: {
-      prompt: "Jot down brief closed-report defense notes after answering the 5 prompts aloud.",
-      guidance: "Capture your crisp 1-line answers to what operation was cut, where time goes next, what fresh input would flip the decision, and what you'd profile next.",
-      template: "1) Operation cut & input: \n2) Remaining bottleneck: \n3) Input that flips decision: \n4) Next thing to measure/profile: "
+      prompt: "Jot down brief closed-report defense notes after answering the 4 prompts aloud.",
+      guidance: "Capture your crisp 1-line answers to what operation was cut, where time goes next, what fresh input makes the baseline win, and which code you adapted vs. your own decision.",
+      template: "1) Operation cut & input: \n2) Remaining bottleneck / next to profile: \n3) Fresh input where baseline wins: \n4) Adapted code vs. own decision: "
     },
     3: {
       prompt: "Save your four spaced-review prompts tagged `+1`, `+3`, `+7`, and `+21` days.",

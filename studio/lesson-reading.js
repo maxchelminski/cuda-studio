@@ -116,7 +116,7 @@
       assigned(0, "Check only the top metadata table on the SuiteSparse page (rows, columns, stored nonzeros, and `Symmetric: yes`) so you can compare stored triangles vs. full symmetric nonzeros.")
     ),
     "3/2": plan(
-      assigned(0, "Ctrl+F `39.1 Introduction` to read the 2-paragraph definition of inclusive vs. exclusive scan, then Ctrl+F `39.3.1 Stream Compaction` and read just the 4-row compaction diagram. Stop there—skip the bank-conflict code for now.")
+      assigned(0, "Scroll to `39.1 Introduction` to read the 2-paragraph definition of inclusive vs. exclusive scan, then jump to `39.3.1 Stream Compaction` and read just the 4-row compaction diagram. Stop there—skip the bank-conflict code for now.")
     ),
     "3/3": plan(
       assigned(1, "Open the PDF to slides 8–12 (`Reduction #1` and `Reduction #2`) to see how threads combine partial sums in shared memory before writing one result per block, then stop.")
@@ -126,13 +126,13 @@
     ),
 
     "4/0": plan(
-      assigned(1, "Ctrl+F `32.1` or `broad-phase` at the top of GPU Gems Chapter 32. Read only the first 3 paragraphs explaining broad-phase (cheap rejection) vs. narrow-phase (exact hit test), then stop.")
+      assigned(1, "Open `32.1` (`broad-phase`) at the top of GPU Gems Chapter 32. Read only the first 3 paragraphs explaining broad-phase (cheap rejection) vs. narrow-phase (exact hit test), then stop.")
     ),
     "4/1": plan(
       assigned(1, "Jumps directly to `2.2. Operations and Accuracy`. Read the 2 paragraphs on rounding error—enough to see why a pixel sitting right on a capsule edge can flip if two formulas round differently.", undefined, "operations-and-accuracy")
     ),
     "4/2": plan(
-      assigned(0, "Ctrl+F `32.2` (Spatial Subdivision) in Chapter 32. Read just the opening 2 paragraphs on binning objects into grid cells/tiles and why a conservative (slightly loose) bound is safe while a too-tight bound drops real hits. Stop there.")
+      assigned(0, "Scroll to `32.2 Spatial Subdivision` in Chapter 32. Read just the opening 2 paragraphs on binning objects into grid cells/tiles and why a conservative (slightly loose) bound is safe while a too-tight bound drops real hits. Stop there.")
     ),
     "4/lighting": plan(
       assigned(0, "Jumps directly to `7.3 Bounding Volume Hierarchies`. Look at the opening BVH tree diagram (Figure 7.2) plus the 2 paragraphs beside it showing how missing a parent box skips its entire subtree. Stop before the build algorithm.", undefined, "sec:bvh"),
@@ -149,19 +149,19 @@
     ),
 
     "5/0": plan(
-      assigned(0, "Ctrl+F `38.3.5 Solution of Poisson Equations` in GPU Gems Chapter 38. Read just the Jacobi iteration formula (updating each cell from its 4 neighbors + source) and stop before Section 38.3.6.")
+      assigned(0, "Scroll to `38.3.5 Solution of Poisson Equations` in GPU Gems Chapter 38. Read just the Jacobi iteration formula (updating each cell from its 4 neighbors + source) and stop before Section 38.3.6.")
     ),
     "5/1": plan(
       assigned(1, "Jumps directly to `2.10. Memory Chart` in the Nsight Compute Profiling Guide to see which memory counters separate global DRAM reads from on-chip shared memory.", undefined, "memory-chart")
     ),
     "5/2": plan(
-      assigned(0, "Open the PDF and Ctrl+F `residual` in Section 4 (Method of Steepest Descent, around page 6). Read the 2-paragraph definition of `r = b - Ax` vs. error `e = x - x*`, then stop—no need to read the proofs.")
+      assigned(0, "Open the PDF to Section 4 (`Method of Steepest Descent`, page 6). Read the 2-paragraph definition of residual `r = b - Ax` vs. true error `e = x - x*`, then stop—no need to read the proofs.")
     ),
     "5/3": plan(
-      assigned(0, "Ctrl+F `38.3.8 Putting It All Together` (or `Projection` in 38.2.4) in GPU Gems Chapter 38. Read the 3-step projection summary: compute divergence, solve Poisson for pressure, subtract pressure gradient. Stop there.")
+      assigned(0, "Scroll to `38.3.8 Putting It All Together` (or `Projection` in Section 38.2.4) in GPU Gems Chapter 38. Read the 3-step projection summary: compute divergence, solve Poisson for pressure, subtract pressure gradient. Stop there.")
     ),
     "5/4": plan(
-      assigned(1, "Ctrl+F `The result` on the OpenAI post and read just the first paragraph to note the spatial dimension (3D) and external forcing term—contrasting it with our 2D unforced vortex.")
+      assigned(1, "Scroll to the `The result` heading on the OpenAI post and read just the first paragraph to note the spatial dimension (3D) and external forcing term—contrasting it with our 2D unforced vortex.")
     ),
 
     "6/0": plan(
@@ -181,7 +181,7 @@
       assigned(0, "Read only the 1-paragraph Abstract on the Eurographics page to separate yarn-level visual shading from our interactive tearing state.")
     ),
     "6/4": plan(
-      assigned(0, "Ctrl+F `stiffness` in Section 3.3 of the Position Based Dynamics PDF (2 short paragraphs) explaining why fewer solver iterations make cloth look artificially stretchier. Stop there.")
+      assigned(0, "Open Section 3.3 (`Solver`) of the Position Based Dynamics PDF and read the two short paragraphs on `stiffness` explaining why fewer solver iterations make cloth look artificially stretchier. Stop there.")
     ),
 
     "7/0": plan(
