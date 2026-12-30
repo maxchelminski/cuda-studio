@@ -1668,9 +1668,8 @@ const LessonReader = (function() {
       const terms = section.terms ? `<dl class="code-terms">${section.terms.map(({term, meaning}) => `<div><dt><code>${escape(term)}</code></dt><dd>${inline(meaning)}</dd></div>`).join("")}</dl>` : "";
       const openFiles = fileOpenSnippets(d, [...(section.body || []), ...(section.after || [])]);
       const vis = renderVisuals(section);
-      const afterBodyVis = Boolean(section.diagram && section.diagram.afterBody);
       const afterWidget = section.afterWidget === "cosine-sim" ? renderCosineWidget() : "";
-      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${afterBodyVis ? "" : vis}${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${afterBodyVis ? vis : ""}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}${paragraphs(section.after)}${afterWidget}</section>`;
+      return `<section class="concept-section"><h2>${inline(section.title)}</h2>${section.code ? snippet(section.code, section.language || "Example") : ""}${paragraphs(section.body)}${vis}${openFiles}${terms}${rehearsal(section.rehearsal)}${predictions(d, "learn." + i)}${paragraphs(section.after)}${afterWidget}</section>`;
     });
 
     const readingDrawer = LessonPractice.after(d, inline, escape);
