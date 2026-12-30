@@ -1082,9 +1082,10 @@ const LessonReader = (function() {
     if (!specs?.length) return "";
     const readings = LessonPractice.allReadings(d);
     const items = specs.map(spec => {
-      if (spec.url) return {url: spec.url, label: spec.label, focus: ""};
+      if (spec.url) return {url: spec.url, label: spec.label, focus: spec.focus || ""};
       const needle = spec.match.toLowerCase();
-      return readings.find(r => (r.label || "").toLowerCase().includes(needle) || (r.url || "").toLowerCase().includes(needle));
+      const found = readings.find(r => (r.label || "").toLowerCase().includes(needle) || (r.url || "").toLowerCase().includes(needle));
+      return found ? {url: found.url, label: found.label, focus: spec.focus || ""} : null;
     }).filter(Boolean);
     if (!items.length) return "";
     return `<div class="step-links"><strong>Open for this step</strong><ul>` +
