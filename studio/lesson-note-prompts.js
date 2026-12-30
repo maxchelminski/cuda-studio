@@ -332,9 +332,9 @@ window.LESSON_NOTE_PROMPTS = {
       template: "Bug fixed in exclusive_scan: \nEdge-case checks (empty / all-0 / all-1 / karate 78):\n"
     },
     2: {
-      prompt: "Record your two-block local scans, block offset, and global destination slots.",
-      guidance: "Show Block 0's local exclusive scan, Block 1's local exclusive scan, the single offset added to Block 1, and the resulting global slots.",
-      template: "Block 0 [1,0,1,1] local exclusive:  | block total: \nBlock 1 [0,0,1]   local exclusive:  | added offset: \nGlobal compacted slots: "
+      prompt: "Record your two-block local scans, block offset, and global destination index per survivor.",
+      guidance: "Show Block 0's local exclusive scan, Block 1's local exclusive scan, the single offset added to Block 1, and each surviving letter's final global destination index (A, C, D, G).",
+      template: "Block 0 [1,0,1,1] local exclusive:  | block total: \nBlock 1 [0,0,1]   local exclusive:  | added offset: \nGlobal destination index per survivor (A, C, D, G): "
     },
     3: {
       prompt: "Log Blelloch's addition count & tree depth for `N = 8`, plus why zero-padding is safe.",

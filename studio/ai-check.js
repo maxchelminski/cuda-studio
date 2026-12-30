@@ -234,9 +234,11 @@ window.AIChecker = (() => {
     const apiInstruction = [
       systemRules,
       "",
-      'For the initial check, respond ONLY with valid JSON: {"verdict":"good"|"revise","feedback":"..."}',
+      'For the initial check, respond ONLY with valid JSON with keys in this exact order: {"work":"...","verdict":"good"|"revise","feedback":"..."}',
+      '- Put your brief step-by-step arithmetic and reference check inside "work" BEFORE choosing "verdict". Always trust any provided Reference answers over ad-hoc mental math.',
       '- Use "good" if the answer is technically sound and answers the prompt.',
-      '- Use "revise" if there is a factual error, misconception, or missing required item; explain plainly what should be correct.'
+      '- Use "revise" if there is a factual error, misconception, or missing required item; explain plainly what should be correct.',
+      '- Keep "feedback" clean and final (1–3 sentences): never include draft scratch work, self-corrections, or thinking aloud in "feedback".'
     ].join("\n");
 
     const apiUserTurn = [
@@ -262,7 +264,7 @@ window.AIChecker = (() => {
         systemInstruction: {parts: [{text: systemInstruction}]},
         contents,
         generationConfig: {
-          temperature: 0.2,
+          temperature: jsonMode ? 0 : 0.2,
           ...(jsonMode ? {responseMimeType: "application/json"} : {})
         }
       };
